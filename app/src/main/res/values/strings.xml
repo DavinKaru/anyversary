@@ -1,0 +1,35 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Anyversary</string>
+
+    <!-- Home -->
+    <string name="tab_timeline">Timeline</string>
+    <string name="tab_tiles">Tiles</string>
+    <string name="add_a_moment">Add a moment</string>
+    <string name="time_machine">Time machine</string>
+    <string name="time_machine_coming">The time machine is still being built.</string>
+    <string name="settings">Settings</string>
+    <string name="back">Back</string>
+
+    <!-- Placeholders -->
+    <string name="timeline_placeholder">Your moments, and the milestones hiding in them, will gather here.</string>
+    <string name="sample_moment">Sample moment</string>
+    <string name="tiles_placeholder">Every moment, at a glance, in its own colour.</string>
+    <string name="moment_title">Moment</string>
+    <string name="moment_placeholder">Everything about one moment, and every milestone it holds.</string>
+    <string name="preview_celebration">Preview a celebration</string>
+    <string name="add_moment_placeholder">I started learning the piano on 14 September 2025.</string>
+    <string name="celebration_title">Celebration</string>
+    <string name="celebration_placeholder">A milestone has arrived. This is where it gets celebrated.</string>
+    <string name="settings_placeholder">Everything you add stays on this device.</string>
+    <string name="settings_motion_reduced">Animations: reduced, following your system setting.</string>
+    <string name="settings_motion_full">Animations: on, following your system setting.</string>
+
+    <!-- Moment kinds -->
+    <string name="kind_birthday">Birthday</string>
+    <string name="kind_anniversary">Anniversary</string>
+    <string name="kind_started">Started</string>
+    <string name="kind_achieved">Achieved</string>
+    <string name="kind_remembrance">Remembrance</string>
+    <string name="kind_other">Other</string>
+</resources>

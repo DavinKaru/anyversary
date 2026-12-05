@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Only what the window and launcher need before Compose draws; the full palette lives in ui/theme. -->
+    <color name="background">#141210</color>
+    <color name="amber">#F2B35C</color>
+    <color name="text_primary">#F4EEE6</color>
+</resources>

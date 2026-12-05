@@ -1,0 +1,50 @@
+package io.github.davinkaru.anyversary.ui.navigation
+
+import io.github.davinkaru.anyversary.core.moment.MomentId
+
+/**
+ * Every screen in the app. Navigation is plain state: a back stack of these, held by
+ * [Navigator]. No navigation library.
+ */
+sealed interface Screen {
+    /** Home, on the Timeline tab. */
+    data object Timeline : Screen
+
+    /** Home, on the Tiles tab. */
+    data object Tiles : Screen
+
+    /** One moment, in detail. */
+    data class Moment(val id: MomentId) : Screen
+
+    /** Adding a new moment. */
+    data object AddMoment : Screen
+
+    /** A milestone being celebrated. */
+    data object Celebration : Screen
+
+    /** Settings. */
+    data object Settings : Screen
+
+    /** Whether this screen is one of the home tabs. */
+    val isHomeTab: Boolean get() = this == Timeline || this == Tiles
+}
+
+/** A string form of a [Screen], so the back stack survives process death. */
+internal fun Screen.toRoute(): String = when (this) {
+    Screen.Timeline -> "timeline"
+    Screen.Tiles -> "tiles"
+    is Screen.Moment -> "moment/${id.value}"
+    Screen.AddMoment -> "add"
+    Screen.Celebration -> "celebration"
+    Screen.Settings -> "settings"
+}
+
+/** The [Screen] for a route made by [toRoute]; unknown routes fall back to the timeline. */
+internal fun screenFromRoute(route: String): Screen = when {
+    route == "tiles" -> Screen.Tiles
+    route.startsWith("moment/") -> Screen.Moment(MomentId(route.removePrefix("moment/")))
+    route == "add" -> Screen.AddMoment
+    route == "celebration" -> Screen.Celebration
+    route == "settings" -> Screen.Settings
+    else -> Screen.Timeline
+}

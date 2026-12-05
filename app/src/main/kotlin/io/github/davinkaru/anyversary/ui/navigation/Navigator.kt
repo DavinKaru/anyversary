@@ -1,0 +1,56 @@
+package io.github.davinkaru.anyversary.ui.navigation
+
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.Stable
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.saveable.listSaver
+import androidx.compose.runtime.saveable.rememberSaveable
+
+/**
+ * A back stack of [Screen]s held in Compose state. The last screen in the stack is the one showing.
+ * The stack is never empty.
+ */
+@Stable
+class Navigator(initial: List<Screen>) {
+    private val stack = mutableStateListOf<Screen>().apply {
+        addAll(initial.ifEmpty { listOf(Screen.Timeline) })
+    }
+
+    /** The screen currently showing. */
+    val current: Screen get() = stack.last()
+
+    /** Whether [back] has somewhere to go. */
+    val canGoBack: Boolean get() = stack.size > 1
+
+    /** Opens [screen] on top of the current one. */
+    fun navigate(screen: Screen) {
+        stack.add(screen)
+    }
+
+    /** Switches between home tabs in place, without growing the back stack. */
+    fun showTab(tab: Screen) {
+        require(tab.isHomeTab) { "$tab is not a home tab." }
+        stack[stack.lastIndex] = tab
+    }
+
+    /** Goes back one screen. Returns `false` if already at the root. */
+    fun back(): Boolean {
+        if (!canGoBack) return false
+        // removeAt rather than removeLast: List.removeLast is a Java 21 API missing before Android 15.
+        stack.removeAt(stack.lastIndex)
+        return true
+    }
+
+    companion object {
+        /** Saves the stack as routes so it survives configuration changes and process death. */
+        val Saver = listSaver<Navigator, String>(
+            save = { navigator -> navigator.stack.map { it.toRoute() } },
+            restore = { routes -> Navigator(routes.map(::screenFromRoute)) },
+        )
+    }
+}
+
+/** Remembers a [Navigator] that starts on the timeline. */
+@Composable
+fun rememberNavigator(): Navigator =
+    rememberSaveable(saver = Navigator.Saver) { Navigator(listOf(Screen.Timeline)) }
