@@ -15,29 +15,86 @@ import kotlinx.datetime.LocalDate
  *
  * @property id stable identifier.
  * @property title display name, for example "Learning the piano". Must not be blank.
- * @property phrase the user's own sentence completion, for example "learning the piano",
- *   used to build natural copy such as "since you started learning the piano". Must not be blank.
- * @property date the day the moment happened.
- * @property kind what sort of moment this is; also picks the default [colour].
- * @property owner whose moment this is.
+ * @property phrase the person's own words in the moment's sentence frame, for example
+ *   "learning the piano" after "I started", used to build copy such as "since you started
+ *   learning the piano". `null` for moments without a sentence (a birthday, a remembrance, or an
+ *   anniversary picked from the quick choices). Must not be blank when given.
+ * @property date the day the moment happened. With [DatePrecision.MONTH] it is the 1st of the
+ *   month; with [DatePrecision.NO_YEAR] its year is a placeholder (use 2000, a leap year, so that
+ *   29 February works).
+ * @property datePrecision how much of [date] the person actually knows.
+ * @property kind what sort of moment this is; also picks the default [colour] and illustration.
+ * @property owner whose moment this is. For a remembrance, [Owner.Someone] holds the name of the
+ *   person being remembered.
  * @property colour the colour the moment is shown in. Defaults to [MomentKind.defaultColour].
+ * @property illustrationId the illustration's id from `art/motifs.json`, or `null` for
+ *   "No illustration". Defaults to [MomentKind.defaultIllustrationId].
  * @property countingIn the units milestones are counted in. Must contain at least one unit.
  * @property headsUp whether, and how early, to give a heads-up before a milestone.
+ * @property anniversaryOf for an anniversary, which quick choice the person picked, if any.
+ * @property remembranceQuotes for a remembrance, whether to show a quote on the day.
  */
 data class Moment(
     val id: MomentId,
     val title: String,
-    val phrase: String,
+    val phrase: String?,
     val date: LocalDate,
+    val datePrecision: DatePrecision = DatePrecision.DAY,
     val kind: MomentKind,
     val owner: Owner,
     val colour: MomentColour = kind.defaultColour,
+    val illustrationId: String? = kind.defaultIllustrationId,
     val countingIn: Set<CountingUnit>,
     val headsUp: HeadsUp,
+    val anniversaryOf: AnniversaryOccasion? = null,
+    val remembranceQuotes: Boolean = false,
 ) {
     init {
         require(title.isNotBlank()) { "A moment needs a title." }
-        require(phrase.isNotBlank()) { "A moment needs a phrase." }
+        require(phrase == null || phrase.isNotBlank()) { "A moment's phrase must not be blank." }
         require(countingIn.isNotEmpty()) { "A moment must be counted in at least one unit." }
+        require(illustrationId == null || illustrationId.isNotBlank()) { "An illustration id must not be blank." }
+        require(datePrecision != DatePrecision.MONTH || date.day == 1) {
+            "A month-only date counts from the 1st, was $date."
+        }
+        require(datePrecision != DatePrecision.NO_YEAR || kind == MomentKind.BIRTHDAY) {
+            "Only a birthday can leave out the year."
+        }
+        require(anniversaryOf == null || kind == MomentKind.ANNIVERSARY) {
+            "Only an anniversary has an occasion."
+        }
+        require(!remembranceQuotes || kind == MomentKind.REMEMBRANCE) {
+            "Only a remembrance can have quotes."
+        }
+        require(kind != MomentKind.REMEMBRANCE || owner is Owner.Someone) {
+            "A remembrance needs the name of the person remembered."
+        }
     }
+}
+
+/** How much of a moment's date the person knows (docs/SCREENS.md § 1.2). */
+enum class DatePrecision {
+    /** The exact day. */
+    DAY,
+
+    /** Only the month: "Only know the month? We'll count from the 1st." */
+    MONTH,
+
+    /** A birthday without the year: "we'll celebrate the day itself every year." */
+    NO_YEAR,
+}
+
+/** The quick choices for an anniversary (docs/SCREENS.md § 1.2), which shape its copy. */
+enum class AnniversaryOccasion {
+    /** "Our wedding": "When was the wedding?", "6 years married". */
+    WEDDING,
+
+    /** "Getting together". */
+    GETTING_TOGETHER,
+
+    /** "Our engagement". */
+    ENGAGEMENT,
+
+    /** "Something else": the person's own words are in [Moment.phrase]. */
+    OTHER,
 }

@@ -1,0 +1,210 @@
+package io.github.davinkaru.anyversary.core.storage
+
+import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentColour
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.moment.Owner
+import kotlinx.datetime.LocalDate
+import org.junit.Assert.assertEquals
+import org.junit.Assert.assertThrows
+import org.junit.Assert.assertTrue
+import org.junit.Test
+
+class MomentsFileTest {
+
+    /** The moments in `src/test/resources/moments/v1.json`, between them using every field. */
+    private val v1Moments = listOf(
+        Moment(
+            id = MomentId("piano"),
+            title = "Learning the piano",
+            phrase = "learning the piano",
+            date = LocalDate(2025, 9, 14),
+            kind = MomentKind.STARTED,
+            owner = Owner.Mine,
+            illustrationId = "keys",
+            countingIn = setOf(CountingUnit.DAYS, CountingUnit.YEARS),
+            headsUp = HeadsUp.NONE,
+        ),
+        Moment(
+            id = MomentId("sam"),
+            title = "Sam’s birthday",
+            phrase = null,
+            date = LocalDate(2000, 8, 2),
+            datePrecision = DatePrecision.NO_YEAR,
+            kind = MomentKind.BIRTHDAY,
+            owner = Owner.Someone("Sam"),
+            countingIn = setOf(CountingUnit.YEARS),
+            headsUp = HeadsUp.WEEK_BEFORE,
+        ),
+        Moment(
+            id = MomentId("wedding"),
+            title = "Our wedding",
+            phrase = null,
+            date = LocalDate(2020, 12, 12),
+            kind = MomentKind.ANNIVERSARY,
+            owner = Owner.Ours(withName = "Alex"),
+            countingIn = CountingUnit.entries.toSet(),
+            headsUp = HeadsUp.DAY_BEFORE,
+            anniversaryOf = AnniversaryOccasion.WEDDING,
+        ),
+        Moment(
+            id = MomentId("nana"),
+            title = "Remembering Nana",
+            phrase = null,
+            date = LocalDate(2015, 12, 1),
+            datePrecision = DatePrecision.MONTH,
+            kind = MomentKind.REMEMBRANCE,
+            owner = Owner.Someone("Nana"),
+            illustrationId = null,
+            countingIn = setOf(CountingUnit.YEARS),
+            headsUp = HeadsUp.NONE,
+            remembranceQuotes = true,
+        ),
+    )
+
+    private fun resource(path: String): String =
+        checkNotNull(javaClass.getResource(path)) { "Missing test resource $path" }.readText()
+
+    @Test
+    fun `a version 1 file still reads as the same moments`() {
+        // The golden file pins version 1. When the format changes, bump CURRENT_VERSION and add a
+        // migration; this file must keep loading unchanged.
+        assertEquals(v1Moments, MomentsFile.decode(resource("/moments/v1.json")))
+    }
+
+    @Test
+    fun `the current version writes exactly the version 1 format`() {
+        // If this fails, the format changed: that needs a new version and a migration, not an edit here.
+        assertEquals(1, MomentsFile.CURRENT_VERSION)
+        assertEquals(resource("/moments/v1.json"), MomentsFile.encode(v1Moments))
+    }
+
+    @Test
+    fun `every older version has a migration to the next`() {
+        (1 until MomentsFile.CURRENT_VERSION).forEach { version ->
+            assertTrue("No migration from version $version", version in MomentsFile.migrations)
+        }
+    }
+
+    @Test
+    fun `moments survive a round trip with every value of every field`() {
+        val everyCombination = buildList {
+            addAll(v1Moments)
+            MomentKind.entries.forEachIndexed { i, kind ->
+                add(
+                    Moment(
+                        id = MomentId("kind-$i"),
+                        title = "Café ☕ \"quoted\" \\ moment\nwith a new line",
+                        phrase = if (kind == MomentKind.STARTED) "learning to swim 🏊" else null,
+                        date = LocalDate(1990 + i, 1 + i, 1),
+                        datePrecision = if (kind == MomentKind.BIRTHDAY) DatePrecision.NO_YEAR else DatePrecision.MONTH,
+                        kind = kind,
+                        owner = if (kind == MomentKind.REMEMBRANCE) Owner.Someone("Grandad") else Owner.Mine,
+                        colour = MomentColour.entries[i % MomentColour.entries.size],
+                        countingIn = setOf(CountingUnit.entries[i % CountingUnit.entries.size]),
+                        headsUp = HeadsUp.entries[i % HeadsUp.entries.size],
+                    ),
+                )
+            }
+            AnniversaryOccasion.entries.forEach { occasion ->
+                add(
+                    Moment(
+                        id = MomentId("occasion-${occasion.name}"),
+                        title = "Anniversary",
+                        phrase = if (occasion == AnniversaryOccasion.OTHER) "moved to the coast" else null,
+                        date = LocalDate(2010, 6, 15),
+                        kind = MomentKind.ANNIVERSARY,
+                        owner = Owner.Someone("Mum and Dad"),
+                        countingIn = setOf(CountingUnit.YEARS),
+                        headsUp = HeadsUp.WEEK_BEFORE,
+                        anniversaryOf = occasion,
+                    ),
+                )
+            }
+        }
+        assertEquals(everyCombination, MomentsFile.decode(MomentsFile.encode(everyCombination)))
+    }
+
+    @Test
+    fun `no moments is an empty file, not an error`() {
+        assertEquals(emptyList<Moment>(), MomentsFile.decode(MomentsFile.encode(emptyList())))
+    }
+
+    @Test
+    fun `file values use stable names, not Kotlin names`() {
+        val text = MomentsFile.encode(v1Moments)
+        assertTrue("full_moons" in text)
+        assertTrue("week_before" in text)
+        assertTrue("no_year" in text)
+        assertTrue("FULL_MOONS" !in text)
+    }
+
+    @Test
+    fun `missing optional fields take their defaults`() {
+        val text = """
+            {"format": "anyversary-moments", "version": 1, "moments": [{
+              "id": "a", "title": "A", "date": "2024-03-11", "kind": "achieved",
+              "owner": {"type": "mine"}, "colour": "sage", "countingIn": ["days"], "headsUp": "none",
+              "aFieldFromTheFuture": [1, 2, 3]
+            }]}
+        """.trimIndent()
+        val moment = MomentsFile.decode(text).single()
+        assertEquals(null, moment.phrase)
+        assertEquals(DatePrecision.DAY, moment.datePrecision)
+        assertEquals(null, moment.illustrationId) // absent means "No illustration", same as null
+        assertEquals(null, moment.anniversaryOf)
+        assertEquals(false, moment.remembranceQuotes)
+    }
+
+    @Test
+    fun `something that isn't a moments file is refused`() {
+        listOf("[]", "{}", """{"format": "something-else", "version": 1, "moments": []}""").forEach {
+            assertProblem(MomentsFileException.Problem.NOT_A_MOMENTS_FILE, it)
+        }
+    }
+
+    @Test
+    fun `a file from a newer version is refused rather than misread`() {
+        assertProblem(
+            MomentsFileException.Problem.NEWER_VERSION,
+            """{"format": "anyversary-moments", "version": 2, "moments": []}""",
+        )
+    }
+
+    @Test
+    fun `damaged files are refused whole`() {
+        val good = MomentsFile.encode(v1Moments)
+        val damaged = listOf(
+            "not json at all",
+            good.dropLast(20),
+            """{"format": "anyversary-moments", "moments": []}""",
+            """{"format": "anyversary-moments", "version": 0, "moments": []}""",
+            """{"format": "anyversary-moments", "version": 1}""",
+            good.replace("\"kind\": \"started\"", "\"kind\": \"party\""),
+            good.replace("\"title\": \"Learning the piano\"", "\"title\": \"  \""),
+            good.replace("\"date\": \"2025-09-14\"", "\"date\": \"2025-02-30\""),
+            good.replace("\"type\": \"mine\"", "\"type\": \"theirs\""),
+            good.replace("\"countingIn\": [\n        \"days\",\n        \"years\"\n      ]", "\"countingIn\": []"),
+            good.replace("\"id\": \"sam\"", "\"id\": \"piano\""),
+            good.replace("\"phrase\": \"learning the piano\"", "\"phrase\": 5"),
+        )
+        damaged.forEachIndexed { i, text -> assertProblem(MomentsFileException.Problem.DAMAGED, text, "case $i") }
+    }
+
+    @Test
+    fun `errors say which moment is damaged`() {
+        val text = MomentsFile.encode(v1Moments).replace("\"kind\": \"birthday\"", "\"kind\": \"party\"")
+        val error = assertThrows(MomentsFileException::class.java) { MomentsFile.decode(text) }
+        assertTrue(error.message!!, error.message!!.startsWith("Moment 2:"))
+    }
+
+    private fun assertProblem(expected: MomentsFileException.Problem, text: String, label: String = text) {
+        val error = assertThrows(label, MomentsFileException::class.java) { MomentsFile.decode(text) }
+        assertEquals(label, expected, error.problem)
+    }
+}

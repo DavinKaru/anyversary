@@ -36,13 +36,14 @@ class DefaultMilestoneEngineTest {
         date: LocalDate,
         kind: MomentKind = MomentKind.STARTED,
         counting: Set<CountingUnit> = setOf(DAYS, YEARS),
+        owner: Owner = Owner.Mine,
     ) = Moment(
         id = MomentId("sample"),
         title = "Sample",
         phrase = "sample",
         date = date,
         kind = kind,
-        owner = Owner.Mine,
+        owner = owner,
         countingIn = counting,
         headsUp = HeadsUp.NONE,
     )
@@ -67,7 +68,7 @@ class DefaultMilestoneEngineTest {
     private val piano = moment(LocalDate(2025, 9, 14))
 
     // Remembering Nana: 6 December 2015.
-    private val nana = moment(LocalDate(2015, 12, 6), MomentKind.REMEMBRANCE)
+    private val nana = moment(LocalDate(2015, 12, 6), MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"))
 
     @Test
     fun `1,000 days of running on 6 December 2026`() {
@@ -153,7 +154,7 @@ class DefaultMilestoneEngineTest {
 
     @Test
     fun `progress sits between the previous and next milestone`() {
-        val progress = engine.progress(piano, DAYS, today)
+        val progress = engine.progress(piano, DAYS, today)!!
 
         assertEquals(448L, progress.count)
         assertEquals(200L, progress.previous!!.value)
@@ -166,7 +167,7 @@ class DefaultMilestoneEngineTest {
 
     @Test
     fun `progress before the first milestone starts at the moment's date`() {
-        val progress = engine.progress(piano, YEARS, LocalDate(2025, 9, 14))
+        val progress = engine.progress(piano, YEARS, LocalDate(2025, 9, 14))!!
         assertNull(progress.previous)
         assertEquals(1L, progress.next.value)
         assertEquals(0.0, progress.fraction, 0.0)

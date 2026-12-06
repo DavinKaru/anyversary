@@ -3,9 +3,11 @@ package io.github.davinkaru.anyversary.core.milestone
 import io.github.davinkaru.anyversary.core.counting.WayOfCounting
 import io.github.davinkaru.anyversary.core.counting.standardWaysOfCounting
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.Moment
 import kotlinx.datetime.DateTimeUnit
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
 import kotlinx.datetime.TimeZone
 import kotlinx.datetime.daysUntil
 import kotlinx.datetime.minus
@@ -31,14 +33,23 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
 
     override fun milestonesIn(moment: Moment, range: ClosedRange<LocalDate>): List<Milestone> {
         if (range.isEmpty()) return emptyList()
+        if (moment.hasNoYear) {
+            return (range.start.year..range.endInclusive.year)
+                .map { year -> dayInYear(moment, year) }
+                .filter { it in range }
+                .map { date -> dayWithoutCount(moment, date) }
+        }
         val reached = moment.countingIn.flatMap { unit -> countsIn(moment, unit, range) }
         return merge(moment, reached)
     }
 
-    override fun countAt(moment: Moment, unit: CountingUnit, date: LocalDate): Long =
-        way(unit).countAt(moment.date, date)
+    override fun countAt(moment: Moment, unit: CountingUnit, date: LocalDate): Long? =
+        if (moment.hasNoYear) null else way(unit).countAt(moment.date, date)
 
     override fun nextMilestone(moment: Moment, after: LocalDate, unit: CountingUnit?): Milestone? {
+        if (moment.hasNoYear) {
+            return if (unit == null || unit == CountingUnit.YEARS) dayWithoutCount(moment, nextDayAfter(moment, after)) else null
+        }
         val units = if (unit != null) setOf(unit) else moment.countingIn
         if (units.isEmpty()) return null
         val candidates = units.map { u -> nextIn(moment, u, after) }
@@ -47,12 +58,15 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
     }
 
     override fun passedMilestones(moment: Moment, asOf: LocalDate): List<Milestone> {
+        if (moment.hasNoYear) return emptyList() // Without a year, the past can't be counted.
         val firstPossible = moment.date.plus(1, DateTimeUnit.DAY)
         val lastPassed = asOf.minus(1, DateTimeUnit.DAY)
         return milestonesIn(moment, DateSpan(firstPossible, lastPassed))
     }
 
-    override fun progress(moment: Moment, unit: CountingUnit, date: LocalDate): MilestoneProgress {
+    override fun progress(moment: Moment, unit: CountingUnit, date: LocalDate): MilestoneProgress? {
+        if (moment.hasNoYear) return if (unit == CountingUnit.YEARS) progressWithoutYear(moment, date) else null
+
         val way = way(unit)
         val count = way.countAt(moment.date, date)
 
@@ -60,7 +74,7 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
             single(moment, way.dateOf(moment.date, value), unit, value)
         }
         val (nextDate, nextCount) = nextIn(moment, unit, date)
-        val next = single(moment, nextDate, unit, nextCount.value)
+        val next = Milestone(moment, nextDate, unit, nextCount.value, nextCount.size)
 
         val from = previous?.date ?: moment.date
         val span = from.daysUntil(nextDate)
@@ -74,6 +88,45 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
             fraction = done.toDouble() / span,
         )
     }
+
+    // Birthdays without a year: the day comes round every year, with no count and no age.
+
+    private val Moment.hasNoYear: Boolean get() = datePrecision == DatePrecision.NO_YEAR
+
+    /** The birthday in [year]. 29 February falls on 28 February when [year] isn't a leap year. */
+    private fun dayInYear(moment: Moment, year: Int): LocalDate {
+        val month = moment.date.month
+        val day = moment.date.day
+        return if (month == Month.FEBRUARY && day == 29 && !isLeapYear(year)) {
+            LocalDate(year, Month.FEBRUARY, 28)
+        } else {
+            LocalDate(year, month, day)
+        }
+    }
+
+    private fun nextDayAfter(moment: Moment, after: LocalDate): LocalDate =
+        dayInYear(moment, after.year).takeIf { it > after } ?: dayInYear(moment, after.year + 1)
+
+    private fun previousDayOnOrBefore(moment: Moment, date: LocalDate): LocalDate =
+        dayInYear(moment, date.year).takeIf { it <= date } ?: dayInYear(moment, date.year - 1)
+
+    private fun dayWithoutCount(moment: Moment, date: LocalDate) =
+        Milestone(moment, date, CountingUnit.YEARS, value = null, size = MilestoneSize.BIG)
+
+    private fun progressWithoutYear(moment: Moment, date: LocalDate): MilestoneProgress {
+        val previous = previousDayOnOrBefore(moment, date)
+        val next = nextDayAfter(moment, date)
+        return MilestoneProgress(
+            unit = CountingUnit.YEARS,
+            date = date,
+            count = null,
+            previous = dayWithoutCount(moment, previous),
+            next = dayWithoutCount(moment, next),
+            fraction = previous.daysUntil(date).toDouble() / previous.daysUntil(next),
+        )
+    }
+
+    private fun isLeapYear(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 
     /** Every milestone count in [unit] whose date falls in [range]. */
     private fun countsIn(moment: Moment, unit: CountingUnit, range: ClosedRange<LocalDate>): List<Pair<LocalDate, MilestoneCount>> {

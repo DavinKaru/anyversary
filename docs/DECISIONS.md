@@ -66,6 +66,7 @@ Kind-specific details:
 - **Patterns:** repeated digits (1,111; 11,111) and counting runs (1,234; 12,345), four digits or more. No palindromes. No all-nines (9,999; 99,999): the round number arrives the next day, so two big celebrations would land back to back.
 - **Celebration size:** Big = powers of ten from 100, every anniversary, every pattern → notification and full celebration. Small = everything else → quiet card in the app.
 - **Same-day collisions** on one moment merge; the biggest leads.
+- **Birthdays without a year:** only the day itself each year (29 February falls on 28 February outside leap years). No day, week, month or full-moon milestones, no age, no counts, and nothing "already passed" in the reveal.
 - **Calendar rules:** months clamp to month end and are always counted from the original date; Feb 29 anniversaries fall on Feb 28 in non-leap years; dates are calendar dates, no times.
 - **Full moons** use an astronomical calculation; the full moon's local date depends on time zone (the only place time zones matter).
 - Each way of counting is a **pluggable module** with the same contract.
@@ -170,9 +171,11 @@ Draft categories and Wave 1: [motif library](https://claude.ai/artifact/TGZxSoJE
 ## 14. Technical decisions
 
 - Kotlin + Jetpack Compose. Domain logic in a pure-Kotlin `core` module, ready to become Kotlin Multiplatform for iOS later.
-- Minimal dependencies: AndroidX/Compose plus `kotlinx-datetime` only. No network permission, no analytics, no account.
+- Minimal dependencies: AndroidX/Compose plus `kotlinx-datetime`, `kotlinx-serialization-json` and `kotlinx-coroutines` only. Coroutines is declared in `app` (it was already there through Compose); `core` takes it on in Phase 2.5 for Kotlin Multiplatform. No network permission, no analytics, no account.
 - FOSS, GPL-3.0-or-later, F-Droid friendly. App ID `io.github.davinkaru.anyversary`. minSdk 26.
 - Fonts bundled from google/fonts with OFL licences.
+- **Saving moments:** one version-stamped JSON file on the phone, written atomically (Android's `AtomicFile`). The file is read and written with kotlinx-serialization in `core` (not org.json), so it is unit-tested and shared with iOS; only the file access itself is platform code, behind a `MomentStore` interface. Export and import use the same file through Android's file picker. Format: `docs/MOMENTS-FILE.md`.
+- **Backup:** moments never go to cloud backup. They do move in a direct phone-to-phone transfer (Android 9 and later); Android 8 can't tell the two apart, so it backs up nothing. The export file is the person's own backup.
 
 ## 15. Working with Claude Code
 

@@ -1,0 +1,46 @@
+package io.github.davinkaru.anyversary.core.moment
+
+/**
+ * Where moments are kept. On Android it is a file on the phone; nothing ever leaves the device
+ * except through an export the person makes themselves.
+ *
+ * Functions suspend because storage may be slow. Moments come back in the order they were added.
+ */
+interface MomentRepository {
+    /** Every moment. */
+    suspend fun list(): List<Moment>
+
+    /** The moment with [id], or `null` if there is none. */
+    suspend fun get(id: MomentId): Moment?
+
+    /** Adds a new moment. Fails if a moment with the same id already exists. */
+    suspend fun add(moment: Moment)
+
+    /** Replaces the moment with the same id. Fails if there is none. */
+    suspend fun update(moment: Moment)
+
+    /** Deletes the moment with [id]. Returns `false` if there was none. */
+    suspend fun delete(id: MomentId): Boolean
+
+    /**
+     * Saves several moments at once, for an import: moments with a new id are added, and moments
+     * with an existing id replace it. Nothing is deleted.
+     */
+    suspend fun saveAll(moments: List<Moment>)
+
+    /**
+     * Calls [listener] with every moment straight away, and again after every change, until the
+     * returned [Subscription] is cancelled.
+     */
+    suspend fun observe(listener: MomentsListener): Subscription
+}
+
+/** Told about every moment whenever they change. */
+fun interface MomentsListener {
+    fun onChanged(moments: List<Moment>)
+}
+
+/** Stops a [MomentRepository.observe] listener. */
+fun interface Subscription {
+    fun cancel()
+}

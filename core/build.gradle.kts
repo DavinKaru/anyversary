@@ -4,6 +4,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 // Kotlin Multiplatform `commonMain` source set later with mechanical changes only.
 plugins {
     alias(libs.plugins.kotlin.jvm)
+    alias(libs.plugins.kotlin.serialization)
 }
 
 java {
@@ -20,6 +21,8 @@ kotlin {
 dependencies {
     // Exposed as `api` because public types such as Moment carry a LocalDate.
     api(libs.kotlinx.datetime)
+    // The moments file format (core.storage); used only inside core.
+    implementation(libs.kotlinx.serialization.json)
 
     testImplementation(libs.junit)
 }

@@ -6,7 +6,16 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!--
+      Backup: moments go to a new phone in a direct phone-to-phone transfer, never to cloud backup.
+      Android 12+ reads dataExtractionRules; Android 9-11 reads xml-v28/backup_rules; Android 8
+      can't tell the two apart, so it backs up nothing. The export file is the person's own backup.
+    -->
     <application
+        android:name=".AnyversaryApplication"
+        android:allowBackup="true"
+        android:dataExtractionRules="@xml/data_extraction_rules"
+        android:fullBackupContent="@xml/backup_rules"
         android:enableOnBackInvokedCallback="true"
         android:icon="@mipmap/ic_launcher"
         android:label="@string/app_name"

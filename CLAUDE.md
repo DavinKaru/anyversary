@@ -20,15 +20,20 @@ Say **moments**, never "events" or "entries": in UI copy, code identifiers, comm
 ## Principles (non-negotiable)
 
 - **On-device only.** No server, account, analytics, crash reporting or network permission. Never add `android.permission.INTERNET`.
-- **Minimal dependencies.** Platform SDK, Kotlin stdlib and AndroidX/Jetpack Compose only. The single third-party library allowed is `org.jetbrains.kotlinx:kotlinx-datetime` (in `core`). No DI frameworks, navigation libraries, image loaders, Room or anything else; ask before adding any dependency, including test libraries beyond JUnit 4.
-- **Ready for Kotlin Multiplatform.** Domain logic lives in `core` with zero Android or JVM-only imports, so it can become KMP `commonMain` with mechanical changes only. Prefer `kotlinx-datetime` and stdlib over `java.*`.
+- **Minimal dependencies.** Platform SDK, Kotlin stdlib and AndroidX/Jetpack Compose only. The only third-party libraries allowed are `kotlinx-datetime` and `kotlinx-serialization-json` (in `core`) and `kotlinx-coroutines` (declared in `app` now; added to `core` in Phase 2.5). No DI frameworks, navigation libraries, image loaders, Room or anything else; ask before adding any dependency, including test libraries beyond JUnit 4.
+- **Ready for Kotlin Multiplatform.** Domain logic lives in `core` with zero Android or JVM-only imports, so it can become KMP `commonMain` with mechanical changes only. Prefer stdlib, `kotlinx-datetime` and `kotlinx-serialization` over `java.*`.
 - **FOSS and F-Droid friendly.** GPL-3.0-or-later. No proprietary blobs, no Google Play Services.
 - **Respect "Remove animations".** Every animation reads `LocalReducedMotion` (or uses `motionSpec(...)`) and has a still alternative.
 
 ## Modules
 
-- `core/`: pure Kotlin/JVM library. Domain types in `core.moment` (`Moment`, `MomentKind`, `Owner`, `CountingUnit`, `HeadsUp`, `MomentColour`) and `core.milestone` (`Milestone`, `MilestoneEngine`). Depends only on `kotlinx-datetime`.
+- `core/`: pure Kotlin/JVM library. Depends only on `kotlinx-datetime` and `kotlinx-serialization-json`.
+  - `core.moment`: `Moment` and its parts, and the `MomentRepository` interface (suspend functions plus a listener; no coroutines library).
+  - `core.milestone` and `core.counting`: the milestone engine and its pluggable ways of counting.
+  - `core.storage`: the moments file (`MomentsFile`, with its shape in `MomentsFileFormat.kt`, on kotlinx-serialization) and `StoredMomentRepository` over any `MomentStore`. Format in `docs/MOMENTS-FILE.md`.
 - `app/`: Android app, Jetpack Compose and Material 3 (heavily themed), dark theme only for now. Depends on `core`.
+  - `AnyversaryApplication`: holds the app's `MomentRepository` (no DI framework).
+  - `data`: `AtomicFileMomentStore`, `LockedMomentRepository` (one call at a time, off the main thread), export and import.
   - `ui/theme`: palette, Fraunces (display and numbers) and Inter (body) type, `LocalReducedMotion`.
   - `ui/navigation`: a sealed `Screen` type and a `Navigator` back stack held in Compose state (no navigation library).
   - `ui/screens`: Home (Timeline and Tiles tabs), Moment, Add a moment, Celebration, Settings.

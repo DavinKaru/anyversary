@@ -1,0 +1,8 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 9-11: the moments file goes only in phone-to-phone transfers, never to cloud backup. -->
+<full-backup-content>
+    <include
+        domain="file"
+        path="moments.json"
+        requireFlags="deviceToDeviceTransfer" />
+</full-backup-content>

@@ -4,11 +4,17 @@ kotlin = "2.5.0"
 composeBom = "2026.12.00"
 activityCompose = "1.13.0"
 kotlinxDatetime = "0.8.0"
+kotlinxSerialization = "1.13.0"
+kotlinxCoroutines = "1.11.0"
 junit = "4.13.2"
 
 [libraries]
-# core (pure Kotlin) — kotlinx-datetime is the only third-party library allowed in the project.
+# core (pure Kotlin): kotlinx-datetime and kotlinx-serialization are the only third-party libraries allowed.
 kotlinx-datetime = { group = "org.jetbrains.kotlinx", name = "kotlinx-datetime", version.ref = "kotlinxDatetime" }
+kotlinx-serialization-json = { group = "org.jetbrains.kotlinx", name = "kotlinx-serialization-json", version.ref = "kotlinxSerialization" }
+
+# Coroutines: used directly in app (storage lock, background work); core will use it from Phase 2.5.
+kotlinx-coroutines-android = { group = "org.jetbrains.kotlinx", name = "kotlinx-coroutines-android", version.ref = "kotlinxCoroutines" }
 
 # app (AndroidX / Jetpack Compose)
 androidx-activity-compose = { group = "androidx.activity", name = "activity-compose", version.ref = "activityCompose" }
@@ -24,3 +30,4 @@ junit = { group = "junit", name = "junit", version.ref = "junit" }
 android-application = { id = "com.android.application", version.ref = "agp" }
 kotlin-jvm = { id = "org.jetbrains.kotlin.jvm", version.ref = "kotlin" }
 kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "kotlin" }
+kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }

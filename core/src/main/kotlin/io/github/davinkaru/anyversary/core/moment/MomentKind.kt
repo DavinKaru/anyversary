@@ -6,23 +6,25 @@ package io.github.davinkaru.anyversary.core.moment
  * The kind shapes copy and suggests a colour; the user can still pick any [MomentColour].
  *
  * @property defaultColour the colour a new moment of this kind starts with.
+ * @property defaultIllustrationId the illustration a new moment of this kind starts with, matching
+ *   `kindDefaults` in `art/motifs.json`.
  */
-enum class MomentKind(val defaultColour: MomentColour) {
+enum class MomentKind(val defaultColour: MomentColour, val defaultIllustrationId: String) {
     /** Someone's birthday. */
-    BIRTHDAY(MomentColour.ROSE),
+    BIRTHDAY(MomentColour.ROSE, "cake"),
 
     /** An anniversary shared with someone, such as a wedding or the day you met. */
-    ANNIVERSARY(MomentColour.LILAC),
+    ANNIVERSARY(MomentColour.LILAC, "rings"),
 
     /** Something that was started, such as learning the piano or a new job. */
-    STARTED(MomentColour.AMBER),
+    STARTED(MomentColour.AMBER, "sprout"),
 
     /** Something that was achieved, such as a graduation or a first marathon. */
-    ACHIEVED(MomentColour.SAGE),
+    ACHIEVED(MomentColour.SAGE, "medal"),
 
     /** Someone or something being remembered. */
-    REMEMBRANCE(MomentColour.SAND),
+    REMEMBRANCE(MomentColour.SAND, "sprig"),
 
     /** Any other moment. */
-    OTHER(MomentColour.SKY),
+    OTHER(MomentColour.SKY, "sparkle"),
 }

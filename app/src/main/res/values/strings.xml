@@ -25,6 +25,28 @@
     <string name="settings_motion_reduced">Animations: reduced, following your system setting.</string>
     <string name="settings_motion_full">Animations: on, following your system setting.</string>
 
+    <!-- Saving, export and import -->
+    <plurals name="moments_saved">
+        <item quantity="one">%d moment is saved on this phone.</item>
+        <item quantity="other">%d moments are saved on this phone.</item>
+    </plurals>
+    <string name="moments_unreadable">Your saved moments couldn\'t be read. Nothing has been changed or deleted.</string>
+    <string name="export_explainer">Save all your moments to a file you choose. You can import it here or on another phone.</string>
+    <string name="export_moments">Export moments</string>
+    <string name="import_moments">Import moments</string>
+    <plurals name="moments_exported">
+        <item quantity="one">Saved %d moment to the file.</item>
+        <item quantity="other">Saved %d moments to the file.</item>
+    </plurals>
+    <plurals name="moments_imported">
+        <item quantity="one">Imported %d moment.</item>
+        <item quantity="other">Imported %d moments.</item>
+    </plurals>
+    <string name="import_not_moments">That file isn\'t an Anyversary moments file. Nothing was imported.</string>
+    <string name="import_newer_version">That file was made by a newer version of Anyversary. Update the app, then try again.</string>
+    <string name="import_damaged">That file looks damaged, so nothing was imported.</string>
+    <string name="transfer_failed">Couldn\'t use that file. Nothing was changed.</string>
+
     <!-- Moment kinds -->
     <string name="kind_birthday">Birthday</string>
     <string name="kind_anniversary">Anniversary</string>

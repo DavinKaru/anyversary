@@ -15,6 +15,7 @@ import kotlinx.datetime.LocalDate
  * @property date the day the milestone is reached.
  * @property unit the unit of the leading count.
  * @property value the leading count reached in [unit], for example `1000`. Must be positive.
+ *   `null` only for a birthday without a year: the day comes round every year, with no count.
  * @property size how much of a celebration the milestone deserves.
  * @property alsoReached other counts reached on the same day, biggest first.
  */
@@ -22,12 +23,13 @@ data class Milestone(
     val moment: Moment,
     val date: LocalDate,
     val unit: CountingUnit,
-    val value: Long,
+    val value: Long?,
     val size: MilestoneSize,
     val alsoReached: List<MilestoneCount> = emptyList(),
 ) {
     init {
-        require(value > 0) { "A milestone's value must be positive, was $value." }
+        require(value == null || value > 0) { "A milestone's value must be positive, was $value." }
+        require(value != null || unit == CountingUnit.YEARS) { "Only a yearly milestone can have no count." }
     }
 
     /** The leading count as a [MilestoneCount]. */
@@ -41,16 +43,16 @@ data class Milestone(
  * One count reached on a milestone's day, for example 100 full moons.
  *
  * @property unit the unit counted in.
- * @property value the count reached. Must be positive.
+ * @property value the count reached. Must be positive; `null` as for [Milestone.value].
  * @property size how much of a celebration this count deserves on its own.
  */
 data class MilestoneCount(
     val unit: CountingUnit,
-    val value: Long,
+    val value: Long?,
     val size: MilestoneSize,
 ) {
     init {
-        require(value > 0) { "A milestone count must be positive, was $value." }
+        require(value == null || value > 0) { "A milestone count must be positive, was $value." }
     }
 }
 
@@ -69,7 +71,8 @@ enum class MilestoneSize {
  *
  * @property unit the unit being counted.
  * @property date the day this progress is for.
- * @property count the count reached on [date], for example 9,988 days.
+ * @property count the count reached on [date], for example 9,988 days; `null` for a birthday
+ *   without a year, which has no count.
  * @property previous the latest milestone on or before [date] in [unit], or `null` if none yet.
  * @property next the next milestone after [date] in [unit].
  * @property fraction how far [date] is from [previous] (or the moment's date if there is none) to
@@ -78,7 +81,7 @@ enum class MilestoneSize {
 data class MilestoneProgress(
     val unit: CountingUnit,
     val date: LocalDate,
-    val count: Long,
+    val count: Long?,
     val previous: Milestone?,
     val next: Milestone,
     val fraction: Double,

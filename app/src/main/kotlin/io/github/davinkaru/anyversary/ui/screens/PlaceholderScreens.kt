@@ -100,27 +100,9 @@ private fun CelebrationGlow() {
     )
 }
 
-/** Settings. */
-@Composable
-fun SettingsScreen(onBack: () -> Unit) {
-    PlaceholderScreen(
-        title = stringResource(R.string.settings),
-        description = stringResource(R.string.settings_placeholder),
-        onBack = onBack,
-    ) {
-        Text(
-            text = stringResource(
-                if (LocalReducedMotion.current) R.string.settings_motion_reduced else R.string.settings_motion_full,
-            ),
-            style = MaterialTheme.typography.bodyMedium,
-            color = MaterialTheme.colorScheme.onSurfaceVariant,
-        )
-    }
-}
-
 /** A themed stand-in for a screen still to be built: its name in Fraunces and one line of copy. */
 @Composable
-private fun PlaceholderScreen(
+internal fun PlaceholderScreen(
     title: String,
     description: String,
     onBack: () -> Unit,
