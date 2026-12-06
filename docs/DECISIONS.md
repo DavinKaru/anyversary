@@ -63,7 +63,7 @@ Kind-specific details:
 
 - **Cadence:** the 1-2-5 series (1, 2, 5, 10, 20, 50, 100, 200…) in each enabled unit — frequent when new, thinning naturally with age.
 - **Units:** days, weeks, months (calendar months), years (every anniversary), full moons. Default per moment: days and years; more can be turned on in the moment's settings.
-- **Patterns:** repeated digits (1,111; 11,111) and counting runs (1,234; 12,345). No palindromes.
+- **Patterns:** repeated digits (1,111; 11,111) and counting runs (1,234; 12,345), four digits or more. No palindromes. No all-nines (9,999; 99,999): the round number arrives the next day, so two big celebrations would land back to back.
 - **Celebration size:** Big = powers of ten from 100, every anniversary, every pattern → notification and full celebration. Small = everything else → quiet card in the app.
 - **Same-day collisions** on one moment merge; the biggest leads.
 - **Calendar rules:** months clamp to month end and are always counted from the original date; Feb 29 anniversaries fall on Feb 28 in non-leap years; dates are calendar dates, no times.

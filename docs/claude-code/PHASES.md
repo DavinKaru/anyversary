@@ -70,6 +70,7 @@ STOP gate 1, then commit: `feat: save moments on device with export and import`.
 
 Implement `docs/DECISIONS.md` § "Notifications":
 - One daily check at the delivery time (default 9:00 am, user-changeable) using `AlarmManager` (inexact, allow-while-idle; no exact-alarm permission). Re-arm after reboot, time change and time-zone change.
+- When the device time zone changes, rebuild the milestone engine (`DefaultMilestoneEngine(timeZone)`) at the same point reminders are re-armed: full-moon dates depend on the time zone.
 - On the day: notify for BIG milestones only, one notification per moment (merge same-day milestones). Heads-up per moment: none / day before / week before, Big milestones only.
 - Copy from `docs/SCREENS.md` § 4.1, built with the sentence rules (never guess pronouns).
 - Remembrance: quiet copy, no celebratory wording, no emoji.
