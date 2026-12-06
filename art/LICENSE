@@ -1,0 +1,32 @@
+Anyversary illustrations
+Copyright © 2026 The Anyversary contributors
+
+The illustrations in this folder (art/motifs/*.svg), their metadata (art/motifs.json)
+and the motion reference (art/motion.css) are licensed under the Creative Commons
+Attribution-ShareAlike 4.0 International License (CC BY-SA 4.0).
+
+You are free to:
+  Share - copy and redistribute the material in any medium or format.
+  Adapt - remix, transform, and build upon the material for any purpose,
+          even commercially.
+
+Under the following terms:
+  Attribution - You must give appropriate credit, provide a link to the licence,
+                and indicate if changes were made.
+  ShareAlike  - If you remix, transform, or build upon the material, you must
+                distribute your contributions under the same licence as the original.
+  No additional restrictions - You may not apply legal terms or technological
+                measures that legally restrict others from doing anything the
+                licence permits.
+
+Summary:   https://creativecommons.org/licenses/by-sa/4.0/
+Full text: https://creativecommons.org/licenses/by-sa/4.0/legalcode
+
+CC BY-SA 4.0 is one-way compatible with GPL-3.0 (see
+https://creativecommons.org/share-your-work/licensing-considerations/compatible-licenses/),
+so these illustrations can be built into the Anyversary app, which is licensed under
+GPL-3.0-or-later (see ../LICENSE).
+
+Suggested attribution when reusing an illustration:
+  "<illustration name>" from Anyversary (https://github.com/DavinKaru/anyversary),
+  CC BY-SA 4.0

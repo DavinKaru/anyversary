@@ -1,0 +1,174 @@
+{
+  "status": "SEED — every value must be checked against its cited source before shipping. Calendar tables are incomplete on purpose; Phase 5 compiles them in full from the cited Wikipedia lists.",
+  "families": [
+    "The sky",
+    "Our planet",
+    "The calendar",
+    "The living world",
+    "People"
+  ],
+  "rate": [
+    {
+      "id": "iss-orbits",
+      "family": "People",
+      "perDay": 15.5,
+      "unit": "orbits",
+      "template": "The International Space Station has circled Earth about {n} times{since}.",
+      "source": "https://en.wikipedia.org/wiki/International_Space_Station",
+      "howWeKnow": "The ISS completes about 15.5 orbits of Earth every day."
+    },
+    {
+      "id": "tides",
+      "family": "Our planet",
+      "perDay": 1.932,
+      "unit": "tides",
+      "template": "The tide has come in and gone out about {n} times{since}.",
+      "source": "https://en.wikipedia.org/wiki/Tide",
+      "howWeKnow": "Most coasts see a high tide about every 12 hours and 25 minutes."
+    },
+    {
+      "id": "earth-orbit-km",
+      "family": "Our planet",
+      "perDay": 2573000,
+      "unit": "km",
+      "template": "Earth has carried {you} about {n} around the Sun{since}.",
+      "picturable": {
+        "divideBy": 768800,
+        "as": "trips to the Moon and back"
+      },
+      "source": "https://en.wikipedia.org/wiki/Earth%27s_orbit",
+      "howWeKnow": "Earth travels about 940 million km around the Sun each year."
+    },
+    {
+      "id": "moon-recession",
+      "family": "Our planet",
+      "perYear": 0.038,
+      "unit": "m",
+      "template": "The Moon has drifted about {n} further from Earth{since}.",
+      "source": "https://en.wikipedia.org/wiki/Orbit_of_the_Moon",
+      "howWeKnow": "Lasers bounced off mirrors left by Apollo astronauts show the Moon moving away by about 3.8 cm a year."
+    },
+    {
+      "id": "planet-laps",
+      "family": "The sky",
+      "periodsDays": {
+        "Mercury": 87.97,
+        "Venus": 224.7,
+        "Mars": 686.98,
+        "Jupiter": 4332.6,
+        "Saturn": 10759.2
+      },
+      "template": "{Planet} has circled the Sun {n} times{since}.",
+      "sources": {
+        "Mercury": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+        "Venus": "https://en.wikipedia.org/wiki/Venus",
+        "Mars": "https://en.wikipedia.org/wiki/Mars",
+        "Jupiter": "https://en.wikipedia.org/wiki/Jupiter",
+        "Saturn": "https://en.wikipedia.org/wiki/Saturn"
+      }
+    }
+  ],
+  "calendar": [
+    {
+      "id": "total-solar-eclipses",
+      "family": "The calendar",
+      "template": "{n} total solar eclipses have crossed the Earth{since}.",
+      "source": "https://en.wikipedia.org/wiki/List_of_solar_eclipses_in_the_21st_century",
+      "events": [
+        {
+          "date": "2024-04-08"
+        },
+        {
+          "date": "2026-08-12"
+        }
+      ],
+      "todo": "Compile the full 21st-century list of total solar eclipses from the source."
+    },
+    {
+      "id": "olympic-games",
+      "family": "The calendar",
+      "template": "{n} Olympic Games have come and gone{since}.",
+      "source": "https://en.wikipedia.org/wiki/Olympic_Games",
+      "events": [
+        {
+          "name": "Paris 2024",
+          "date": "2024-08-11"
+        },
+        {
+          "name": "Milano Cortina 2026",
+          "date": "2026-02-22"
+        }
+      ],
+      "todo": "Compile Summer and Winter Games since 1990 with closing dates from the source."
+    },
+    {
+      "id": "friday-13",
+      "family": "The calendar",
+      "computed": true,
+      "template": "{you_have} lived through {n} Friday the 13ths{since}.",
+      "source": "https://en.wikipedia.org/wiki/Friday_the_13th"
+    }
+  ],
+  "spotlight": [
+    {
+      "id": "starlight",
+      "family": "The sky",
+      "stars": [
+        {
+          "name": "Proxima Centauri",
+          "lightYears": 4.24,
+          "source": "https://en.wikipedia.org/wiki/Proxima_Centauri"
+        },
+        {
+          "name": "Sirius",
+          "lightYears": 8.6,
+          "source": "https://en.wikipedia.org/wiki/Sirius"
+        },
+        {
+          "name": "Vega",
+          "lightYears": 25,
+          "source": "https://en.wikipedia.org/wiki/Vega"
+        },
+        {
+          "name": "Arcturus",
+          "lightYears": 36.7,
+          "source": "https://en.wikipedia.org/wiki/Arcturus"
+        }
+      ],
+      "template": "The light reaching us tonight from {star} left {when}.",
+      "rule": "Use the star whose distance is closest to, and less than or equal to, the elapsed years."
+    },
+    {
+      "id": "iss-crewed",
+      "family": "People",
+      "since": "2000-11-02",
+      "template": "Since {name} was about {age}, someone has always been living in space.",
+      "source": "https://en.wikipedia.org/wiki/International_Space_Station"
+    },
+    {
+      "id": "cicadas",
+      "family": "The living world",
+      "validYears": [
+        13,
+        17
+      ],
+      "template": "As long as a periodical cicada waits underground before it sees the sun.",
+      "source": "https://en.wikipedia.org/wiki/Periodical_cicadas"
+    },
+    {
+      "id": "arctic-tern",
+      "family": "The living world",
+      "validDays": [
+        350,
+        380
+      ],
+      "template": "In a year, an Arctic tern flies from one end of the Earth to the other, and back.",
+      "source": "https://en.wikipedia.org/wiki/Arctic_tern"
+    }
+  ],
+  "banned": [
+    "Any comparison with how long someone else took to accomplish something (e.g. 'longer than it took to build…')",
+    "Anything that shrinks the moment ('only 2%…')",
+    "Wars, disasters, extinctions next to celebrations"
+  ]
+}

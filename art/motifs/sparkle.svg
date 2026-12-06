@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" data-motif="sparkle" data-use="everyday">
+<g class="mo mo-twinkle"><path d="M70 22l10 38 38 10-38 10-10 38-10-38-38-10 38-10z" fill="#FF00C1" transform="translate(5 5)"></path><path d="M70 22l10 38 38 10-38 10-10 38-10-38-38-10 38-10z" fill="#FF00C0"></path><path d="M70 50l4 16 16 4-16 4-4 16-4-16-16-4 16-4z" fill="#FF00C3"></path></g><path d="M124 104l4 13 13 4-13 4-4 13-4-13-13-4 13-4z" fill="#FF00C2" class="mo mo-twinkle" style="animation-delay:0.5s"></path><path d="M34 118l3 9 9 3-9 3-3 9-3-9-9-3 9-3z" fill="#FFC46B" class="mo mo-twinkle" style="animation-delay:1s"></path><circle cx="126" cy="36" r="5" fill="#FF00C3" class="mo mo-twinkle" style="animation-delay:0.25s"></circle>
+</svg>

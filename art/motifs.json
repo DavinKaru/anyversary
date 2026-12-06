@@ -1,0 +1,1432 @@
+{
+  "version": 1,
+  "note": "Draft Wave 1 metadata. Tags are a starting point; grow them and the matching test set together.",
+  "kindDefaults": {
+    "birthday": "cake",
+    "anniversary": "rings",
+    "started": "sprout",
+    "achieved": "medal",
+    "remembrance": "sprig",
+    "other": "sparkle"
+  },
+  "categories": [
+    {
+      "id": "celebrations",
+      "name": "Celebrations",
+      "description": "Birthdays, parties and good news",
+      "order": 1
+    },
+    {
+      "id": "love-people",
+      "name": "Love & people",
+      "description": "Relationships, weddings and friendship",
+      "order": 2
+    },
+    {
+      "id": "home-family",
+      "name": "Home & family",
+      "description": "Homes, moving, babies and children",
+      "order": 3
+    },
+    {
+      "id": "work-study",
+      "name": "Work & study",
+      "description": "Jobs, graduations, businesses and retirement",
+      "order": 4
+    },
+    {
+      "id": "health-fitness",
+      "name": "Health & fitness",
+      "description": "Sport, movement and fresh starts",
+      "order": 5
+    },
+    {
+      "id": "hobbies-creativity",
+      "name": "Hobbies & creativity",
+      "description": "Music, art, reading, writing, cooking and games",
+      "order": 6
+    },
+    {
+      "id": "nature-pets",
+      "name": "Nature & pets",
+      "description": "Plants, gardens and animals",
+      "order": 7
+    },
+    {
+      "id": "travel-places",
+      "name": "Travel & places",
+      "description": "Trips, moves abroad and adventures",
+      "order": 8
+    },
+    {
+      "id": "achievements-firsts",
+      "name": "Achievements & firsts",
+      "description": "Wins, finish lines and tests passed",
+      "order": 9
+    },
+    {
+      "id": "quiet-moments",
+      "name": "Quiet moments",
+      "description": "Still graphics for remembrance and reflection",
+      "order": 10
+    }
+  ],
+  "motifs": [
+    {
+      "id": "cake",
+      "name": "Cake",
+      "category": "celebrations",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "cake",
+        "birthday",
+        "born",
+        "turned",
+        "bday"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "piece of cake"
+      ],
+      "leans": [
+        "birthday"
+      ],
+      "file": "art/motifs/cake.svg"
+    },
+    {
+      "id": "popper",
+      "name": "Popper",
+      "category": "celebrations",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "party",
+        "celebrate",
+        "celebration",
+        "surprise"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "birthday",
+        "other"
+      ],
+      "file": "art/motifs/popper.svg"
+    },
+    {
+      "id": "balloons",
+      "name": "Balloons",
+      "category": "celebrations",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "balloons",
+        "party",
+        "birthday",
+        "kids"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "birthday"
+      ],
+      "file": "art/motifs/balloons.svg"
+    },
+    {
+      "id": "gift",
+      "name": "Gift",
+      "category": "celebrations",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "gift",
+        "present",
+        "surprise",
+        "gave"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "birthday",
+        "other"
+      ],
+      "file": "art/motifs/gift.svg"
+    },
+    {
+      "id": "glasses",
+      "name": "Glasses",
+      "category": "celebrations",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "cheers",
+        "toast",
+        "champagne",
+        "together",
+        "drinks"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "anniversary"
+      ],
+      "file": "art/motifs/glasses.svg"
+    },
+    {
+      "id": "sparkle",
+      "name": "Sparkle",
+      "category": "celebrations",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "sparkle",
+        "anything",
+        "special",
+        "day"
+      ],
+      "phrases": [
+        "anything else"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/sparkle.svg"
+    },
+    {
+      "id": "rings",
+      "name": "Rings",
+      "category": "love-people",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "wedding",
+        "married",
+        "engaged",
+        "proposal",
+        "husband",
+        "wife",
+        "rings"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "anniversary"
+      ],
+      "file": "art/motifs/rings.svg"
+    },
+    {
+      "id": "hearts",
+      "name": "Two hearts",
+      "category": "love-people",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "together",
+        "dating",
+        "relationship",
+        "first",
+        "date",
+        "met",
+        "love",
+        "partner"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "anniversary"
+      ],
+      "file": "art/motifs/hearts.svg"
+    },
+    {
+      "id": "letter",
+      "name": "Love letter",
+      "category": "love-people",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "love",
+        "letter",
+        "first",
+        "message",
+        "wrote",
+        "letter",
+        "said",
+        "i",
+        "love",
+        "you"
+      ],
+      "phrases": [
+        "first message"
+      ],
+      "exclusions": [],
+      "leans": [
+        "anniversary",
+        "other"
+      ],
+      "file": "art/motifs/letter.svg"
+    },
+    {
+      "id": "bouquet",
+      "name": "Bouquet",
+      "category": "love-people",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "flowers",
+        "bouquet",
+        "valentine",
+        "proposal"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "anniversary"
+      ],
+      "file": "art/motifs/bouquet.svg"
+    },
+    {
+      "id": "highfive",
+      "name": "High five",
+      "category": "love-people",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "best",
+        "friend",
+        "friends",
+        "friendship",
+        "met",
+        "mate"
+      ],
+      "phrases": [
+        "best friend"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other",
+        "anniversary"
+      ],
+      "file": "art/motifs/highfive.svg"
+    },
+    {
+      "id": "mugs",
+      "name": "Two mugs",
+      "category": "love-people",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "coffee",
+        "first",
+        "date",
+        "met",
+        "catch",
+        "up",
+        "friendship"
+      ],
+      "phrases": [
+        "first date"
+      ],
+      "exclusions": [],
+      "leans": [
+        "anniversary",
+        "other"
+      ],
+      "file": "art/motifs/mugs.svg"
+    },
+    {
+      "id": "house",
+      "name": "Home",
+      "category": "home-family",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "home",
+        "house",
+        "flat",
+        "apartment",
+        "moved"
+      ],
+      "phrases": [
+        "moved in"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other",
+        "anniversary"
+      ],
+      "file": "art/motifs/house.svg"
+    },
+    {
+      "id": "housekeys",
+      "name": "House keys",
+      "category": "home-family",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "keys",
+        "got",
+        "the",
+        "keys",
+        "mortgage",
+        "first",
+        "home"
+      ],
+      "phrases": [
+        "got the keys",
+        "first home"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/housekeys.svg"
+    },
+    {
+      "id": "box",
+      "name": "Moving box",
+      "category": "home-family",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "moved",
+        "moving",
+        "new",
+        "place",
+        "unpacked"
+      ],
+      "phrases": [
+        "new place"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/box.svg"
+    },
+    {
+      "id": "pram",
+      "name": "Pram",
+      "category": "home-family",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "baby",
+        "born",
+        "daughter",
+        "son",
+        "newborn"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "baby steps"
+      ],
+      "leans": [
+        "birthday"
+      ],
+      "file": "art/motifs/pram.svg"
+    },
+    {
+      "id": "teddy",
+      "name": "Teddy bear",
+      "category": "home-family",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "kid",
+        "child",
+        "toddler"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "birthday",
+        "achieved"
+      ],
+      "file": "art/motifs/teddy.svg"
+    },
+    {
+      "id": "footprints",
+      "name": "Tiny footprints",
+      "category": "home-family",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "first",
+        "steps",
+        "walked",
+        "baby"
+      ],
+      "phrases": [
+        "first steps"
+      ],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/footprints.svg"
+    },
+    {
+      "id": "gradcap",
+      "name": "Graduation cap",
+      "category": "work-study",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "graduated",
+        "graduation",
+        "degree",
+        "uni",
+        "university",
+        "college"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/gradcap.svg"
+    },
+    {
+      "id": "diploma",
+      "name": "Diploma",
+      "category": "work-study",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "qualified",
+        "certificate",
+        "passed",
+        "exam",
+        "diploma"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/diploma.svg"
+    },
+    {
+      "id": "briefcase",
+      "name": "Briefcase",
+      "category": "work-study",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "new",
+        "job",
+        "started",
+        "work",
+        "promotion",
+        "hired",
+        "career",
+        "job"
+      ],
+      "phrases": [
+        "new job"
+      ],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/briefcase.svg"
+    },
+    {
+      "id": "laptop",
+      "name": "Laptop",
+      "category": "work-study",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "coding",
+        "freelance",
+        "remote",
+        "side",
+        "project",
+        "website"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/laptop.svg"
+    },
+    {
+      "id": "rocket",
+      "name": "Rocket",
+      "category": "work-study",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "business",
+        "startup",
+        "company",
+        "founded",
+        "launched"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started",
+        "achieved"
+      ],
+      "file": "art/motifs/rocket.svg"
+    },
+    {
+      "id": "deckchair",
+      "name": "Deckchair",
+      "category": "work-study",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "retired",
+        "retirement",
+        "last",
+        "day",
+        "at",
+        "work"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/deckchair.svg"
+    },
+    {
+      "id": "shoe",
+      "name": "Sneaker",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "run",
+        "running",
+        "jog",
+        "jogging",
+        "5k",
+        "10k",
+        "parkrun",
+        "marathon"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "running a business",
+        "running a company",
+        "first steps"
+      ],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/shoe.svg"
+    },
+    {
+      "id": "dumbbell",
+      "name": "Dumbbell",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "gym",
+        "lift",
+        "lifting",
+        "weights",
+        "strength",
+        "workout"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/dumbbell.svg"
+    },
+    {
+      "id": "bicycle",
+      "name": "Bicycle",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "cycling",
+        "cycle",
+        "bike",
+        "ride",
+        "cycled"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/bicycle.svg"
+    },
+    {
+      "id": "swim",
+      "name": "Swim waves",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "swim",
+        "swimming",
+        "pool",
+        "open",
+        "water"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/swim.svg"
+    },
+    {
+      "id": "lotus",
+      "name": "Lotus",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "yoga",
+        "meditation",
+        "mindfulness",
+        "breathwork"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/lotus.svg"
+    },
+    {
+      "id": "sunrise",
+      "name": "Sunrise",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "fresh",
+        "start",
+        "sober",
+        "quit",
+        "clean",
+        "new",
+        "chapter"
+      ],
+      "phrases": [
+        "fresh start"
+      ],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/sunrise.svg"
+    },
+    {
+      "id": "freshair",
+      "name": "Fresh air",
+      "category": "health-fitness",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "quit",
+        "smoking",
+        "quit",
+        "vaping",
+        "stopped",
+        "smoking",
+        "fresh",
+        "air"
+      ],
+      "phrases": [
+        "quit smoking",
+        "quit vaping"
+      ],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/freshair.svg"
+    },
+    {
+      "id": "keys",
+      "name": "Keys",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "piano",
+        "keyboard",
+        "music",
+        "lessons"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "got the keys",
+        "house keys",
+        "car keys"
+      ],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/keys.svg"
+    },
+    {
+      "id": "guitar",
+      "name": "Guitar",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "guitar",
+        "bass",
+        "ukulele",
+        "band",
+        "music"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/guitar.svg"
+    },
+    {
+      "id": "palette",
+      "name": "Palette",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "painting",
+        "art",
+        "drawing",
+        "illustration"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/palette.svg"
+    },
+    {
+      "id": "book",
+      "name": "Book",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "reading",
+        "read",
+        "book",
+        "club",
+        "books",
+        "library"
+      ],
+      "phrases": [
+        "book club"
+      ],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/book.svg"
+    },
+    {
+      "id": "notebook",
+      "name": "Notebook",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "writing",
+        "journal",
+        "novel",
+        "poetry",
+        "blog"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/notebook.svg"
+    },
+    {
+      "id": "camera",
+      "name": "Camera",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "photography",
+        "photos",
+        "camera",
+        "film"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/camera.svg"
+    },
+    {
+      "id": "pot",
+      "name": "Cooking pot",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "cooking",
+        "baking",
+        "recipe",
+        "chef"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "pot plant"
+      ],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/pot.svg"
+    },
+    {
+      "id": "controller",
+      "name": "Controller",
+      "category": "hobbies-creativity",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "gaming",
+        "games",
+        "played",
+        "console"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/controller.svg"
+    },
+    {
+      "id": "sprout",
+      "name": "Sprout",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "started",
+        "new",
+        "habit",
+        "began",
+        "grow"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/sprout.svg"
+    },
+    {
+      "id": "leaf",
+      "name": "Leaf",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "plant",
+        "plants",
+        "houseplant",
+        "monstera"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/leaf.svg"
+    },
+    {
+      "id": "bloom",
+      "name": "Bloom",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "garden",
+        "gardening",
+        "flowers",
+        "grew"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "started"
+      ],
+      "file": "art/motifs/bloom.svg"
+    },
+    {
+      "id": "tree",
+      "name": "Tree",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "planted",
+        "a",
+        "tree",
+        "tree",
+        "forest"
+      ],
+      "phrases": [
+        "planted a tree"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/tree.svg"
+    },
+    {
+      "id": "paw",
+      "name": "Paws",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "pet",
+        "adopted",
+        "rescue",
+        "paws"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "hot dog"
+      ],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/paw.svg"
+    },
+    {
+      "id": "cat",
+      "name": "Cat",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "cat",
+        "kitten"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other",
+        "birthday"
+      ],
+      "file": "art/motifs/cat.svg"
+    },
+    {
+      "id": "dog",
+      "name": "Dog",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "dog",
+        "puppy"
+      ],
+      "phrases": [],
+      "exclusions": [
+        "hot dog",
+        "dog tired"
+      ],
+      "leans": [
+        "other",
+        "birthday"
+      ],
+      "file": "art/motifs/dog.svg"
+    },
+    {
+      "id": "fishbowl",
+      "name": "Fishbowl",
+      "category": "nature-pets",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "fish",
+        "aquarium"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/fishbowl.svg"
+    },
+    {
+      "id": "plane",
+      "name": "Plane",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "travel",
+        "trip",
+        "flew",
+        "flight",
+        "abroad"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/plane.svg"
+    },
+    {
+      "id": "suitcase",
+      "name": "Suitcase",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "holiday",
+        "vacation",
+        "trip",
+        "travelled"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/suitcase.svg"
+    },
+    {
+      "id": "globe",
+      "name": "Globe",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "moved",
+        "abroad",
+        "emigrated",
+        "world",
+        "trip",
+        "globe",
+        "country"
+      ],
+      "phrases": [
+        "moved abroad",
+        "world trip"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other",
+        "started"
+      ],
+      "file": "art/motifs/globe.svg"
+    },
+    {
+      "id": "mappin",
+      "name": "Map pin",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "moved",
+        "to",
+        "arrived",
+        "in",
+        "city"
+      ],
+      "phrases": [
+        "moved to",
+        "arrived in"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/mappin.svg"
+    },
+    {
+      "id": "van",
+      "name": "Camper van",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "road",
+        "trip",
+        "van",
+        "life",
+        "drove"
+      ],
+      "phrases": [
+        "road trip",
+        "van life"
+      ],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/van.svg"
+    },
+    {
+      "id": "campfire",
+      "name": "Campfire",
+      "category": "travel-places",
+      "use": "everyday",
+      "animated": true,
+      "tags": [
+        "camping",
+        "hiking",
+        "trip",
+        "outdoors"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "other"
+      ],
+      "file": "art/motifs/campfire.svg"
+    },
+    {
+      "id": "medal",
+      "name": "Medal",
+      "category": "achievements-firsts",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "finished",
+        "completed",
+        "first",
+        "medal"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/medal.svg"
+    },
+    {
+      "id": "trophy",
+      "name": "Trophy",
+      "category": "achievements-firsts",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "won",
+        "winner",
+        "champion",
+        "award",
+        "prize",
+        "trophy"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/trophy.svg"
+    },
+    {
+      "id": "summit",
+      "name": "Summit flag",
+      "category": "achievements-firsts",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "climbed",
+        "summit",
+        "mountain",
+        "hike",
+        "hiking",
+        "peak"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/summit.svg"
+    },
+    {
+      "id": "rosette",
+      "name": "Rosette",
+      "category": "achievements-firsts",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "first",
+        "place",
+        "competition",
+        "show",
+        "ribbon"
+      ],
+      "phrases": [
+        "first place"
+      ],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/rosette.svg"
+    },
+    {
+      "id": "car",
+      "name": "Car",
+      "category": "achievements-firsts",
+      "use": "celebratory",
+      "animated": true,
+      "tags": [
+        "driving",
+        "test",
+        "passed",
+        "my",
+        "test",
+        "licence",
+        "first",
+        "car"
+      ],
+      "phrases": [
+        "driving test",
+        "first car"
+      ],
+      "exclusions": [],
+      "leans": [
+        "achieved"
+      ],
+      "file": "art/motifs/car.svg"
+    },
+    {
+      "id": "sprig",
+      "name": "Sprig",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "remember",
+        "remembering",
+        "memory"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance"
+      ],
+      "file": "art/motifs/sprig.svg"
+    },
+    {
+      "id": "feather",
+      "name": "Feather",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "remember",
+        "gone",
+        "passed",
+        "feather"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance"
+      ],
+      "file": "art/motifs/feather.svg"
+    },
+    {
+      "id": "candle",
+      "name": "Candle",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "memory",
+        "remembering",
+        "vigil",
+        "candle"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance"
+      ],
+      "file": "art/motifs/candle.svg"
+    },
+    {
+      "id": "moonstar",
+      "name": "Moon and star",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "night",
+        "sky",
+        "moon",
+        "star",
+        "loved",
+        "one"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance"
+      ],
+      "file": "art/motifs/moonstar.svg"
+    },
+    {
+      "id": "forgetmenot",
+      "name": "Forget-me-not",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "forget",
+        "remember",
+        "flowers"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance"
+      ],
+      "file": "art/motifs/forgetmenot.svg"
+    },
+    {
+      "id": "horizon",
+      "name": "Horizon",
+      "category": "quiet-moments",
+      "use": "quiet",
+      "animated": false,
+      "tags": [
+        "goodbye",
+        "last",
+        "day",
+        "sunset"
+      ],
+      "phrases": [],
+      "exclusions": [],
+      "leans": [
+        "remembrance",
+        "other"
+      ],
+      "file": "art/motifs/horizon.svg"
+    }
+  ]
+}

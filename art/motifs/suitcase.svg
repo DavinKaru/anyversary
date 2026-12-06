@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" data-motif="suitcase" data-use="everyday">
+<g class="mo mo-bob"><path d="M64 48V34a8 8 0 0 1 8-8h16a8 8 0 0 1 8 8v14" stroke="#FF00C3" stroke-width="7" fill="none"></path><rect x="39" y="53" width="86" height="84" rx="12" fill="#FF00C1"></rect><rect x="34" y="48" width="86" height="84" rx="12" fill="#FF00C0"></rect><path d="M54 48v84M100 48v84" stroke="#FF00C2" stroke-width="7"></path><circle cx="86" cy="76" r="9" fill="#FF00C3"></circle><rect x="64" y="102" width="20" height="12" rx="3" fill="#E98A9A" transform="rotate(-10 74 108)"></rect></g><circle cx="52" cy="142" r="6" fill="#FF00C3"></circle><circle cx="102" cy="142" r="6" fill="#FF00C3"></circle>
+</svg>

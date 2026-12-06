@@ -1,0 +1,51 @@
+/* Reference motion vocabulary from the design canvas. Class names are the motion primitive;
+   inline animation-delay offsets phase; inline transform-origin sets the pivot.
+   Re-implement in Compose; do not ship CSS. */
+.mo{transform-box:fill-box;transform-origin:center}
+@media (prefers-reduced-motion: no-preference){
+@keyframes mo-flick{0%,100%{transform:scale(1,1) rotate(-2deg)}50%{transform:scale(.95,1.05) rotate(2deg)}}
+@keyframes mo-glow{0%,100%{opacity:.34}50%{opacity:.52}}
+@keyframes mo-bob{0%,100%{transform:translateY(0)}50%{transform:translateY(-5px)}}
+@keyframes mo-run{0%,100%{transform:translateY(0) rotate(-3deg)}50%{transform:translateY(-6px) rotate(2deg)}}
+@keyframes mo-dash{0%{transform:translateX(10px);opacity:0}30%{opacity:.9}100%{transform:translateX(-22px);opacity:0}}
+@keyframes mo-sway{0%,100%{transform:rotate(-4deg)}50%{transform:rotate(4deg)}}
+@keyframes mo-rise{0%{transform:translateY(0) scale(.8);opacity:0}30%{opacity:.9}100%{transform:translateY(-30px) scale(1.1);opacity:0}}
+@keyframes mo-float{0%,100%{transform:translate(0,0) rotate(0deg)}50%{transform:translate(2px,-6px) rotate(25deg)}}
+@keyframes mo-twinkle{0%,100%{transform:scale(.7);opacity:.45}50%{transform:scale(1.05);opacity:1}}
+@keyframes mo-swing{0%,100%{transform:rotate(-7deg)}50%{transform:rotate(7deg)}}
+@keyframes mo-press{0%,60%,100%{transform:translateY(0)}30%{transform:translateY(4px)}}
+@keyframes mo-lift{0%,100%{transform:translateY(5px) rotate(-3deg)}50%{transform:translateY(-8px) rotate(2deg)}}
+@keyframes mo-clinkl{0%,100%{transform:rotate(-12deg)}50%{transform:rotate(-4deg)}}
+@keyframes mo-clinkr{0%,100%{transform:rotate(12deg)}50%{transform:rotate(4deg)}}
+@keyframes mo-glide{0%,100%{transform:translate(-10px,7px) rotate(-5deg)}50%{transform:translate(9px,-7px) rotate(4deg)}}
+@keyframes mo-step{0%,100%{opacity:.2}30%,70%{opacity:1}}
+@keyframes mo-pop{0%,100%{transform:scale(.6)}40%,75%{transform:scale(1)}}
+@keyframes mo-wiggle{0%,100%{transform:rotate(-3deg)}50%{transform:rotate(3deg)}}
+@keyframes mo-lightpulse{0%,100%{opacity:.82}50%{opacity:1}}
+@keyframes mo-streak{0%{transform:translateX(50px);opacity:0}25%{opacity:1}100%{transform:translateX(-80px);opacity:0}}
+.mo-flick{animation:mo-flick 2.6s ease-in-out infinite;transform-origin:50% 100%}
+.mo-glow{animation:mo-glow 3.2s ease-in-out infinite}
+.mo-bob{animation:mo-bob 3s ease-in-out infinite}
+.mo-run{animation:mo-run 1.2s ease-in-out infinite}
+.mo-dash{animation:mo-dash 1.8s linear infinite}
+.mo-sway{animation:mo-sway 5s ease-in-out infinite;transform-origin:50% 100%}
+.mo-rise{animation:mo-rise 3.6s ease-out infinite}
+.mo-float{animation:mo-float 4s ease-in-out infinite}
+.mo-twinkle{animation:mo-twinkle 3s ease-in-out infinite}
+.mo-swing{animation:mo-swing 3.6s ease-in-out infinite;transform-origin:50% 0%}
+.mo-press{animation:mo-press 2.6s ease-in-out infinite}
+.mo-lift{animation:mo-lift 3s ease-in-out infinite}
+.mo-clinkl{animation:mo-clinkl 3.2s ease-in-out infinite;transform-origin:50% 100%}
+.mo-clinkr{animation:mo-clinkr 3.2s ease-in-out infinite;transform-origin:50% 100%}
+.mo-glide{animation:mo-glide 5s ease-in-out infinite}
+.mo-step{animation:mo-step 3.6s ease-in-out infinite}
+.mo-pop{animation:mo-pop 4s ease-in-out infinite}
+.mo-wiggle{animation:mo-wiggle 3s ease-in-out infinite}
+.mo-lightpulse{animation:mo-lightpulse 3.4s ease-in-out infinite}
+.mo-streak{animation:mo-streak 2.6s linear infinite}
+@keyframes mo-spin{to{transform:rotate(360deg)}}
+@keyframes mo-beat{0%,100%{transform:scale(1)}12%{transform:scale(1.08)}24%{transform:scale(.98)}36%{transform:scale(1.05)}}
+.mo-spin{animation:mo-spin 4s linear infinite}
+.mo-beat{animation:mo-beat 2.6s ease-in-out infinite}
+.mo-wag{animation:mo-sway 1.6s ease-in-out infinite}
+}

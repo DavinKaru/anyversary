@@ -1,0 +1,3 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 160 160" data-motif="plane" data-use="everyday">
+<path d="M10 140c30 0 40-34 70-34s34 24 58 6" stroke="#FF00C3" stroke-width="3.5" fill="none" stroke-dasharray="2 9" stroke-linecap="round"></path><g class="mo mo-glide"><polygon points="24,70 142,24 104,118 80,86" fill="#FF00C1" transform="translate(5 5)"></polygon><polygon points="24,70 142,24 104,118 80,86" fill="#FF00C0"></polygon><polygon points="80,86 142,24 70,80" fill="#FF00C2"></polygon><polygon points="80,86 70,80 74,106" fill="#FF00C1"></polygon></g>
+</svg>
