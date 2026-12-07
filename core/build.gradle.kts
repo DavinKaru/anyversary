@@ -4,8 +4,11 @@
  * file, You can obtain one at https://mozilla.org/MPL/2.0/.
  */
 
-// The shared domain: moments, the milestone engine, the moments file. Kotlin Multiplatform for
-// Android and iOS. Everything is in commonMain except the per-platform MomentStore file access.
+// The shared domain: moments, the milestone engine, the moments file, perspective facts and
+// quotes. Kotlin Multiplatform for Android and iOS. Everything is in commonMain except the
+// per-platform MomentStore file access.
+import io.github.davinkaru.anyversary.build.CheckFactEndDatesTask
+import io.github.davinkaru.anyversary.build.EmbedPerspectiveDataTask
 import io.github.davinkaru.anyversary.build.GenerateIllustrationCatalogTask
 import io.github.davinkaru.anyversary.build.GenerateMatchingTestSetTask
 
@@ -22,6 +25,20 @@ val generateIllustrationCatalog = tasks.register<GenerateIllustrationCatalogTask
     drawings.set(rootProject.layout.projectDirectory.dir("art/motifs"))
     outputDir.set(layout.buildDirectory.dir("generated/illustrationCatalog/commonMain/kotlin"))
 }
+
+// data/facts.json and data/quotes.json as Kotlin strings, read by core.perspective.
+val embedPerspectiveData = tasks.register<EmbedPerspectiveDataTask>("embedPerspectiveData") {
+    facts.set(rootProject.layout.projectDirectory.file("data/facts.json"))
+    quotes.set(rootProject.layout.projectDirectory.file("data/quotes.json"))
+    outputDir.set(layout.buildDirectory.dir("generated/perspectiveData/commonMain/kotlin"))
+}
+
+// Fails `check` 90 days before any fact's end date, naming the fact and what to update.
+val checkFactEndDates = tasks.register<CheckFactEndDatesTask>("checkFactEndDates") {
+    facts.set(rootProject.layout.projectDirectory.file("data/facts.json"))
+    today.set(providers.gradleProperty("anyversary.factsToday"))
+}
+tasks.named("check") { dependsOn(checkFactEndDates) }
 
 // data/matching-test-set.csv as Kotlin, so the matcher test runs on the JVM and the iOS simulator.
 val generateMatchingTestSet = tasks.register<GenerateMatchingTestSetTask>("generateMatchingTestSet") {
@@ -49,6 +66,7 @@ kotlin {
     sourceSets {
         commonMain {
             kotlin.srcDir(generateIllustrationCatalog)
+            kotlin.srcDir(embedPerspectiveData)
         }
         commonMain.dependencies {
             // Exposed as `api` because public types such as Moment carry a LocalDate.
@@ -68,5 +86,5 @@ kotlin {
 // Android lint reads every source folder, including the generated ones, without picking up the
 // tasks that write them.
 tasks.configureEach {
-    if (name.contains("Lint")) dependsOn(generateIllustrationCatalog, generateMatchingTestSet)
+    if (name.contains("Lint")) dependsOn(generateIllustrationCatalog, embedPerspectiveData, generateMatchingTestSet)
 }

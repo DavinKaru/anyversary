@@ -1,5 +1,5 @@
 {
-  "note": "Remembrance quotes. Public domain only, verified attribution. Theme: carrying someone with you — never 'moving on'. Link label: 'View source on …'.",
+  "note": "Remembrance quotes. A quote ships (\"verified\": true) only if its author died more than 70 years ago, it was published before 1929, and its words were checked word for word against a public source (quoted in \"checked\"). Theme: carrying someone with you, never 'moving on'. Link label: 'View source on …'. Line breaks are ours where the original is prose.",
   "quotes": [
     {
       "lines": [
@@ -7,8 +7,42 @@
         "Is not to die."
       ],
       "by": "Thomas Campbell, “Hallowed Ground”, 1825",
-      "source": "https://en.wikiquote.org/wiki/Thomas_Campbell",
-      "site": "Wikiquote"
+      "source": "https://en.wikiquote.org/wiki/Thomas_Campbell_(poet)",
+      "site": "Wikiquote",
+      "verified": true,
+      "published": 1825,
+      "authorDied": 1844,
+      "authorDiedChecked": "https://en.wikipedia.org/wiki/Thomas_Campbell_(poet): \"(27 July 1777 – 15 June 1844)\"",
+      "checked": "\"To live in hearts we leave behind<br>Is not to die.\" — Hallowed Ground, st. 6 (1825). Campbell lived 1777–1844."
+    },
+    {
+      "lines": [
+        "So long as men can breathe or eyes can see,",
+        "So long lives this, and this gives life to thee."
+      ],
+      "by": "William Shakespeare, Sonnet 18",
+      "source": "https://en.wikipedia.org/wiki/Sonnet_18",
+      "site": "Wikipedia",
+      "verified": true,
+      "published": 1609,
+      "authorDied": 1616,
+      "authorDiedChecked": "https://en.wikipedia.org/wiki/William_Shakespeare: \"(circa 23 April 1564 – 23 April 1616)\"",
+      "checked": "\"So long as men can breathe or eyes can see,<br>So long lives this, and this gives life to thee.\" — first published in the 1609 Quarto."
+    },
+    {
+      "lines": [
+        "When you are sorrowful look again in your heart,",
+        "and you shall see that in truth you are weeping",
+        "for that which has been your delight."
+      ],
+      "by": "Kahlil Gibran, The Prophet, 1923",
+      "source": "https://en.wikisource.org/wiki/The_Prophet_(Gibran)",
+      "site": "Wikisource",
+      "verified": true,
+      "published": 1923,
+      "authorDied": 1931,
+      "authorDiedChecked": "https://en.wikipedia.org/wiki/Kahlil_Gibran: \"January 6, 1883 – April 10, 1931)\"",
+      "checked": "\"When you are sorrowful look again in your heart, and you shall see that in truth you are weeping for that which has been your delight.\" — \"On Joy and Sorrow\", Wikisource's validated transcription of the 1926 Knopf printing, Page:Kahlil_Gibran_-_The_Prophet_(1926_edition,_Knopf).pdf/47–48 (prose; the line breaks are ours). Copyright page (/6): \"Copyright, 1923, by Kahlil Gibran\", \"Published September, 1923\"."
     },
     {
       "lines": [
@@ -17,16 +51,11 @@
       ],
       "by": "Emily Dickinson",
       "source": "https://en.wikiquote.org/wiki/Emily_Dickinson",
-      "site": "Wikiquote"
-    },
-    {
-      "lines": [
-        "So long as men can breathe, or eyes can see,",
-        "So long lives this, and this gives life to thee."
-      ],
-      "by": "William Shakespeare, Sonnet 18",
-      "source": "https://en.wikipedia.org/wiki/Sonnet_18",
-      "site": "Wikipedia"
+      "site": "Wikiquote",
+      "verified": false,
+      "published": null,
+      "authorDied": 1886,
+      "checked": "Not on the cited Wikiquote page. Wikipedia's List of Emily Dickinson poems has \"Unable are the Loved to die\" (J 809, Fr 951) with no first publication year; Wikisource has only \"Unable are the dead to die\" (Atlantic Monthly, 1915). Needs a public-domain source for these exact lines before it can be shown."
     }
   ]
 }

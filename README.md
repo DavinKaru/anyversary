@@ -6,7 +6,7 @@ Anyversary is a free and open-source app for Android and iPhone for remembering,
 
 ## On-device only
 
-Everything you add stays on your phone. Anyversary has no server, no account, no analytics and no crash reporting, and it does not ask for network access at all: the Android app has no `INTERNET` permission and the iOS app has no network entitlement, so it cannot send your moments anywhere.
+Everything you add stays on your phone. Anyversary has no server, no account, no analytics and no crash reporting, and it does not ask for network access at all: the Android app has no `INTERNET` permission and the iOS app has no network entitlement, so it cannot send your moments anywhere. The only way out is a link you tap yourself: a fact's "Learn more on Wikipedia" or a quote's source opens in your phone's browser.
 
 ## Your data
 
@@ -40,6 +40,18 @@ All your moments are in one file on your phone, `moments.json`, in the app's pri
 - Import adds moments with new ids and replaces those with the same id; it never deletes. A file is read whole or not at all, and a file from a newer version of Anyversary is refused rather than guessed at.
 - The format is versioned. Newer versions of the app keep reading older files.
 
+## Perspective facts and quotes
+
+Each moment gets a deck of facts that put its time in perspective, worked out from its date alone: "The International Space Station has circled Earth about 15,500 times since then." They are never generated; every fact is a written template checked against a Wikipedia article, all in [`data/facts.json`](data/facts.json):
+
+- **Rate facts** multiply a constant by the time elapsed (ISS orbits, tides, planets' laps of the Sun).
+- **Calendar facts** count real calendar occurrences between the moment and today, from tables in the same file (every total solar eclipse of the 21st century; every Olympic Games since 1992) or from the calendar itself (Friday the 13ths).
+- **Spotlight facts** fit a particular span of time (starlight, periodical cicadas, the Arctic tern).
+
+Every constant and every row of a table quotes the line of its source it was checked against (`checked`, `line`), so anyone can check it or add another. A build check fails 90 days before any fact's end date (when a table runs out, say), naming what to update. Facts never compare a moment with how long someone else took to do something, never make it sound small, and never set it beside wars, disasters or extinctions; the app refuses to load a fact that does. Remembrances get no facts.
+
+Remembrances can have a quote on the day instead, from [`data/quotes.json`](data/quotes.json). A quote ships only if its author died more than 70 years ago and it was published before 1929, checked word for word against a public source it links to. A quote that couldn't be traced (`"verified": false`) is kept in the file but never shown.
+
 ## Building
 
 Anyversary is one Kotlin Multiplatform project: the engine, storage and all screens are shared between Android and iOS (Compose Multiplatform).
@@ -56,7 +68,7 @@ To run on the iOS simulator, open `iosApp/iosApp.xcodeproj` in Xcode, pick the `
 
 The modules:
 
-- `core`: the shared domain (moments, the milestone engine, the moments file).
+- `core`: the shared domain (moments, the milestone engine, the moments file, perspective facts and quotes).
 - `composeApp`: the shared UI.
 - `androidApp`: the Android app.
 - `iosApp`: the Xcode project for the iOS app.

@@ -1,0 +1,712 @@
+{
+  "format": "anyversary-facts",
+  "version": 1,
+  "note": "Perspective facts. Every constant and every calendar occurrence is checked against the Wikipedia page in its source, quoted in \"checked\" or \"line\". Facts never compare a moment with how long someone else took to do something, never shrink it, and never sit wars, disasters or extinctions next to it. See the README for how to add one.",
+  "facts": [
+    {
+      "id": "iss-orbits",
+      "type": "rate",
+      "topic": "people",
+      "tone": "bright",
+      "calculation": "rate",
+      "perDay": 15.5,
+      "checked": "Orbits per day: 15.5; \"roughly every 93 minutes around Earth, 15.5 times a day\"",
+      "minDays": 7,
+      "momentFrom": "1998-11-20",
+      "todayUntil": "2030-12-31",
+      "validity": "From the launch of the first module (20 November 1998) until the end of 2030: the station \"is expected to remain operational until the end of 2030\". Check its status before then and move the end date if it carries on.",
+      "rounding": "about",
+      "text": "The International Space Station has circled Earth {n} times {since}.",
+      "howWeKnow": "The space station goes around Earth roughly every 93 minutes, about 15.5 times a day.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/International_Space_Station",
+        "topic": "the International Space Station"
+      }
+    },
+    {
+      "id": "tides",
+      "type": "rate",
+      "topic": "our-planet",
+      "tone": "bright",
+      "calculation": "rate",
+      "everyMinutes": 745.2,
+      "checked": "\"Its period is about 12 hours and 25.2 minutes, exactly half a tidal lunar day\"",
+      "minDays": 7,
+      "rounding": "about",
+      "text": "The tide has come in and gone out {n} times {since}.",
+      "howWeKnow": "Most coasts see a high tide about every 12 hours and 25 minutes.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Tide",
+        "topic": "tides"
+      }
+    },
+    {
+      "id": "earth-orbit",
+      "type": "rate",
+      "topic": "our-planet",
+      "tone": "bright",
+      "calculation": "rate",
+      "perYear": 940000000,
+      "divideBy": 384400,
+      "checked": "Earth's orbit: \"Earth has traveled 940 million km (584 million mi)\" in a year. Orbit of the Moon: \"On average, the distance to the Moon is about 384,400 km (238,900 mi) from Earth's centre\".",
+      "minDays": 30,
+      "rounding": "about",
+      "text": "Earth has carried {you} as far as {n} trips to the Moon {since}.",
+      "howWeKnow": "Earth travels about 940 million km around the Sun each year. The Moon is about 384,400 km away.",
+      "howWeKnowImperial": "Earth travels about 584 million miles around the Sun each year. The Moon is about 238,900 miles away.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Earth%27s_orbit",
+        "topic": "Earth’s orbit"
+      }
+    },
+    {
+      "id": "moon-drift",
+      "type": "rate",
+      "topic": "our-planet",
+      "tone": "bright",
+      "calculation": "rate",
+      "perYear": 0.038,
+      "length": true,
+      "checked": "\"causes the Earth–Moon distance to increase at approximately 38 millimetres per year\"",
+      "minDays": 365,
+      "rounding": "about",
+      "text": "The Moon has drifted {n} further from Earth {since}.",
+      "howWeKnow": "The Moon moves away from Earth by about 3.8 cm a year.",
+      "howWeKnowImperial": "The Moon moves away from Earth by about 1.5 inches a year.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Orbit_of_the_Moon",
+        "topic": "the orbit of the Moon"
+      }
+    },
+    {
+      "id": "mercury-laps",
+      "type": "rate",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "laps",
+      "periodDays": 87.9691,
+      "checked": "Orbital period (sidereal): 87.9691 d",
+      "rounding": "times",
+      "text": "Mercury has circled the Sun {n} {since}.",
+      "howWeKnow": "Mercury takes about 88 days to go once around the Sun.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Mercury_(planet)",
+        "topic": "Mercury"
+      }
+    },
+    {
+      "id": "venus-laps",
+      "type": "rate",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "laps",
+      "periodDays": 224.701,
+      "checked": "Orbital period (sidereal): 224.701 d",
+      "rounding": "times",
+      "text": "Venus has circled the Sun {n} {since}.",
+      "howWeKnow": "Venus takes about 225 days to go once around the Sun.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Venus",
+        "topic": "Venus"
+      }
+    },
+    {
+      "id": "mars-laps",
+      "type": "rate",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "laps",
+      "periodDays": 686.98,
+      "checked": "Orbital period (sidereal): 686.980 d (1.88085 yr; 668.5991 sols)",
+      "rounding": "times",
+      "text": "Mars has circled the Sun {n} {since}.",
+      "howWeKnow": "Mars takes about 687 days to go once around the Sun.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Mars",
+        "topic": "Mars"
+      }
+    },
+    {
+      "id": "jupiter-laps",
+      "type": "rate",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "laps",
+      "periodDays": 4332.59,
+      "checked": "Orbital period (sidereal): 4,332.59 d",
+      "rounding": "times",
+      "text": "Jupiter has circled the Sun {n} {since}.",
+      "howWeKnow": "Jupiter takes about 4,333 days to go once around the Sun.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Jupiter",
+        "topic": "Jupiter"
+      }
+    },
+    {
+      "id": "saturn-laps",
+      "type": "rate",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "laps",
+      "periodDays": 10755.7,
+      "checked": "Orbital period (sidereal): 10,755.70 d",
+      "rounding": "times",
+      "text": "Saturn has circled the Sun {n} {since}.",
+      "howWeKnow": "Saturn takes about 10,756 days to go once around the Sun.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Saturn",
+        "topic": "Saturn"
+      }
+    },
+    {
+      "id": "total-solar-eclipses",
+      "type": "calendar",
+      "topic": "calendar",
+      "tone": "bright",
+      "calculation": "occurrences",
+      "momentFrom": "2001-01-01",
+      "todayUntil": "2100-12-31",
+      "validity": "The table is every total solar eclipse of the 21st century, so it counts correctly for moments from 2001 on, until the end of 2100. Hybrid eclipses are left out. Before 2100, add the 22nd century's list.",
+      "rounding": "count",
+      "text": "{n} total solar eclipses have crossed the Earth {since}.",
+      "textOne": "A total solar eclipse has crossed the Earth {since}.",
+      "howWeKnow": "Counted from the list of every solar eclipse this century. Each date is when the eclipse is at its greatest.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/List_of_solar_eclipses_in_the_21st_century",
+        "topic": "solar eclipses in the 21st century"
+      },
+      "occurrences": [
+        {
+          "date": "2001-06-21",
+          "line": "Total"
+        },
+        {
+          "date": "2002-12-04",
+          "line": "Total"
+        },
+        {
+          "date": "2003-11-23",
+          "line": "Total"
+        },
+        {
+          "date": "2006-03-29",
+          "line": "Total"
+        },
+        {
+          "date": "2008-08-01",
+          "line": "Total"
+        },
+        {
+          "date": "2009-07-22",
+          "line": "Total"
+        },
+        {
+          "date": "2010-07-11",
+          "line": "Total"
+        },
+        {
+          "date": "2012-11-13",
+          "line": "Total"
+        },
+        {
+          "date": "2015-03-20",
+          "line": "Total"
+        },
+        {
+          "date": "2016-03-09",
+          "line": "Total"
+        },
+        {
+          "date": "2017-08-21",
+          "line": "Total"
+        },
+        {
+          "date": "2019-07-02",
+          "line": "Total"
+        },
+        {
+          "date": "2020-12-14",
+          "line": "Total"
+        },
+        {
+          "date": "2021-12-04",
+          "line": "Total"
+        },
+        {
+          "date": "2024-04-08",
+          "line": "Total"
+        },
+        {
+          "date": "2026-08-12",
+          "line": "Total"
+        },
+        {
+          "date": "2027-08-02",
+          "line": "Total"
+        },
+        {
+          "date": "2028-07-22",
+          "line": "Total"
+        },
+        {
+          "date": "2030-11-25",
+          "line": "Total"
+        },
+        {
+          "date": "2033-03-30",
+          "line": "Total"
+        },
+        {
+          "date": "2034-03-20",
+          "line": "Total"
+        },
+        {
+          "date": "2035-09-02",
+          "line": "Total"
+        },
+        {
+          "date": "2037-07-13",
+          "line": "Total"
+        },
+        {
+          "date": "2038-12-26",
+          "line": "Total"
+        },
+        {
+          "date": "2039-12-15",
+          "line": "Total"
+        },
+        {
+          "date": "2041-04-30",
+          "line": "Total"
+        },
+        {
+          "date": "2042-04-20",
+          "line": "Total"
+        },
+        {
+          "date": "2043-04-09",
+          "line": "Total (non-central)"
+        },
+        {
+          "date": "2044-08-23",
+          "line": "Total"
+        },
+        {
+          "date": "2045-08-12",
+          "line": "Total"
+        },
+        {
+          "date": "2046-08-02",
+          "line": "Total"
+        },
+        {
+          "date": "2048-12-05",
+          "line": "Total"
+        },
+        {
+          "date": "2052-03-30",
+          "line": "Total"
+        },
+        {
+          "date": "2053-09-12",
+          "line": "Total"
+        },
+        {
+          "date": "2055-07-24",
+          "line": "Total"
+        },
+        {
+          "date": "2057-01-05",
+          "line": "Total"
+        },
+        {
+          "date": "2057-12-26",
+          "line": "Total"
+        },
+        {
+          "date": "2059-05-11",
+          "line": "Total"
+        },
+        {
+          "date": "2060-04-30",
+          "line": "Total"
+        },
+        {
+          "date": "2061-04-20",
+          "line": "Total"
+        },
+        {
+          "date": "2063-08-24",
+          "line": "Total"
+        },
+        {
+          "date": "2064-08-12",
+          "line": "Total"
+        },
+        {
+          "date": "2066-12-17",
+          "line": "Total"
+        },
+        {
+          "date": "2068-05-31",
+          "line": "Total"
+        },
+        {
+          "date": "2070-04-11",
+          "line": "Total"
+        },
+        {
+          "date": "2071-09-23",
+          "line": "Total"
+        },
+        {
+          "date": "2072-09-12",
+          "line": "Total"
+        },
+        {
+          "date": "2073-08-03",
+          "line": "Total"
+        },
+        {
+          "date": "2075-01-16",
+          "line": "Total"
+        },
+        {
+          "date": "2076-01-06",
+          "line": "Total"
+        },
+        {
+          "date": "2077-05-22",
+          "line": "Total"
+        },
+        {
+          "date": "2078-05-11",
+          "line": "Total"
+        },
+        {
+          "date": "2079-05-01",
+          "line": "Total"
+        },
+        {
+          "date": "2081-09-03",
+          "line": "Total"
+        },
+        {
+          "date": "2082-08-24",
+          "line": "Total"
+        },
+        {
+          "date": "2084-12-27",
+          "line": "Total"
+        },
+        {
+          "date": "2086-06-11",
+          "line": "Total"
+        },
+        {
+          "date": "2088-04-21",
+          "line": "Total"
+        },
+        {
+          "date": "2089-10-04",
+          "line": "Total"
+        },
+        {
+          "date": "2090-09-23",
+          "line": "Total"
+        },
+        {
+          "date": "2091-08-15",
+          "line": "Total"
+        },
+        {
+          "date": "2093-01-27",
+          "line": "Total"
+        },
+        {
+          "date": "2094-01-16",
+          "line": "Total"
+        },
+        {
+          "date": "2095-06-02",
+          "line": "Total"
+        },
+        {
+          "date": "2096-05-22",
+          "line": "Total"
+        },
+        {
+          "date": "2097-05-11",
+          "line": "Total"
+        },
+        {
+          "date": "2099-09-14",
+          "line": "Total"
+        },
+        {
+          "date": "2100-09-04",
+          "line": "Total"
+        }
+      ]
+    },
+    {
+      "id": "olympic-games",
+      "type": "calendar",
+      "topic": "calendar",
+      "tone": "bright",
+      "calculation": "occurrences",
+      "momentFrom": "1992-01-01",
+      "todayUntil": "2028-07-29",
+      "validity": "The table is every Summer and Winter Games from 1992 to 2026, counted by closing day. It stays true until the next Games ends: Los Angeles 2028 is scheduled to close on 30 July 2028 (infobox \"closing = July 30, 2028\" on 2028_Summer_Olympics). Add each Games once it has closed.",
+      "rounding": "count",
+      "text": "{n} Olympic Games have come and gone {since}.",
+      "textOne": "One Olympic Games has come and gone {since}.",
+      "howWeKnow": "Counted from the closing day of every Summer and Winter Olympic Games.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Olympic_Games",
+        "topic": "the Olympic Games"
+      },
+      "occurrences": [
+        {
+          "date": "1992-02-23",
+          "name": "Albertville 1992 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/1992_Winter_Olympics",
+          "line": "closing = 23 February 1992"
+        },
+        {
+          "date": "1992-08-09",
+          "name": "Barcelona 1992 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/1992_Summer_Olympics",
+          "line": "closing = 9 August 1992"
+        },
+        {
+          "date": "1994-02-27",
+          "name": "Lillehammer 1994 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/1994_Winter_Olympics",
+          "line": "closing = 27 February 1994"
+        },
+        {
+          "date": "1996-08-04",
+          "name": "Atlanta 1996 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/1996_Summer_Olympics",
+          "line": "closing = August 4, 1996"
+        },
+        {
+          "date": "1998-02-22",
+          "name": "Nagano 1998 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/1998_Winter_Olympics",
+          "line": "closing = 22 February 1998"
+        },
+        {
+          "date": "2000-10-01",
+          "name": "Sydney 2000 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2000_Summer_Olympics",
+          "line": "closing = 1 October 2000"
+        },
+        {
+          "date": "2002-02-24",
+          "name": "Salt Lake City 2002 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2002_Winter_Olympics",
+          "line": "closing = February 24, 2002"
+        },
+        {
+          "date": "2004-08-29",
+          "name": "Athens 2004 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2004_Summer_Olympics",
+          "line": "closing = 29 August 2004"
+        },
+        {
+          "date": "2006-02-26",
+          "name": "Turin 2006 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2006_Winter_Olympics",
+          "line": "closing = {{start date|2006|02|26|df=yes}}"
+        },
+        {
+          "date": "2008-08-24",
+          "name": "Beijing 2008 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2008_Summer_Olympics",
+          "line": "closing = 24 August 2008"
+        },
+        {
+          "date": "2010-02-28",
+          "name": "Vancouver 2010 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2010_Winter_Olympics",
+          "line": "closing = February 28, 2010"
+        },
+        {
+          "date": "2012-08-12",
+          "name": "London 2012 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2012_Summer_Olympics",
+          "line": "closing = 12 August 2012"
+        },
+        {
+          "date": "2014-02-23",
+          "name": "Sochi 2014 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2014_Winter_Olympics",
+          "line": "closing = 23 February 2014"
+        },
+        {
+          "date": "2016-08-21",
+          "name": "Rio de Janeiro 2016 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2016_Summer_Olympics",
+          "line": "closing = 21 August 2016"
+        },
+        {
+          "date": "2018-02-25",
+          "name": "PyeongChang 2018 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2018_Winter_Olympics",
+          "line": "closing = 25 February 2018"
+        },
+        {
+          "date": "2021-08-08",
+          "name": "Tokyo 2020 (Summer, held in 2021)",
+          "source": "https://en.wikipedia.org/wiki/2020_Summer_Olympics",
+          "line": "closing = {{date|2021-08-08|DMY}}"
+        },
+        {
+          "date": "2022-02-20",
+          "name": "Beijing 2022 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2022_Winter_Olympics",
+          "line": "closing = 20 February 2022"
+        },
+        {
+          "date": "2024-08-11",
+          "name": "Paris 2024 (Summer)",
+          "source": "https://en.wikipedia.org/wiki/2024_Summer_Olympics",
+          "line": "closing = 11 August 2024"
+        },
+        {
+          "date": "2026-02-22",
+          "name": "Milano Cortina 2026 (Winter)",
+          "source": "https://en.wikipedia.org/wiki/2026_Winter_Olympics",
+          "line": "closing = 22 February 2026"
+        }
+      ]
+    },
+    {
+      "id": "friday-13",
+      "type": "calendar",
+      "topic": "calendar",
+      "tone": "bright",
+      "calculation": "friday-13",
+      "checked": "\"which happens at least once every year but can occur up to three times in the same year\"",
+      "rounding": "count",
+      "text": "{you_have} lived through {n} Friday the 13ths {since}.",
+      "textOne": "{you_have} lived through one Friday the 13th {since}.",
+      "howWeKnow": "Counted from the calendar. Every year has at least one Friday the 13th, and at most three.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Friday_the_13th",
+        "topic": "Friday the 13th"
+      }
+    },
+    {
+      "id": "starlight",
+      "type": "spotlight",
+      "topic": "sky",
+      "tone": "bright",
+      "calculation": "starlight",
+      "rule": "The farthest star whose light set out after the moment: its distance in light-years is at most the years since.",
+      "text": "The light reaching us tonight from {star} set out around {year}.",
+      "howWeKnow": "{star} is about {light_years} light-years away, so its light takes about {light_years} years to reach us.",
+      "stars": [
+        {
+          "name": "Proxima Centauri",
+          "lightYears": 4.25,
+          "checked": "\"located 4.25 light-years (1.3 parsecs) away\"",
+          "source": {
+            "url": "https://en.wikipedia.org/wiki/Proxima_Centauri",
+            "topic": "Proxima Centauri"
+          }
+        },
+        {
+          "name": "Sirius",
+          "lightYears": 8.6,
+          "checked": "\"At a distance of 2.64 parsecs (8.6 ly)\"",
+          "source": {
+            "url": "https://en.wikipedia.org/wiki/Sirius",
+            "topic": "Sirius"
+          }
+        },
+        {
+          "name": "Vega",
+          "lightYears": 25,
+          "checked": "\"at only 25 light-years (7.7 parsecs) from the Sun\"",
+          "source": {
+            "url": "https://en.wikipedia.org/wiki/Vega",
+            "topic": "Vega"
+          }
+        },
+        {
+          "name": "Arcturus",
+          "lightYears": 36.7,
+          "checked": "\"Located relatively close at 36.7 light-years from the Sun\"",
+          "source": {
+            "url": "https://en.wikipedia.org/wiki/Arcturus",
+            "topic": "Arcturus"
+          }
+        }
+      ],
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Light-year",
+        "topic": "light-years"
+      }
+    },
+    {
+      "id": "people-in-space",
+      "type": "spotlight",
+      "topic": "people",
+      "tone": "bright",
+      "calculation": "age-at",
+      "sinceDate": "2000-11-02",
+      "kinds": [
+        "birthday"
+      ],
+      "checked": "\"Long-term occupancy began with the arrival of the Expedition 1 crew on 2 November 2000\"; the station \"has since remained continuously inhabited\". \"The station is expected to remain operational until the end of 2030.\"",
+      "todayUntil": "2030-12-31",
+      "rounding": "none",
+      "text": "Since {you_were} about {age}, someone has always been living in space.",
+      "howWeKnow": "People have lived on the space station without a break since its first long-term crew arrived on 2 November 2000.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/International_Space_Station",
+        "topic": "the International Space Station"
+      },
+      "rule": "Birthdays only: the age on 2 November 2000, to the nearest year, at least 1.",
+      "validity": "True while people live on the station without a break. The station \"is expected to remain operational until the end of 2030\"; check its status before then and move the end date if it carries on."
+    },
+    {
+      "id": "cicadas",
+      "type": "spotlight",
+      "topic": "living-world",
+      "tone": "gentle",
+      "calculation": "whole-years",
+      "wholeYears": [
+        13,
+        17
+      ],
+      "checked": "\"the new nymphs burrow underground to develop for the next 13 or 17 years\"",
+      "text": "As long as a periodical cicada spends underground before it emerges.",
+      "howWeKnow": "Periodical cicadas grow underground for 13 or 17 years, then all come out together.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Periodical_cicadas",
+        "topic": "periodical cicadas"
+      }
+    },
+    {
+      "id": "arctic-tern",
+      "type": "spotlight",
+      "topic": "living-world",
+      "tone": "gentle",
+      "calculation": "span",
+      "minDays": 350,
+      "maxDays": 380,
+      "checked": "\"it flies from its Arctic breeding grounds to the Antarctic and back again each year\"",
+      "text": "In a year, an Arctic tern flies from the Arctic to the Antarctic and back.",
+      "howWeKnow": "Arctic terns breed in the Arctic and spend the northern winter in the Antarctic, every year.",
+      "source": {
+        "url": "https://en.wikipedia.org/wiki/Arctic_tern",
+        "topic": "the Arctic tern"
+      }
+    }
+  ]
+}

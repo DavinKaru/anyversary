@@ -45,18 +45,20 @@ import kotlinx.coroutines.launch
 fun ReminderTestApp(tools: ReminderTestTools, onClose: () -> Unit, startOnGallery: Boolean = false) {
     AnyversaryTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            var gallery by remember { mutableStateOf(startOnGallery) }
-            if (gallery) {
-                IllustrationGallery(onBack = { gallery = false })
-            } else {
-                ReminderTestScreen(tools, onClose, onOpenGallery = { gallery = true })
+            var page by remember { mutableStateOf(if (startOnGallery) Page.GALLERY else Page.TESTS) }
+            when (page) {
+                Page.GALLERY -> IllustrationGallery(onBack = { page = Page.TESTS })
+                Page.PERSPECTIVE -> PerspectivePreview(onBack = { page = Page.TESTS })
+                Page.TESTS -> ReminderTestScreen(tools, onClose, onOpen = { page = it })
             }
         }
     }
 }
 
+private enum class Page { TESTS, GALLERY, PERSPECTIVE }
+
 @Composable
-private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit, onOpenGallery: () -> Unit) {
+private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit, onOpen: (Page) -> Unit) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("Start with “Add test moments”.") }
 
@@ -84,7 +86,8 @@ private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit, on
     ) {
         TextButton(onClick = onClose) { Text("Close", style = MaterialTheme.typography.labelLarge) }
         Text("Reminder tests", style = MaterialTheme.typography.displaySmall)
-        Action("Illustration gallery", onOpenGallery)
+        Action("Illustration gallery") { onOpen(Page.GALLERY) }
+        Action("Perspective facts and quotes") { onOpen(Page.PERSPECTIVE) }
         Text(
             "Debug builds only. Notifications use the real wording and open the real screens when tapped.",
             style = MaterialTheme.typography.bodyMedium,
