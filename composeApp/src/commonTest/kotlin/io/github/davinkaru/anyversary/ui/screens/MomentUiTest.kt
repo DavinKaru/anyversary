@@ -7,6 +7,7 @@
 package io.github.davinkaru.anyversary.ui.screens
 
 import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.ui.navigation.NavigationMove
 import io.github.davinkaru.anyversary.ui.navigation.Navigator
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.screenFromRoute
@@ -58,6 +59,23 @@ class MomentUiTest {
         val alone = Navigator(listOf(Screen.MomentSettings(sam)))
         alone.backToHome()
         assertEquals(Screen.Timeline, alone.current)
+    }
+
+    @Test
+    fun theNavigatorKnowsWhichWayToSlide() {
+        val navigator = Navigator(listOf(Screen.Timeline))
+        navigator.navigate(Screen.Settings)
+        assertEquals(NavigationMove.FORWARD, navigator.lastMove)
+        navigator.back()
+        assertEquals(NavigationMove.BACK, navigator.lastMove)
+        navigator.showTab(Screen.Tiles)
+        assertEquals(NavigationMove.REPLACE, navigator.lastMove)
+        navigator.navigate(Screen.Moment(sam))
+        navigator.navigate(Screen.MomentSettings(sam))
+        navigator.backToHome()
+        assertEquals(NavigationMove.BACK, navigator.lastMove)
+        navigator.resetTo(Screen.Timeline)
+        assertEquals(NavigationMove.REPLACE, navigator.lastMove)
     }
 
     @Test

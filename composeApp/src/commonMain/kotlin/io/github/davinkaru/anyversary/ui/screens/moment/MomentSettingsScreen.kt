@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
+import io.github.davinkaru.anyversary.ui.navigation.pageSlide
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -192,8 +195,16 @@ fun MomentSettingsScreen(
     val colour = moment.colour.toColor()
     val background = if (moment.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(colour)
 
+    val reducedMotion = LocalReducedMotion.current
+    // A part of the settings slides in over the list and slides away again, as the app's own pages do.
+    AnimatedContent(
+        targetState = page,
+        transitionSpec = { pageSlide(forward = targetState != SettingsPage.MAIN, still = reducedMotion) },
+        modifier = Modifier.fillMaxSize().background(background),
+        label = "settings page",
+    ) { shown ->
     Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
-        when (page) {
+        when (shown) {
             SettingsPage.MAIN -> MainPage(
                 moment = moment,
                 saveFailed = saveFailed,
@@ -267,6 +278,7 @@ fun MomentSettingsScreen(
                 MomentMilestones(moment, onChange = { edited = it }, onOpenNotifications = onOpenNotifications)
             }
         }
+    }
     }
 
     if (confirmDelete) {

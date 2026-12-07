@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui
 
+import io.github.davinkaru.anyversary.ui.theme.palette
+import io.github.davinkaru.anyversary.ui.navigation.pageSlide
+import io.github.davinkaru.anyversary.ui.navigation.NavigationMove
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -98,10 +103,13 @@ fun AnyversaryApp() {
         AnimatedContent(
             targetState = navigator.current,
             transitionSpec = {
-                if (reducedMotion) {
-                    EnterTransition.None togetherWith ExitTransition.None
-                } else {
-                    fadeIn(tween(durationMillis = 220)) togetherWith fadeOut(tween(durationMillis = 160))
+                when {
+                    // Opening a screen slides it in; going back slides it away, as the phone's own pages do.
+                    navigator.lastMove == NavigationMove.FORWARD -> pageSlide(forward = true, still = reducedMotion)
+                    navigator.lastMove == NavigationMove.BACK -> pageSlide(forward = false, still = reducedMotion)
+                    reducedMotion -> EnterTransition.None togetherWith ExitTransition.None
+                    // A fresh start (after onboarding, after deleting everything) fades.
+                    else -> fadeIn(tween(durationMillis = 220)) togetherWith fadeOut(tween(durationMillis = 160))
                 }
             },
             // Both home tabs share one screen, so switching tabs doesn't fade the whole page.
@@ -117,6 +125,8 @@ fun AnyversaryApp() {
         ) { screen ->
             // Each screen keeps what it remembers while others open on top of it, and gets it back on return.
             saveable.SaveableStateProvider(screen.stateKey) {
+            // An opaque page under every screen, so two pages sliding past each other never show through.
+            Box(Modifier.fillMaxSize().background(palette.background)) {
             when (screen) {
                 Screen.Timeline, Screen.Tiles -> HomeScreen(
                     selectedTab = screen,
@@ -184,6 +194,7 @@ fun AnyversaryApp() {
                 Screen.MotionSettings -> MotionSettingsScreen(onBack = { navigator.back() })
                 Screen.Backup -> BackupScreen(onBack = { navigator.back() }, onDeletedAll = { navigator.resetTo(Screen.Timeline) })
                 Screen.About -> AboutScreen(onBack = { navigator.back() })
+            }
             }
             }
         }
