@@ -53,6 +53,15 @@ class AppSettingsFileTest {
     }
 
     @Test
+    fun theHomeTabIsRemembered() {
+        assertEquals(HomeTab.TIMELINE, AppSettings().homeTab)
+        val text = AppSettingsFile.encode(AppSettings(homeTab = HomeTab.TILES))
+        assertTrue("\"tiles\"" in text, text)
+        assertEquals(HomeTab.TILES, AppSettingsFile.decode(text).homeTab)
+        assertEquals(HomeTab.TIMELINE, AppSettingsFile.decode("""{"homeTab": "somewhere"}""").homeTab)
+    }
+
+    @Test
     fun theFileUsesStableNames() {
         val text = AppSettingsFile.encode(AppSettings(MotionPreference.FOLLOW_PHONE))
         assertTrue("\"motion\": \"follow_phone\"" in text, text)

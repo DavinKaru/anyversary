@@ -1,0 +1,297 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.withStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.davinkaru.anyversary.core.home.TimelineEntry
+import io.github.davinkaru.anyversary.core.home.TimelineSections
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.empty_today
+import io.github.davinkaru.anyversary.resources.home_celebrate
+import io.github.davinkaru.anyversary.resources.home_open_moment
+import io.github.davinkaru.anyversary.resources.home_tap_to_celebrate
+import io.github.davinkaru.anyversary.resources.milestones_waiting
+import io.github.davinkaru.anyversary.ui.components.FrostedBars
+import io.github.davinkaru.anyversary.ui.components.QuietButton
+import io.github.davinkaru.anyversary.ui.components.ThreadDot
+import io.github.davinkaru.anyversary.ui.components.edgeFade
+import io.github.davinkaru.anyversary.ui.components.focusRing
+import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
+import io.github.davinkaru.anyversary.ui.theme.frauncesDisplay
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import io.github.davinkaru.anyversary.ui.theme.palette
+import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.datetime.LocalDate
+import org.jetbrains.compose.resources.pluralStringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** The width of the thread's gutter, and the illustration in place of each dot. */
+private val Gutter = 34.dp
+private val RowIllustration = 30.dp
+
+/**
+ * The timeline: one vertical thread with "Today" in the middle of the screen, upcoming milestones
+ * above (the furthest at the top) and past ones below. Today's milestones are cards just under the
+ * Today line. The page fades toward the header and the fog and fully beneath them.
+ */
+@Composable
+internal fun TimelineTab(
+    timeline: TimelineSections,
+    today: LocalDate,
+    bars: FrostedBars,
+    waiting: Int,
+    onOpenMoment: (MomentId) -> Unit,
+    onCelebrate: (MomentId) -> Unit,
+    onOpenWaiting: () -> Unit,
+) {
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        // Half a screen of room at each end, so Today can sit mid-screen however few milestones
+        // lie on either side of it.
+        val half = maxHeight / 2
+        val list = rememberLazyListState()
+        val todayIndex = timeline.upcoming.size
+        var placed by rememberSaveable { mutableStateOf(false) }
+        LaunchedEffect(Unit) {
+            if (placed) return@LaunchedEffect
+            list.scrollToItem(todayIndex)
+            // The Today line's middle, not its top, in the middle of the screen.
+            val line = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }
+            if (line != null) list.scrollBy(line.size / 2f)
+            placed = true
+        }
+        LazyColumn(
+            state = list,
+            contentPadding = PaddingValues(top = half, bottom = half),
+            modifier = Modifier.fillMaxSize().edgeFade(bars),
+        ) {
+            items(timeline.upcoming, key = { "up-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
+                TimelineRow(entry, onOpen = { onOpenMoment(entry.moment.id) })
+            }
+            item(key = "today") { TodayLine(today) }
+            items(timeline.today, key = { "today-${it.moment.id.value}" }) { entry ->
+                TodayCard(entry, onCelebrate = { onCelebrate(entry.moment.id) })
+            }
+            if (waiting > 0) {
+                item(key = "waiting") {
+                    ThreadSlot {
+                        QuietButton(pluralStringResource(Res.plurals.milestones_waiting, waiting, waiting), onOpenWaiting)
+                    }
+                }
+            }
+            items(timeline.past, key = { "past-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
+                TimelineRow(entry, onOpen = { onOpenMoment(entry.moment.id) })
+            }
+        }
+    }
+}
+
+/** The thread's line through a gutter-wide strip on the left of whatever sits beside it. */
+private fun Modifier.thread(colour: Color): Modifier = drawBehind {
+    val x = (20.dp + Gutter / 2).toPx()
+    drawLine(colour, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx())
+}
+
+/** Something on the thread that isn't a milestone: the line runs past it in the gutter. */
+@Composable
+private fun ThreadSlot(content: @Composable () -> Unit) {
+    Row(Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp + Gutter + 14.dp, end = 20.dp)) { content() }
+}
+
+/**
+ * One milestone on the thread: the moment's still illustration on a dark circle (masking the line),
+ * the sentence with its number in the moment's colour, and when it is on the right. Past ones dim.
+ */
+@Composable
+private fun TimelineRow(entry: TimelineEntry, onOpen: () -> Unit) {
+    val moment = entry.moment
+    val colour = moment.colour.toColor()
+    val past = entry.daysFromToday < 0
+    val sentence = entry.sentence
+    val relative = if (past) MomentWording.ago(-entry.daysFromToday) else MomentWording.inTime(entry.daysFromToday)
+    val date = MomentWording.shortDate(entry.milestone.date)
+    val openLabel = stringResource(Res.string.home_open_moment)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .height(IntrinsicSize.Min)
+            .heightIn(min = 56.dp)
+            .thread(palette.hairline)
+            .focusRing(14.dp)
+            // Read as one: the sentence, then when ("in 12 days, 18 Dec 2026").
+            .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
+            .padding(horizontal = 20.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.width(Gutter).fillMaxHeight(), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(Gutter).clip(CircleShape).background(palette.background), contentAlignment = Alignment.Center) {
+                val id = moment.illustrationId
+                val dim = if (past) 0.5f else 1f
+                if (id != null) {
+                    Illustration(id, colour, Modifier.size(RowIllustration).alpha(dim).clearAndSetSemantics { }, still = true)
+                } else {
+                    ThreadDot(colour, glow = false, modifier = Modifier.size(14.dp).alpha(dim))
+                }
+            }
+        }
+        Spacer(Modifier.width(14.dp))
+        Text(
+            buildAnnotatedString {
+                append(sentence.before)
+                withStyle(SpanStyle(color = colour, fontWeight = FontWeight.SemiBold)) { append(sentence.number) }
+                append(sentence.after)
+            },
+            style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.sp),
+            color = if (past) palette.textSecondary else palette.text,
+            modifier = Modifier.weight(1f),
+        )
+        Spacer(Modifier.width(12.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(relative, style = MaterialTheme.typography.labelLarge, color = if (past) palette.textSecondary else palette.text, textAlign = TextAlign.End)
+            Text(date, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary, textAlign = TextAlign.End)
+        }
+    }
+}
+
+/** "Today · 6 Dec 2026" on the thread, with a hairline across. */
+@Composable
+private fun TodayLine(today: LocalDate) {
+    Row(
+        Modifier.fillMaxWidth().thread(palette.hairline).padding(horizontal = 20.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
+        Box(
+            Modifier
+                .clip(CircleShape)
+                .background(palette.background)
+                .border(1.dp, palette.controlEdge, CircleShape)
+                .padding(horizontal = 14.dp, vertical = 6.dp),
+        ) {
+            Text(stringResource(Res.string.empty_today, MomentWording.shortDate(today)), style = MaterialTheme.typography.labelLarge, color = palette.text)
+        }
+        Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
+    }
+}
+
+/**
+ * A milestone landing today, as a card filled with the moment's colour: the lead ("Sam turns"),
+ * the big number, the rest ("of running") and "Tap to celebrate", with the illustration peeking in
+ * from the top-right corner, playing Gentle motion in poster tones. A remembrance is dark and
+ * quiet instead: the sentence alone, beside a still sprig.
+ */
+@Composable
+private fun TodayCard(entry: TimelineEntry, onCelebrate: () -> Unit) {
+    val moment = entry.moment
+    val remembrance = moment.kind == MomentKind.REMEMBRANCE
+    val colour = moment.colour.toColor()
+    val celebrate = stringResource(Res.string.home_celebrate)
+    val shape = RoundedCornerShape(24.dp)
+    val sentence = entry.sentence
+    val ink = if (remembrance) palette.text else palette.background
+    Box(Modifier.fillMaxWidth().thread(palette.hairline).padding(horizontal = 20.dp, vertical = 8.dp)) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .focusRing(24.dp)
+                .clip(shape)
+                .then(
+                    if (remembrance) {
+                        Modifier.background(palette.remembranceBackground).border(1.dp, palette.hairline, shape)
+                    } else {
+                        Modifier.background(colour)
+                    },
+                )
+                .clickable(role = Role.Button, onClickLabel = celebrate, onClick = onCelebrate)
+                // The split lines are read as one sentence; "Celebrate" is the action's name.
+                .semantics { contentDescription = sentence.text },
+        ) {
+            val id = if (remembrance) "sprig" else moment.illustrationId
+            if (id != null) {
+                Illustration(
+                    id = id,
+                    colour = colour,
+                    mode = if (remembrance) IllustrationMode.NORMAL else IllustrationMode.POSTER,
+                    still = remembrance,
+                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = (-14).dp).size(104.dp).clearAndSetSemantics { },
+                )
+            }
+            // Clear of the illustration's visible part on the right.
+            Column(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = 96.dp).clearAndSetSemantics { }) {
+                if (remembrance) {
+                    Text(sentence.text, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp), color = ink)
+                } else {
+                    val lead = sentence.before.trim()
+                    if (lead.isNotEmpty()) Text(lead, style = MaterialTheme.typography.titleMedium, color = ink)
+                    Text(
+                        sentence.number.ifEmpty { sentence.text },
+                        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 44.sp, lineHeight = 50.sp),
+                        color = ink,
+                    )
+                    val rest = sentence.after.trim()
+                    if (rest.isNotEmpty() && sentence.number.isNotEmpty()) Text(rest, style = MaterialTheme.typography.titleMedium, color = ink)
+                    Spacer(Modifier.height(10.dp))
+                    Text(stringResource(Res.string.home_tap_to_celebrate), style = MaterialTheme.typography.labelLarge, color = ink)
+                }
+            }
+        }
+    }
+}

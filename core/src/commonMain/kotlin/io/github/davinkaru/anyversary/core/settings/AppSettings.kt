@@ -26,6 +26,9 @@ enum class MotionPreference {
     STILL,
 }
 
+/** The home screen's two tabs. */
+enum class HomeTab { TIMELINE, TILES }
+
 /**
  * The person's app-wide preferences, kept on the device next to the moments file. Phase 6e adds
  * the rest of the settings screen's choices here.
@@ -35,12 +38,14 @@ enum class MotionPreference {
  * @property milestones the default milestone choices for every moment that hasn't made its own.
  * @property extrasTipDone whether the reveal's tip about Extras is done with: dismissed, or Extras
  *   opened. It never shows again after that.
+ * @property homeTab the home tab last shown, opened again at the next launch. Timeline by default.
  */
 data class AppSettings(
     val motion: MotionPreference = MotionPreference.GENTLE,
     val onboardingSeen: Boolean = false,
     val milestones: MilestoneRules = MilestoneRules.DEFAULTS,
     val extrasTipDone: Boolean = false,
+    val homeTab: HomeTab = HomeTab.TIMELINE,
 )
 
 /** Reads and writes [AppSettings] as a small JSON file. A missing, damaged or unknown value reads as the default. */
@@ -61,6 +66,7 @@ object AppSettingsFile {
                 milestoneKinds = KIND_NAMES.filterKeys { it in settings.milestones.kinds }.values.toList(),
                 milestoneExtras = EXTRA_NAMES.filterKeys { it in settings.milestones.extras }.values.toList(),
                 extrasTipDone = settings.extrasTipDone,
+                homeTab = if (settings.homeTab == HomeTab.TILES) "tiles" else "timeline",
             ),
         ) + "\n"
 
@@ -82,6 +88,7 @@ object AppSettingsFile {
                 extras = file.milestoneExtras?.let { names -> EXTRA_NAMES.filterValues { it in names }.keys } ?: emptySet(),
             ),
             extrasTipDone = file.extrasTipDone,
+            homeTab = if (file.homeTab == "tiles") HomeTab.TILES else HomeTab.TIMELINE,
         )
     }
 
@@ -114,4 +121,5 @@ private data class AppSettingsV1(
     val milestoneKinds: List<String>? = null,
     val milestoneExtras: List<String>? = null,
     val extrasTipDone: Boolean = false,
+    val homeTab: String = "timeline",
 )

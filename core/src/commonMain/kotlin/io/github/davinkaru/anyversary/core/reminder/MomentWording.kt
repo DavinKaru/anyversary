@@ -44,14 +44,37 @@ object MomentWording {
     fun milestoneLineMidSentence(moment: Moment, milestone: Milestone, spellSmallNumbers: Boolean = false): String =
         sentence(moment, milestone, spellSmallNumbers)
 
-    private fun sentence(moment: Moment, milestone: Milestone, spell: Boolean): String {
+    /**
+     * The milestone as a timeline row reads it, split around its number so the number can stand
+     * out: "6 years married", "Sam turns 10,000 days old", "11 years remembering Nana". With
+     * [past], birthdays move into the past tense ("Sam turned 27"); the other sentences read the
+     * same either way.
+     */
+    fun timelineLine(moment: Moment, milestone: Milestone, past: Boolean = false): MilestoneSentence {
+        val value = milestone.value
+        val text = if (moment.kind == MomentKind.REMEMBRANCE && value != null) {
+            "${count(milestone.unit, value)} remembering ${rememberedName(moment)}"
+        } else {
+            sentence(moment, milestone, spell = false, past = past).capitaliseFirst()
+        }
+        val number = when {
+            value == null -> return MilestoneSentence(text, "", "")
+            moment.kind == MomentKind.BIRTHDAY && milestone.unit == CountingUnit.YEARS -> number(value)
+            else -> count(milestone.unit, value)
+        }
+        val at = text.indexOf(number)
+        if (at < 0) return MilestoneSentence(text, "", "")
+        return MilestoneSentence(text.substring(0, at), number, text.substring(at + number.length))
+    }
+
+    private fun sentence(moment: Moment, milestone: Milestone, spell: Boolean, past: Boolean = false): String {
         val count = milestone.value?.let { count(milestone.unit, it, spell) }
         val phrase = moment.phrase?.let { ownWords(moment.owner, it) }
         val owner = moment.owner
         val someone = (owner as? Owner.Someone)?.name
         return when (moment.kind) {
             MomentKind.REMEMBRANCE -> "$count since ${rememberedName(moment)}"
-            MomentKind.BIRTHDAY -> birthdayLine(moment, milestone, spell)
+            MomentKind.BIRTHDAY -> birthdayLine(moment, milestone, spell, past)
             MomentKind.ANNIVERSARY -> when (moment.anniversaryOf) {
                 AnniversaryOccasion.WEDDING -> if (someone != null) "$count since $someone got married" else "$count married"
                 AnniversaryOccasion.GETTING_TOGETHER -> if (someone != null) "$count since $someone got together" else "$count together"
@@ -145,6 +168,22 @@ object MomentWording {
         else -> "in ${days / 365} years"
     }
 
+    /** How long ago [days] was: "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago", "2 years ago". */
+    fun ago(days: Long): String = when {
+        days <= 0L -> "today"
+        days == 1L -> "yesterday"
+        days < 14 -> "$days days ago"
+        days < 60 -> "${days / 7} weeks ago"
+        days < 730 -> (days / 30).let { if (it == 1L) "a month ago" else "$it months ago" }
+        else -> "${days / 365} years ago"
+    }
+
+    /** "Sun 6 Dec", for the home header. */
+    fun headerDate(date: LocalDate): String = "${dayName(date.dayOfWeek).take(3)} ${date.day} ${monthName(date.month).take(3)}"
+
+    /** "6 Dec 2026". */
+    fun shortDate(date: LocalDate): String = "${date.day} ${monthName(date.month).take(3)} ${date.year}"
+
     /** "Wednesday 27 January 2027". */
     fun fullDate(date: LocalDate): String = "${dayName(date.dayOfWeek)} ${date.day} ${monthName(date.month)} ${date.year}"
 
@@ -191,13 +230,18 @@ object MomentWording {
         }
     }
 
-    private fun birthdayLine(moment: Moment, milestone: Milestone, spell: Boolean): String {
+    private fun birthdayLine(moment: Moment, milestone: Milestone, spell: Boolean, past: Boolean): String {
         val owner = moment.owner
         val value = milestone.value
         if (moment.datePrecision == DatePrecision.NO_YEAR || value == null) {
             return if (owner is Owner.Someone) "${possessive(owner.name)} birthday" else "your birthday"
         }
-        val turns = "${subject(owner)} ${if (owner is Owner.Someone) "turns" else "turn"}"
+        val verb = when {
+            past -> "turned"
+            owner is Owner.Someone -> "turns"
+            else -> "turn"
+        }
+        val turns = "${subject(owner)} $verb"
         return if (milestone.unit == CountingUnit.YEARS) {
             "$turns ${if (spell && value in 1..9) SMALL_NUMBERS[value.toInt()] else number(value)}"
         } else {
@@ -275,4 +319,14 @@ object MomentWording {
 data class RevealSentence(val lead: String, val number: String, val rest: String) {
     /** The three lines as one sentence, for screen readers. */
     val sentence: String get() = listOf(lead, number, rest).filter { it.isNotEmpty() }.joinToString(" ")
+}
+
+/**
+ * A milestone's sentence split around its number: [before], the [number] to show larger or in the
+ * moment's colour, then [after]. [number] is empty when there's no count (a birthday without a
+ * year); then [before] holds the whole sentence.
+ */
+data class MilestoneSentence(val before: String, val number: String, val after: String) {
+    /** The whole sentence, for screen readers and anywhere it's shown plainly. */
+    val text: String get() = before + number + after
 }

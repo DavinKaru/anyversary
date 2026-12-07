@@ -11,13 +11,11 @@
     <string name="back">Back</string>
 
     <!-- Placeholders -->
-    <string name="timeline_placeholder">Your moments, and the milestones hiding in them, will gather here.</string>
     <string name="sample_moment">Sample moment</string>
     <plurals name="milestones_waiting">
         <item quantity="one">A milestone arrived while you were away.</item>
         <item quantity="other">%d milestones arrived while you were away.</item>
     </plurals>
-    <string name="tiles_placeholder">Every moment, at a glance, in its own colour.</string>
     <string name="moment_title">Moment</string>
     <string name="moment_placeholder">Everything about one moment, and every milestone it holds.</string>
     <string name="preview_celebration">Preview a celebration</string>
@@ -95,6 +93,13 @@
     <string name="onboarding_privacy_ads_body">Free and open source, so anyone can check how it works.</string>
     <string name="onboarding_add_first">Add your first moment</string>
     <string name="onboarding_look_around">Look around first</string>
+
+    <!-- 2 · Home -->
+    <string name="home_tap_to_celebrate">Tap to celebrate</string>
+    <string name="home_celebrate">Celebrate</string>
+    <string name="home_open_moment">Open the moment</string>
+    <string name="home_today">Today</string>
+    <string name="home_remembering">Remembering</string>
 
     <!-- 0b · Empty timeline -->
     <string name="empty_today">Today · %1$s</string>

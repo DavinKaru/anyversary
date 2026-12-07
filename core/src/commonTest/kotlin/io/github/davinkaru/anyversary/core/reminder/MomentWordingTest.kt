@@ -48,6 +48,55 @@ class MomentWordingTest {
     private fun line(moment: Moment, unit: CountingUnit, value: Long?, spell: Boolean = false) =
         MomentWording.milestoneLine(moment, Milestone(moment, moment.date, unit, value, MilestoneSize.BIG), spell)
 
+    private fun timeline(moment: Moment, unit: CountingUnit, value: Long?, past: Boolean = false) =
+        MomentWording.timelineLine(moment, Milestone(moment, moment.date, unit, value, MilestoneSize.BIG), past)
+
+    @Test
+    fun `timeline lines split around the number`() {
+        val married = moment(MomentKind.ANNIVERSARY, occasion = AnniversaryOccasion.WEDDING)
+        assertEquals(MilestoneSentence("", "6 years", " married"), timeline(married, CountingUnit.YEARS, 6))
+        val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(1999, 8, 2))
+        assertEquals(MilestoneSentence("Sam turns ", "10,000 days", " old"), timeline(sam, CountingUnit.DAYS, 10_000))
+        assertEquals(MilestoneSentence("Sam turns ", "27", ""), timeline(sam, CountingUnit.YEARS, 27))
+        val running = moment(MomentKind.STARTED, phrase = "running")
+        assertEquals("1,000 days of running", timeline(running, CountingUnit.DAYS, 1_000).text)
+    }
+
+    @Test
+    fun `past birthdays on the timeline are in the past tense`() {
+        val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(1999, 8, 2))
+        assertEquals("Sam turned 27", timeline(sam, CountingUnit.YEARS, 27, past = true).text)
+        assertEquals("You turned 30", timeline(moment(MomentKind.BIRTHDAY), CountingUnit.YEARS, 30, past = true).text)
+        // Notifications keep the present tense.
+        assertEquals("Sam turns 27", line(sam, CountingUnit.YEARS, 27))
+    }
+
+    @Test
+    fun `the timeline says remembering for a remembrance`() {
+        val nana = moment(MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"), title = "Nana")
+        assertEquals(MilestoneSentence("", "11 years", " remembering Nana"), timeline(nana, CountingUnit.YEARS, 11))
+    }
+
+    @Test
+    fun `a line with no count has no number to pick out`() {
+        val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(2000, 8, 2), precision = DatePrecision.NO_YEAR)
+        assertEquals(MilestoneSentence("Sam’s birthday", "", ""), timeline(sam, CountingUnit.YEARS, null))
+    }
+
+    @Test
+    fun `how long ago - and the short dates`() {
+        assertEquals("today", MomentWording.ago(0))
+        assertEquals("yesterday", MomentWording.ago(1))
+        assertEquals("5 days ago", MomentWording.ago(5))
+        assertEquals("3 weeks ago", MomentWording.ago(21))
+        assertEquals("6 weeks ago", MomentWording.ago(45))
+        assertEquals("2 months ago", MomentWording.ago(70))
+        assertEquals("5 months ago", MomentWording.ago(150))
+        assertEquals("3 years ago", MomentWording.ago(1_100))
+        assertEquals("6 Dec 2026", MomentWording.shortDate(LocalDate(2026, 12, 6)))
+        assertEquals("Sun 6 Dec", MomentWording.headerDate(LocalDate(2026, 12, 6)))
+    }
+
     @Test
     fun `started - the docs example`() {
         val running = moment(MomentKind.STARTED, phrase = "running")

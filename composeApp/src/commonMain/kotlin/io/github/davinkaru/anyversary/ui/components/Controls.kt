@@ -86,7 +86,7 @@ fun Modifier.focusRing(cornerRadius: Dp = 999.dp): Modifier = composed {
 
 /**
  * The full-width primary button: a pill in [colour] (cream by default, or a moment's colour on its
- * own screens) with dark text. At least 52 dp tall, and taller when the text size grows.
+ * own screens) with dark text, after an optional [leading] glyph. At least 52 dp tall, and taller when the text size grows.
  */
 @Composable
 fun PrimaryButton(
@@ -95,8 +95,9 @@ fun PrimaryButton(
     modifier: Modifier = Modifier,
     colour: Color = palette.text,
     contentColour: Color = palette.background,
+    leading: (@Composable () -> Unit)? = null,
 ) {
-    Box(
+    Row(
         modifier = modifier
             .fillMaxWidth()
             .heightIn(min = 52.dp)
@@ -105,8 +106,10 @@ fun PrimaryButton(
             .background(colour)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
-        contentAlignment = Alignment.Center,
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
     ) {
+        leading?.invoke()
         Text(text, style = MaterialTheme.typography.titleMedium, color = contentColour, textAlign = TextAlign.Center)
     }
 }

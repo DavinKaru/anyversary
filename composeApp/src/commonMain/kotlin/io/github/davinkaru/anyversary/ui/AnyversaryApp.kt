@@ -24,6 +24,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.reminder.NotificationKind
+import io.github.davinkaru.anyversary.core.settings.HomeTab
 import androidx.compose.ui.Modifier
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
@@ -46,7 +47,7 @@ fun AnyversaryApp() {
     val scope = rememberCoroutineScope()
     // The settings have been read before the first screen (App waits for them).
     val navigator = rememberNavigator(
-        start = if (services.preferences.settings.value.onboardingSeen) Screen.Timeline else Screen.Onboarding,
+        start = services.preferences.settings.value.let { if (it.onboardingSeen) it.homeTab.screen else Screen.Onboarding },
     )
     val reducedMotion = LocalReducedMotion.current
 
@@ -90,7 +91,12 @@ fun AnyversaryApp() {
             when (screen) {
                 Screen.Timeline, Screen.Tiles -> HomeScreen(
                     selectedTab = screen,
-                    onSelectTab = navigator::showTab,
+                    onSelectTab = { tab ->
+                        navigator.showTab(tab)
+                        // Remembered for the next launch.
+                        val homeTab = if (tab == Screen.Tiles) HomeTab.TILES else HomeTab.TIMELINE
+                        scope.launch { services.preferences.update { it.copy(homeTab = homeTab) } }
+                    },
                     onNavigate = navigator::navigate,
                 )
                 is Screen.Moment -> MomentScreen(
@@ -124,3 +130,6 @@ fun AnyversaryApp() {
         }
     }
 }
+
+/** The home tab's screen. */
+private val HomeTab.screen: Screen get() = if (this == HomeTab.TILES) Screen.Tiles else Screen.Timeline
