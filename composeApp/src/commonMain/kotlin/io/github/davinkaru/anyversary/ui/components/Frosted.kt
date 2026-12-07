@@ -21,6 +21,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
@@ -47,23 +48,44 @@ class FrostedBars {
 fun rememberFrostedBars(): FrostedBars = remember { FrostedBars() }
 
 /**
- * Draws the page as usual, then a blurred copy of it under the header and under the fog, so the
- * bars drawn on top look like frosted glass with the page scrolling beneath. The fog's blur fades
- * in from clear at its top edge. Where the platform can't blur (Android before 12), the copy is
- * sharp and the bars' own tint does the work.
+ * Draws the page between the bars as usual and a blurred copy of it under the header and under
+ * the fog, so the bars drawn on top look like frosted glass with the page scrolling beneath. The
+ * sharp page is never drawn under the header, and under the fog it fades out as the blur fades in
+ * from clear at the fog's top edge: the page has no background of its own, so a sharp page drawn
+ * beneath its see-through blurred copy would show straight through the glass. Where the platform
+ * can't blur (Android before 12), the copy is sharp and the bars' own tint does the work.
  */
 fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
     val page = rememberGraphicsLayer()
     val header = rememberGraphicsLayer()
     val fog = rememberGraphicsLayer()
     val fogMasked = rememberGraphicsLayer()
+    val sharpFog = rememberGraphicsLayer()
     drawWithContent {
         val blur = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
         page.record { this@drawWithContent.drawContent() }
-        drawLayer(page)
 
         val width = size.width.roundToInt()
         val headerHeight = bars.headerBottom.roundToInt().coerceIn(0, size.height.roundToInt())
+        val fogTop = bars.fogTop.coerceIn(headerHeight.toFloat(), size.height)
+        val fogHeight = (size.height - fogTop).roundToInt()
+        // The fog's mask: clear at its top edge, whole from 60% down.
+        val fogMask = Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black, 1f to Color.Black)
+
+        // Between the bars: the page itself.
+        clipRect(top = headerHeight.toFloat(), bottom = fogTop) { drawLayer(page) }
+
+        // Under the fog: the page fading out as its blurred copy fades in.
+        if (fogHeight > 0 && width > 0) {
+            sharpFog.clip = true
+            sharpFog.compositingStrategy = LayerCompositingStrategy.Offscreen
+            sharpFog.record(IntSize(width, fogHeight)) {
+                translate(top = -fogTop) { drawLayer(page) }
+                drawRect(fogMask, blendMode = BlendMode.DstOut)
+            }
+            translate(top = fogTop) { drawLayer(sharpFog) }
+        }
+
         if (headerHeight > 0 && width > 0) {
             header.clip = true
             header.renderEffect = blur
@@ -71,8 +93,6 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
             drawLayer(header)
         }
 
-        val fogTop = bars.fogTop.coerceIn(0f, size.height)
-        val fogHeight = (size.height - fogTop).roundToInt()
         if (fogHeight > 0 && width > 0) {
             fog.clip = true
             fog.renderEffect = blur
@@ -81,10 +101,7 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
             fogMasked.compositingStrategy = LayerCompositingStrategy.Offscreen
             fogMasked.record(IntSize(width, fogHeight)) {
                 drawLayer(fog)
-                drawRect(
-                    Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black, 1f to Color.Black),
-                    blendMode = BlendMode.DstIn,
-                )
+                drawRect(fogMask, blendMode = BlendMode.DstIn)
             }
             translate(top = fogTop) { drawLayer(fogMasked) }
         }
