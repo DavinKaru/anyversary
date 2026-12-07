@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
+import io.github.davinkaru.anyversary.ui.components.MomentPart
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.background
@@ -109,6 +111,7 @@ internal fun TimelineTab(
     onOpenMoment: (MomentId) -> Unit,
     onCelebrate: (MomentId) -> Unit,
     onOpenWaiting: () -> Unit,
+    shared: Boolean = false,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Half a screen of room at each end, so Today can sit mid-screen however few milestones
@@ -131,13 +134,19 @@ internal fun TimelineTab(
         LaunchedEffect(nearTop, placed, reach) {
             if (nearTop && placed) onNearTop()
         }
+        // A moment has many rows; only the one tapped carries its parts into the moment's card (and back).
+        var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
         LazyColumn(
             state = list,
             contentPadding = PaddingValues(top = half, bottom = half),
             modifier = Modifier.fillMaxSize().edgeFade(bars),
         ) {
             items(timeline.upcoming, key = { "up-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
-                TimelineRow(entry, onOpen = { onOpenMoment(entry.moment.id) })
+                val row = "up-${entry.moment.id.value}-${entry.milestone.date}"
+                TimelineRow(entry, shared = shared && openedRow == row, onOpen = {
+                    openedRow = row
+                    onOpenMoment(entry.moment.id)
+                })
             }
             item(key = "today") { TodayLine(today) }
             items(timeline.today, key = { "today-${it.moment.id.value}" }) { entry ->
@@ -151,7 +160,11 @@ internal fun TimelineTab(
                 }
             }
             items(timeline.past, key = { "past-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
-                TimelineRow(entry, onOpen = { onOpenMoment(entry.moment.id) })
+                val row = "past-${entry.moment.id.value}-${entry.milestone.date}"
+                TimelineRow(entry, shared = shared && openedRow == row, onOpen = {
+                    openedRow = row
+                    onOpenMoment(entry.moment.id)
+                })
             }
         }
     }
@@ -174,7 +187,7 @@ private fun ThreadSlot(content: @Composable () -> Unit) {
  * the sentence with its number in the moment's colour, and when it is on the right. Past ones dim.
  */
 @Composable
-private fun TimelineRow(entry: TimelineEntry, onOpen: () -> Unit) {
+private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Unit) {
     val moment = entry.moment
     val colour = moment.colour.toColor()
     val past = entry.daysFromToday < 0
@@ -199,7 +212,12 @@ private fun TimelineRow(entry: TimelineEntry, onOpen: () -> Unit) {
                 val id = moment.illustrationId
                 val dim = if (past) 0.5f else 1f
                 if (id != null) {
-                    Illustration(id, colour, Modifier.size(RowIllustration).alpha(dim).clearAndSetSemantics { }, still = true)
+                    Illustration(
+                        id,
+                        colour,
+                        Modifier.size(RowIllustration).sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared).alpha(dim).clearAndSetSemantics { },
+                        still = true,
+                    )
                 } else {
                     ThreadDot(colour, glow = false, modifier = Modifier.size(14.dp).alpha(dim))
                 }
@@ -214,7 +232,8 @@ private fun TimelineRow(entry: TimelineEntry, onOpen: () -> Unit) {
             },
             style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.sp),
             color = if (past) palette.textSecondary else palette.text,
-            modifier = Modifier.weight(1f),
+            // The sentence, with its number, grows into the card's number.
+            modifier = Modifier.weight(1f).sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
         )
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {

@@ -171,6 +171,7 @@ fun HomeScreen(
                             padding = padding,
                             onOpenMoment = { id -> onNavigate(Screen.Moment(id)) },
                             onCelebrate = { id -> onNavigate(Screen.Celebration(id)) },
+                            shared = pageIndex == pager.currentPage,
                         )
                     }
                     else -> timeline?.let {
@@ -189,6 +190,7 @@ fun HomeScreen(
                                 onNavigate(Screen.Celebration())
                                 scope.launch { reminders.markCelebrationsSeen() }
                             },
+                            shared = pageIndex == pager.currentPage,
                         )
                     }
                 }

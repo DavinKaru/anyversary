@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui
 
+import io.github.davinkaru.anyversary.ui.components.LocalScreenTransitionScope
+import io.github.davinkaru.anyversary.ui.components.LocalSharedTransitionScope
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.SharedTransitionLayout
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.navigation.pageSlide
 import io.github.davinkaru.anyversary.ui.navigation.NavigationMove
@@ -58,6 +63,7 @@ import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
  * The app's root: holds the back stack and shows the current [Screen]. On first launch it opens on
  * the welcome screens.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 fun AnyversaryApp() {
     val services = LocalAppServices.current
@@ -100,10 +106,21 @@ fun AnyversaryApp() {
     }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
+      // Lets a moment's title, number and illustration travel from home into its card and back.
+      SharedTransitionLayout(Modifier.fillMaxSize()) {
+      CompositionLocalProvider(LocalSharedTransitionScope provides this) {
         AnimatedContent(
             targetState = navigator.current,
             transitionSpec = {
                 when {
+                    // Opening a moment from home (and going back): the pages cross-fade while the
+                    // moment's parts travel between the tapped row or tile and the card.
+                    initialState.opensMoment(targetState) || targetState.opensMoment(initialState) ->
+                        if (reducedMotion) {
+                            EnterTransition.None togetherWith ExitTransition.None
+                        } else {
+                            fadeIn(tween(durationMillis = MOMENT_OPEN_MILLIS)) togetherWith fadeOut(tween(durationMillis = MOMENT_OPEN_MILLIS))
+                        }
                     // Opening a screen slides it in; going back slides it away, as the phone's own pages do.
                     navigator.lastMove == NavigationMove.FORWARD -> pageSlide(forward = true, still = reducedMotion)
                     navigator.lastMove == NavigationMove.BACK -> pageSlide(forward = false, still = reducedMotion)
@@ -124,6 +141,7 @@ fun AnyversaryApp() {
             label = "screen",
         ) { screen ->
             // Each screen keeps what it remembers while others open on top of it, and gets it back on return.
+            CompositionLocalProvider(LocalScreenTransitionScope provides this) {
             saveable.SaveableStateProvider(screen.stateKey) {
             // An opaque page under every screen, so two pages sliding past each other never show through.
             Box(Modifier.fillMaxSize().background(palette.background)) {
@@ -197,9 +215,18 @@ fun AnyversaryApp() {
             }
             }
             }
+            }
         }
+      }
+      }
     }
 }
+
+/** How long opening a moment from home takes. */
+private const val MOMENT_OPEN_MILLIS = 380
+
+/** Whether going from this screen to [other] opens a moment from home. */
+private fun Screen.opensMoment(other: Screen): Boolean = isHomeTab && other is Screen.Moment
 
 /** What a screen's remembered state is kept under: one for home's tabs, one for the moment deck. */
 private val Screen.stateKey: String

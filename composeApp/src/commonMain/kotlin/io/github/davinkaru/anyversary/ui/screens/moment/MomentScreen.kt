@@ -213,6 +213,8 @@ fun MomentScreen(
                     defaults = settings.milestones,
                     onRemindMe = { reminding = moment.id },
                     onShare = { onShare(moment.id) },
+                    // Only the card on show takes the parts travelling in from home.
+                    shared = page == pager.currentPage,
                 )
             }
         }

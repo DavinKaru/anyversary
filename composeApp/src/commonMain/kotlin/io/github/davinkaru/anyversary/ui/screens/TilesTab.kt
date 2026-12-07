@@ -11,6 +11,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
+import io.github.davinkaru.anyversary.ui.components.MomentPart
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -84,6 +86,7 @@ internal fun TilesTab(
     padding: PaddingValues,
     onOpenMoment: (MomentId) -> Unit,
     onCelebrate: (MomentId) -> Unit,
+    shared: Boolean = false,
 ) {
     val columns = if (LocalDensity.current.fontScale >= 1.5f) 1 else 2
     val rows = HomeTiles.rows(tiles, columns)
@@ -100,10 +103,13 @@ internal fun TilesTab(
         items(rows, key = { row -> row.joinToString { it.moment.id.value } }) { row ->
             Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(Gap)) {
                 row.forEach { tile ->
+                    val celebrates = tile.isToday && tile.size == TileSize.LARGE
                     Tile(
                         tile = tile,
                         single = columns == 1,
-                        onClick = { if (tile.isToday && tile.size == TileSize.LARGE) onCelebrate(tile.moment.id) else onOpenMoment(tile.moment.id) },
+                        // Today's big tile opens the celebration, so nothing travels into a card.
+                        shared = shared && !celebrates,
+                        onClick = { if (celebrates) onCelebrate(tile.moment.id) else onOpenMoment(tile.moment.id) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
                 }
@@ -129,7 +135,7 @@ private fun minHeight(size: TileSize, single: Boolean): Dp = when {
  * others are still. No progress bar: the next-milestone line says it.
  */
 @Composable
-private fun Tile(tile: HomeTile, single: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
+private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
     val moment = tile.moment
     val colour = moment.colour.toColor()
     val today = tile.size == TileSize.LARGE
@@ -164,11 +170,12 @@ private fun Tile(tile: HomeTile, single: Boolean, onClick: () -> Unit, modifier:
                     .align(Alignment.BottomEnd)
                     .offset(x = TileIllustration - IllustrationShowing, y = TileIllustration - IllustrationShowing)
                     .size(TileIllustration)
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
                     .clearAndSetSemantics { },
             )
         }
         Column(Modifier.fillMaxSize().padding(16.dp)) {
-            Text(moment.title, style = MaterialTheme.typography.titleMedium, color = ink)
+            Text(moment.title, style = MaterialTheme.typography.titleMedium, color = ink, modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared))
             if (remembrance) Text(stringResource(Res.string.home_remembering), style = MaterialTheme.typography.bodyMedium, color = quiet)
             Spacer(Modifier.height(12.dp))
             Spacer(Modifier.weight(1f))
@@ -184,6 +191,7 @@ private fun Tile(tile: HomeTile, single: Boolean, onClick: () -> Unit, modifier:
                         number,
                         style = TextStyle(fontFamily = frauncesDisplay(), fontSize = if (today) 40.sp else 28.sp, lineHeight = if (today) 46.sp else 34.sp),
                         color = ink,
+                        modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
                 }
                 nextLine(tile)?.let { Text(it, style = MaterialTheme.typography.bodyMedium, color = quiet) }

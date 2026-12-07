@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
+import io.github.davinkaru.anyversary.ui.components.MomentPart
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -148,6 +150,7 @@ internal fun MomentCardPage(
     defaults: MilestoneRules,
     onRemindMe: () -> Unit,
     onShare: () -> Unit,
+    shared: Boolean = false,
 ) {
     var unitName by rememberSaveable(moment.id.value) { mutableStateOf<String?>(null) }
     val unit = unitName?.let { name -> CountingUnit.entries.firstOrNull { it.name == name } }
@@ -159,7 +162,7 @@ internal fun MomentCardPage(
         Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
         verticalArrangement = Arrangement.spacedBy(24.dp),
     ) {
-        CardFace(card, colour)
+        CardFace(card, colour, shared)
         if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour) { unitName = it.name }
         if (!remembrance) {
             // Perspective facts can be switched off in settings.
@@ -188,7 +191,7 @@ internal fun MomentCardPage(
  * large and cream, and the next milestone. No progress bar: the next line says it.
  */
 @Composable
-private fun CardFace(card: MomentCard, colour: Color) {
+private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val shape = RoundedCornerShape(32.dp)
@@ -211,6 +214,7 @@ private fun CardFace(card: MomentCard, colour: Color) {
                     .align(Alignment.TopEnd)
                     .offset(x = BleedRight, y = -BleedTop)
                     .size(CardIllustration)
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
                     .rotate(Tilt)
                     .clearAndSetSemantics { },
             )
@@ -229,7 +233,7 @@ private fun CardFace(card: MomentCard, colour: Color) {
                     moment.title,
                     style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp),
                     color = palette.text,
-                    modifier = Modifier.semantics { heading() },
+                    modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
             }
             Spacer(Modifier.height(16.dp))
@@ -238,7 +242,12 @@ private fun CardFace(card: MomentCard, colour: Color) {
             // Read as one sentence: "Sam is 9,988 days old."
             Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
                 if (sentence.lead.isNotEmpty()) Text(sentence.lead, style = words, color = palette.text)
-                Text(sentence.number, style = numberStyle().copy(fontSize = 76.sp, lineHeight = 84.sp), color = palette.text)
+                Text(
+                    sentence.number,
+                    style = numberStyle().copy(fontSize = 76.sp, lineHeight = 84.sp),
+                    color = palette.text,
+                    modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+                )
                 if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = words, color = palette.text)
             }
             nextLine(card)?.let { line ->
