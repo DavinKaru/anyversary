@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -84,6 +86,9 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** How close to the top of the upcoming milestones (in rows) the timeline reaches further ahead. */
+private const val NEAR_TOP = 4
+
 /** The width of the thread's gutter, and the illustration in place of each dot. */
 private val Gutter = 34.dp
 private val RowIllustration = 30.dp
@@ -98,6 +103,8 @@ internal fun TimelineTab(
     timeline: TimelineSections,
     today: LocalDate,
     bars: FrostedBars,
+    reach: Int,
+    onNearTop: () -> Unit,
     waiting: Int,
     onOpenMoment: (MomentId) -> Unit,
     onCelebrate: (MomentId) -> Unit,
@@ -117,6 +124,12 @@ internal fun TimelineTab(
             val line = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }
             if (line != null) list.scrollBy(line.size / 2f)
             placed = true
+        }
+        // Near the top of what's upcoming, ask for further ahead; the new milestones arrive above,
+        // and the list keeps its place, so scrolling up carries on.
+        val nearTop by remember { derivedStateOf { list.firstVisibleItemIndex <= NEAR_TOP } }
+        LaunchedEffect(nearTop, placed, reach) {
+            if (nearTop && placed) onNearTop()
         }
         LazyColumn(
             state = list,

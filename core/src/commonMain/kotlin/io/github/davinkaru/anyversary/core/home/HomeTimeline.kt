@@ -41,8 +41,17 @@ data class TimelineSections(
 
 /** Builds the home timeline from the moments and the milestone engine. */
 object HomeTimeline {
-    /** How far ahead the timeline looks. Each moment's next milestone shows even when it's further. */
+    /** How far ahead the timeline looks at first. Each moment's next milestone shows even when it's further. */
     const val HORIZON_DAYS: Int = 365
+
+    /** The furthest the timeline reaches as it is scrolled up: a hundred years. */
+    const val MAX_HORIZON_DAYS: Int = 36_525
+
+    /**
+     * How far ahead to look once the person scrolls near the top of what's there: twice as far, up
+     * to [MAX_HORIZON_DAYS]; null when the timeline already reaches that far.
+     */
+    fun widerHorizon(days: Int): Int? = if (days >= MAX_HORIZON_DAYS) null else minOf(days * 2, MAX_HORIZON_DAYS)
 
     fun build(moments: List<Moment>, engine: MilestoneEngine, today: LocalDate, horizonDays: Int = HORIZON_DAYS): TimelineSections {
         val horizon = today.plus(horizonDays, DateTimeUnit.DAY)

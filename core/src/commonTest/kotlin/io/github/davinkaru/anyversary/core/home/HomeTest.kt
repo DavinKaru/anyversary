@@ -89,6 +89,19 @@ class HomeTest {
     }
 
     @Test
+    fun `scrolling up reaches further ahead - twice as far each time up to a hundred years`() {
+        val reaches = generateSequence(HomeTimeline.HORIZON_DAYS) { HomeTimeline.widerHorizon(it) }.toList()
+        assertEquals(listOf(365, 730, 1_460, 2_920, 5_840, 11_680, 23_360, 36_525), reaches)
+
+        val year = HomeTimeline.build(listOf(sam), engine, today).upcoming
+        val further = HomeTimeline.build(listOf(sam), engine, today, horizonDays = 730).upcoming
+        assertTrue(further.size > year.size)
+        // The year ahead is all still there, at the bottom of what's upcoming (closest to today).
+        assertEquals(year, further.takeLast(year.size))
+        assertTrue(further.first().milestone.date > year.first().milestone.date)
+    }
+
+    @Test
     fun `tiles are ordered by the closest milestone and sized by it`() {
         val tiles = HomeTiles.build(all, engine, today)
         assertEquals(listOf(running, nana, wedding, sam, piano), tiles.map { it.moment })

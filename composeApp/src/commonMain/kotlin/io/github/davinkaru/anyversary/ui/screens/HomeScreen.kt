@@ -6,6 +6,13 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
+import io.github.davinkaru.anyversary.core.home.TimelineSections
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.mutableIntStateOf
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.foundation.pager.rememberPagerState
@@ -108,7 +115,17 @@ fun HomeScreen(
     val loaded = (moments as? MomentsState.Loaded)?.moments
     val engine = reminders.milestones
     // The milestone defaults are a key: changing them in settings redraws home on the way back.
-    val timeline = remember(loaded, today, settings.milestones) { loaded?.let { HomeTimeline.build(it, engine, today) } }
+    // The timeline starts a year ahead and reaches further each time it's scrolled near the top.
+    // Built off the main thread: a century of milestones for every moment is real work.
+    var horizonDays by rememberSaveable { mutableIntStateOf(HomeTimeline.HORIZON_DAYS) }
+    // Kept with the reach it was built for, so a wider one is asked for only once the last has arrived.
+    val built by produceState<Pair<Int, TimelineSections>?>(null, loaded, today, settings.milestones, horizonDays) {
+        val moments = loaded ?: return@produceState
+        val reach = horizonDays
+        value = reach to withContext(Dispatchers.Default) { HomeTimeline.build(moments, engine, today, reach) }
+    }
+    val timeline = built?.second
+    val builtReach = built?.first ?: horizonDays
     val tiles = remember(loaded, today, settings.milestones) { loaded?.let { HomeTiles.build(it, engine, today) } }
 
     // The pager follows the tab chosen (a tap slides to it, at once when nothing may move), and a
@@ -161,6 +178,10 @@ fun HomeScreen(
                             timeline = it,
                             today = today,
                             bars = bars,
+                            reach = builtReach,
+                            onNearTop = {
+                                if (builtReach == horizonDays) HomeTimeline.widerHorizon(horizonDays)?.let { wider -> horizonDays = wider }
+                            },
                             waiting = waiting.size,
                             onOpenMoment = { id -> onNavigate(Screen.Moment(id)) },
                             onCelebrate = { id -> onNavigate(Screen.Celebration(id)) },
