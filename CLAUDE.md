@@ -88,9 +88,10 @@ Full prompts are in [`docs/claude-code/PHASES.md`](docs/claude-code/PHASES.md).
 - 0.5 Import the design handoff (done)
 - 1 Milestone engine (core): 1-2-5 cadence, anniversaries, patterns, full moons, calendar rules (done)
 - 2 Saving moments: repository, on-device storage, export and import (done)
-- 2.5 Go multiplatform: Kotlin Multiplatform and Compose Multiplatform, Android and iOS
-- 3 Reminders and notifications: daily check, heads-ups
+- 2.5 Go multiplatform: Kotlin Multiplatform and Compose Multiplatform, Android and iOS (done)
+- 3 Reminders and notifications on both platforms: shared scheduling, Android daily check, iOS rolling window
 - 4 Illustration system: SVG converter, Compose renderer, matcher
 - 5 Perspective facts and remembrance quotes
-- 6 Screens, in four steps: 6a onboarding and setup, 6b home, 6c a moment, 6d the moment arrives
+- 6 Screens, in five steps: 6a onboarding and setup, 6b home, 6c a moment, 6d the moment arrives, 6e app settings, backup and restore (including iOS export and import)
+- 7 Platform polish and release preparation (no submission)
 - Later (not yet): home-screen widgets, animated share export, app-wide settings, Wave 2 illustrations, more fact tables, translations
