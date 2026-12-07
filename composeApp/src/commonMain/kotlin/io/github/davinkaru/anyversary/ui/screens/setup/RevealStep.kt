@@ -23,6 +23,8 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
@@ -152,15 +154,20 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
 }
 
 /**
- * A tip under the passed milestones, until it's dismissed or Extras is opened: then never again.
- * "Turn on Extras" opens Settings › Milestones (which marks the tip done).
+ * A tip under the passed milestones, once only: after the first moment is added. It can be
+ * dismissed; "Open Milestones settings" opens Settings › Milestones.
  */
 @Composable
 private fun ExtrasTip(onOpenMilestones: () -> Unit) {
-    val preferences = LocalAppServices.current.preferences
-    val settings by preferences.settings.collectAsState()
-    if (settings.extrasTipDone) return
-    val scope = rememberCoroutineScope()
+    val services = LocalAppServices.current
+    val preferences = services.preferences
+    // Decided once as the reveal opens, and marked shown straight away, so it never comes back.
+    val show by produceState<Boolean?>(null) {
+        value = !preferences.settings.value.extrasTipDone && runCatching { services.moments.list().size }.getOrDefault(0) == 1
+    }
+    var dismissed by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(show) { if (show == true) preferences.update { it.copy(extrasTipDone = true) } }
+    if (show != true || dismissed) return
     Row(
         Modifier
             .fillMaxWidth()
@@ -173,9 +180,9 @@ private fun ExtrasTip(onOpenMilestones: () -> Unit) {
             Text(stringResource(Res.string.reveal_extras_tip), style = MaterialTheme.typography.bodyMedium, color = palette.text)
             QuietButton(stringResource(Res.string.reveal_extras_open), onClick = onOpenMilestones)
         }
-        IconButton(stringResource(Res.string.reveal_extras_dismiss), onClick = {
-            scope.launch { preferences.update { it.copy(extrasTipDone = true) } }
-        }) { CloseGlyph(palette.textSecondary, Modifier.size(18.dp)) }
+        IconButton(stringResource(Res.string.reveal_extras_dismiss), onClick = { dismissed = true }) {
+            CloseGlyph(palette.textSecondary, Modifier.size(18.dp))
+        }
     }
 }
 

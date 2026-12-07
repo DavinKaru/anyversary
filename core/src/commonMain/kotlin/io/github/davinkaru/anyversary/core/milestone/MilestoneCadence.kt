@@ -12,12 +12,12 @@ import io.github.davinkaru.anyversary.core.moment.CountingUnit
  * Which counts are milestones, and how big each one is, under a moment's [MilestoneRules].
  *
  * Always counted:
- * - **The 1-2-5 series** in every unit: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1,000 …
+ * - **Round numbers** in every unit: the 1-2-5 series up to 1,000 days (1, 2, 5, 10, 20, 50, 100,
+ *   200, 500, 1,000), then every further 1,000 days (2,000; 3,000; 4,000 …); for weeks, months and
+ *   full moons the series runs up to 100, then every further 100 (200, 300, 400 …).
  * - **Every anniversary**: every count in [CountingUnit.YEARS].
  *
  * When switched on:
- * - **Round numbers** (on by default): every further 1,000 days after 1,000 (3,000; 4,000; 6,000 …),
- *   and every further 100 weeks, months or full moons after 100 (300, 400, 600 …).
  * - **Repeating numbers**: repeated digits, four or more (1,111; 7,777; 11,111). Never all nines
  *   (9,999), because the round number arrives the next day.
  * - **Sequences**: counting runs from 1, four or more digits (1,234; 12,345).
@@ -26,7 +26,8 @@ import io.github.davinkaru.anyversary.core.moment.CountingUnit
  *
  * **Size:** [MilestoneSize.BIG] for powers of ten from 100, every anniversary, and repeating numbers
  * and sequences (only ever counted when switched on); [MilestoneSize.SMALL] for everything else,
- * the extra round numbers included: they show on the timeline but never notify.
+ * the other round numbers included. Which of them notify is the person's choice
+ * ([io.github.davinkaru.anyversary.core.reminder.NotifyLevel]); Big ones by default.
  */
 object MilestoneCadence {
 
@@ -38,7 +39,7 @@ object MilestoneCadence {
         count >= 1 && (
             unit == CountingUnit.YEARS ||
                 isOneTwoFive(count) ||
-                (rules.roundNumbers && isRound(unit, count)) ||
+                isRound(unit, count) ||
                 (rules.repeating && isRepeating(count)) ||
                 (rules.sequences && isSequence(count))
             )
@@ -57,7 +58,7 @@ object MilestoneCadence {
         if (unit == CountingUnit.YEARS) return from + 1
         return listOfNotNull(
             nextOneTwoFive(from),
-            if (rules.roundNumbers) nextRound(unit, from) else null,
+            nextRound(unit, from),
             if (rules.repeating) repeatingNumbers().first { it > from } else null,
             if (rules.sequences) sequences().first { it > from } else null,
         ).min()
@@ -69,7 +70,7 @@ object MilestoneCadence {
         if (unit == CountingUnit.YEARS) return count
         return listOfNotNull(
             previousOneTwoFive(count),
-            if (rules.roundNumbers) previousRound(unit, count) else null,
+            previousRound(unit, count),
             if (rules.repeating) repeatingNumbers().takeWhile { it <= count }.lastOrNull() else null,
             if (rules.sequences) sequences().takeWhile { it <= count }.lastOrNull() else null,
         ).maxOrNull()

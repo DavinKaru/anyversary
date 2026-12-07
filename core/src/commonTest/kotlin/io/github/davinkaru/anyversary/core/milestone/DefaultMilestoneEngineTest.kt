@@ -224,9 +224,9 @@ class DefaultMilestoneEngineTest {
 
         assertEquals(listOf(5_000L, 5_555, 6_000, 6_666, 7_000, 7_777, 8_000, 8_888, 9_000, 10_000), daysIn(engineWithRepeating, followsDefaults))
 
-        // The moment's own choice of no extras and no round numbers wins over the defaults.
-        val itsOwn = followsDefaults.copy(milestoneExtras = emptySet(), milestoneKinds = emptySet())
-        assertEquals(listOf(5_000L, 10_000), daysIn(engineWithRepeating, itsOwn))
+        // The moment's own choice of no extras wins over the defaults; round numbers always count.
+        val itsOwn = followsDefaults.copy(milestoneExtras = emptySet())
+        assertEquals(listOf(5_000L, 6_000, 7_000, 8_000, 9_000, 10_000), daysIn(engineWithRepeating, itsOwn))
 
         // Units: null follows the defaults (days only); weeks counted only when chosen.
         val noUnitsOfItsOwn = followsDefaults.copy(countingIn = null)
@@ -353,5 +353,29 @@ private object MilestoneUnitChecks {
             override val endInclusive = moment.date.plus(10, DateTimeUnit.YEAR)
         }
         return engine.milestonesIn(moment, tenYears).any { m -> m.counts.any { it.unit == WEEKS } }
+    }
+
+    @Test
+    fun `months by full moons count real full moons - not calendar months`() {
+        val rules = MilestoneRules.DEFAULTS.withMonths(true, MonthsBy.FULL_MOONS)
+        assertEquals(setOf(DAYS, FULL_MOONS, YEARS), rules.countingIn)
+        // The day after the full moon of 24 November 2026: the next is 24 December (USNO, 01:28 UT).
+        val moment = moment(LocalDate(2026, 11, 25), counting = rules.countingIn)
+        val first = engine.nextMilestone(moment, moment.date, FULL_MOONS)!!
+        assertEquals(LocalDate(2026, 12, 24), first.date)
+        assertEquals(1L, first.value)
+        // No calendar month on the 25th: months are counted one way only.
+        val december = engine.milestonesIn(moment, span(LocalDate(2026, 12, 20), LocalDate(2026, 12, 31)))
+        assertTrue(december.flatMap { it.counts }.none { it.unit == CountingUnit.MONTHS })
+    }
+
+    @Test
+    fun `switching months between the calendar and full moons never keeps both`() {
+        val calendar = MilestoneRules.DEFAULTS.withMonths(true)
+        assertEquals(MonthsBy.CALENDAR, calendar.monthsBy)
+        val moons = calendar.withMonths(true, MonthsBy.FULL_MOONS)
+        assertEquals(setOf(DAYS, FULL_MOONS), moons.units)
+        assertEquals(setOf(DAYS), moons.withMonths(false).units)
+        assertEquals(setOf(DAYS, FULL_MOONS), MilestoneRules.cleanUnits(setOf(DAYS, CountingUnit.MONTHS, FULL_MOONS, YEARS)))
     }
 }

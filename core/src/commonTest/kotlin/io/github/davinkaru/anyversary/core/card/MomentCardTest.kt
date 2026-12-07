@@ -1,0 +1,138 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.core.card
+
+import io.github.davinkaru.anyversary.core.milestone.DefaultMilestoneEngine
+import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.moment.Owner
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.TimeZone
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MomentCardTest {
+    private val engine = DefaultMilestoneEngine(TimeZone.UTC)
+    private val today = LocalDate(2026, 12, 6)
+
+    private fun moment(
+        id: String,
+        date: LocalDate,
+        kind: MomentKind,
+        owner: Owner = Owner.Mine,
+        phrase: String? = null,
+        occasion: AnniversaryOccasion? = null,
+        precision: DatePrecision = DatePrecision.DAY,
+    ) = Moment(
+        id = MomentId(id),
+        title = id.replaceFirstChar { it.uppercaseChar() },
+        phrase = phrase,
+        date = date,
+        datePrecision = precision,
+        kind = kind,
+        owner = owner,
+        headsUp = HeadsUp.NONE,
+        anniversaryOf = occasion,
+    )
+
+    // 9,988 days old; 10,000 days in 12 days; 28 next August.
+    private val sam = moment("sam", LocalDate(1999, 8, 2), MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"))
+
+    // 1,000 days today.
+    private val running = moment("running", LocalDate(2024, 3, 11), MomentKind.STARTED, phrase = "running")
+
+    // 11 years today.
+    private val nana = moment("nana", LocalDate(2015, 12, 6), MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"))
+
+    // 5 years married; 6 years in 6 days.
+    private val wedding = moment("wedding", LocalDate(2020, 12, 12), MomentKind.ANNIVERSARY, occasion = AnniversaryOccasion.WEDDING)
+
+    @Test
+    fun `a card opens in the unit of its next milestone`() {
+        val card = MomentCards.build(sam, engine, today)
+        assertEquals(CountingUnit.DAYS, card.unit)
+        assertEquals("Sam is 9,988 days old", card.sentence.sentence)
+        assertEquals("9,988", card.sentence.number)
+        assertEquals(10_000L, card.next?.value)
+        assertEquals(12L, card.daysUntilNext)
+        assertEquals(MomentCards.ALL_UNITS, card.units)
+    }
+
+    @Test
+    fun `switching the unit changes the number and the next milestone`() {
+        val years = MomentCards.build(sam, engine, today, CountingUnit.YEARS)
+        assertEquals("Sam is 27 years old", years.sentence.sentence)
+        assertEquals(LocalDate(2027, 8, 2), years.next?.date)
+        assertEquals(28L, years.next?.value)
+
+        val weeks = MomentCards.build(sam, engine, today, CountingUnit.WEEKS)
+        assertEquals("1,426", weeks.sentence.number)
+        assertEquals("weeks old", weeks.sentence.rest)
+        assertEquals(CountingUnit.WEEKS, weeks.next?.unit)
+    }
+
+    @Test
+    fun `a card with a milestone today opens in that unit`() {
+        val card = MomentCards.build(running, engine, today)
+        assertEquals(CountingUnit.DAYS, card.unit)
+        assertEquals("It’s been 1,000 days since you started running", card.sentence.sentence)
+    }
+
+    @Test
+    fun `an anniversary reads as how long - in years before its anniversary`() {
+        val card = MomentCards.build(wedding, engine, today)
+        assertEquals(CountingUnit.YEARS, card.unit)
+        assertEquals("You have been married for 5 years", card.sentence.sentence)
+        assertEquals(6L, card.daysUntilNext)
+    }
+
+    @Test
+    fun `coming up lists the next two milestones across every way of counting`() {
+        val coming = MomentCards.build(sam, engine, today).comingUp
+        assertEquals(listOf("Sam turns 10,000 days old", "Sam turns 28"), coming.map { it.sentence.text })
+        assertEquals(12L, coming.first().daysFromToday)
+    }
+
+    @Test
+    fun `a remembrance stays in years and lists the days we'll mark`() {
+        val card = MomentCards.build(nana, engine, today, CountingUnit.DAYS)
+        assertEquals(CountingUnit.YEARS, card.unit)
+        assertEquals(emptyList(), card.units)
+        assertEquals("Remembering Nana 11 years since 6 December 2015", card.sentence.sentence)
+        assertEquals(MomentCards.DAYS_WE_MARK, card.comingUp.size)
+        assertEquals(
+            listOf("12 years remembering Nana", "13 years remembering Nana"),
+            card.comingUp.take(2).map { it.sentence.text },
+        )
+    }
+
+    @Test
+    fun `a birthday without a year has no count and nothing to switch`() {
+        val noYear = moment("sam", LocalDate(2000, 8, 2), MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), precision = DatePrecision.NO_YEAR)
+        val card = MomentCards.build(noYear, engine, today)
+        assertNull(card.unit)
+        assertEquals(emptyList(), card.units)
+        assertEquals("2 August", card.sentence.number)
+        assertEquals(LocalDate(2027, 8, 2), card.next?.date)
+        assertNull(card.next?.value)
+    }
+
+    @Test
+    fun `a moment that began today begins on the card`() {
+        val fresh = moment("fresh", today, MomentKind.STARTED, phrase = "running")
+        val card = MomentCards.build(fresh, engine, today)
+        assertEquals("Today", card.sentence.number)
+        assertTrue(card.comingUp.isNotEmpty())
+    }
+}

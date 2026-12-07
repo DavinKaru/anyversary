@@ -11,7 +11,6 @@ import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
-import io.github.davinkaru.anyversary.core.moment.MilestoneKind
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -25,6 +24,7 @@ import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
 import kotlinx.serialization.json.intOrNull
 
 /**
@@ -42,7 +42,7 @@ object MomentsFile {
     const val FORMAT: String = "anyversary-moments"
 
     /** The version this app writes. Older versions are migrated when read. */
-    const val CURRENT_VERSION: Int = 2
+    const val CURRENT_VERSION: Int = 3
 
     /**
      * Upgrades a document from version `n` to `n + 1`, keyed by `n`. There must be one for every
@@ -58,7 +58,36 @@ object MomentsFile {
             }
             JsonObject(document + mapOf("version" to JsonPrimitive(2)) + (moments?.let { mapOf("moments" to JsonArray(it)) } ?: emptyMap()))
         },
+        // 2 → 3: round numbers are always counted, so milestone kinds go. Months are counted by the
+        // calendar or by full moons, never both: a moment that had both keeps full moons.
+        2 to { document ->
+            val moments = (document["moments"] as? JsonArray)?.map { moment ->
+                val fields = (moment as? JsonObject) ?: return@map moment
+                val units = (fields["countingIn"] as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }
+                val cleaned = if (units != null && "months" in units && "full_moons" in units) {
+                    mapOf("countingIn" to JsonArray(units.filter { it != "months" }.map(::JsonPrimitive)))
+                } else {
+                    emptyMap()
+                }
+                JsonObject(fields - "milestoneKinds" + cleaned)
+            }
+            JsonObject(document + mapOf("version" to JsonPrimitive(3)) + (moments?.let { mapOf("moments" to JsonArray(it)) } ?: emptyMap()))
+        },
     )
+
+    /**
+     * How many moments in a file of an older version count months both by the calendar and by full
+     * moons, and so will keep only full moons once read. For a note to the person after an import.
+     */
+    fun bothMonthsCount(text: String): Int = try {
+        val root = json.parseToJsonElement(text) as? JsonObject
+        (root?.get("moments") as? JsonArray).orEmpty().count { moment ->
+            val units = ((moment as? JsonObject)?.get("countingIn") as? JsonArray)?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull }.orEmpty()
+            "months" in units && "full_moons" in units
+        }
+    } catch (e: SerializationException) {
+        0
+    }
 
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
@@ -72,8 +101,8 @@ object MomentsFile {
 
     /** Writes [moments] as a moments file. */
     fun encode(moments: List<Moment>): String {
-        val file = MomentsFileV2(FORMAT, CURRENT_VERSION, moments.map { toFile(it) })
-        return json.encodeToString(MomentsFileV2.serializer(), file) + "\n"
+        val file = MomentsFileV3(FORMAT, CURRENT_VERSION, moments.map { toFile(it) })
+        return json.encodeToString(MomentsFileV3.serializer(), file) + "\n"
     }
 
     /**
@@ -112,7 +141,7 @@ object MomentsFile {
         val items = document["moments"] as? JsonArray ?: damaged("The file has no moments list.")
         val moments = items.mapIndexed { index, item ->
             try {
-                fromFile(json.decodeFromJsonElement(MomentV2.serializer(), item))
+                fromFile(json.decodeFromJsonElement(MomentV3.serializer(), item))
             } catch (e: MomentsFileException) {
                 throw MomentsFileException(e.problem, "Moment ${index + 1}: ${e.message}", e)
             } catch (e: IllegalArgumentException) {
@@ -125,7 +154,7 @@ object MomentsFile {
         return moments
     }
 
-    private fun toFile(moment: Moment) = MomentV2(
+    private fun toFile(moment: Moment) = MomentV3(
         id = moment.id.value,
         title = moment.title,
         phrase = moment.phrase,
@@ -143,11 +172,10 @@ object MomentsFile {
         headsUp = headsUpName(moment.headsUp),
         anniversaryOf = moment.anniversaryOf?.let { occasionName(it) },
         remembranceQuotes = moment.remembranceQuotes,
-        milestoneKinds = moment.milestoneKinds?.let { kinds -> MilestoneKind.entries.filter { it in kinds }.map { milestoneKindName(it) } },
         milestoneExtras = moment.milestoneExtras?.let { extras -> MilestoneExtra.entries.filter { it in extras }.map { extraName(it) } },
     )
 
-    private fun fromFile(file: MomentV2) = Moment(
+    private fun fromFile(file: MomentV3) = Moment(
         id = MomentId(file.id),
         title = file.title,
         phrase = file.phrase,
@@ -161,13 +189,14 @@ object MomentsFile {
         },
         colour = valueOf("colour", file.colour, MomentColour.entries) { colourName(it) },
         illustrationId = file.illustration,
-        countingIn = file.countingIn?.map { text -> valueOf("countingIn", text, CountingUnit.entries) { unitName(it) } }?.toSet(),
+        countingIn = file.countingIn?.map { text -> valueOf("countingIn", text, CountingUnit.entries) { unitName(it) } }?.toSet()
+            // Never both ways of counting months: full moons win, as in the migration.
+            ?.let { units -> if (CountingUnit.FULL_MOONS in units) units - CountingUnit.MONTHS else units },
         headsUp = valueOf("headsUp", file.headsUp, HeadsUp.entries) { headsUpName(it) },
         anniversaryOf = file.anniversaryOf?.let { text ->
             valueOf("anniversaryOf", text, AnniversaryOccasion.entries) { occasionName(it) }
         },
         remembranceQuotes = file.remembranceQuotes,
-        milestoneKinds = file.milestoneKinds?.map { text -> valueOf("milestoneKinds", text, MilestoneKind.entries) { milestoneKindName(it) } }?.toSet(),
         milestoneExtras = file.milestoneExtras?.map { text -> valueOf("milestoneExtras", text, MilestoneExtra.entries) { extraName(it) } }?.toSet(),
     )
 
@@ -212,10 +241,6 @@ object MomentsFile {
         CountingUnit.MONTHS -> "months"
         CountingUnit.YEARS -> "years"
         CountingUnit.FULL_MOONS -> "full_moons"
-    }
-
-    private fun milestoneKindName(value: MilestoneKind) = when (value) {
-        MilestoneKind.ROUND -> "round"
     }
 
     private fun extraName(value: MilestoneExtra) = when (value) {

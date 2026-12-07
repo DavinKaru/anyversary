@@ -47,6 +47,9 @@ object AnyversaryColours {
     /** Warnings and things to fix: warm red text (also "Delete all moments"). */
     val Warning = Color(0xFFF2A08F)
 
+    /** Candlelight: the warm glow a birthday cake casts into its card. A light source, so it may be amber. */
+    val CandleLight = Color(0xFFFFC46B)
+
     /** The frosted header's glass tint, before its opacity (about 50% at the top, 85% at the tabs). */
     val HeaderGlass = Color(red = 33, green = 32, blue = 34)
 

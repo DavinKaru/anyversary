@@ -20,7 +20,12 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import io.github.davinkaru.anyversary.ui.navigation.toRoute
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.reminder.NotificationKind
@@ -30,7 +35,8 @@ import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
 import io.github.davinkaru.anyversary.ui.screens.CelebrationScreen
 import io.github.davinkaru.anyversary.ui.screens.HomeScreen
-import io.github.davinkaru.anyversary.ui.screens.MomentScreen
+import io.github.davinkaru.anyversary.ui.screens.moment.MomentScreen
+import io.github.davinkaru.anyversary.ui.screens.moment.MomentSettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.MilestoneSettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.SettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.onboarding.OnboardingScreen
@@ -50,6 +56,14 @@ fun AnyversaryApp() {
         start = services.preferences.settings.value.let { if (it.onboardingSeen) it.homeTab.screen else Screen.Onboarding },
     )
     val reducedMotion = LocalReducedMotion.current
+    val saveable = rememberSaveableStateHolder()
+    // A screen that has left the back stack forgets what it remembered, so it opens fresh next time.
+    val stateKeys = navigator.screens.map { it.stateKey }.toSet()
+    var keptKeys by remember { mutableStateOf(stateKeys) }
+    LaunchedEffect(stateKeys) {
+        (keptKeys - stateKeys).forEach(saveable::removeState)
+        keptKeys = stateKeys
+    }
 
     // Back to the welcome screens whenever onboarding is reset (the debug builds' test screen).
     val onboardingSeen = services.preferences.settings.collectAsState().value.onboardingSeen
@@ -85,9 +99,18 @@ fun AnyversaryApp() {
                 }
             },
             // Both home tabs share one screen, so switching tabs doesn't fade the whole page.
-            contentKey = { screen -> if (screen.isHomeTab) "home" else screen },
+            // Turning a page of the moment deck swaps the screen in place, so it doesn't fade either.
+            contentKey = { screen ->
+                when {
+                    screen.isHomeTab -> "home"
+                    screen is Screen.Moment -> "moment"
+                    else -> screen
+                }
+            },
             label = "screen",
         ) { screen ->
+            // Each screen keeps what it remembers while others open on top of it, and gets it back on return.
+            saveable.SaveableStateProvider(screen.stateKey) {
             when (screen) {
                 Screen.Timeline, Screen.Tiles -> HomeScreen(
                     selectedTab = screen,
@@ -102,7 +125,14 @@ fun AnyversaryApp() {
                 is Screen.Moment -> MomentScreen(
                     screen = screen,
                     onBack = { navigator.back() },
-                    onPreviewCelebration = { navigator.navigate(Screen.Celebration(screen.id)) },
+                    onTurnPage = { id -> if (navigator.current is Screen.Moment) navigator.replaceCurrent(Screen.Moment(id)) },
+                    onEdit = { id -> navigator.navigate(Screen.MomentSettings(id)) },
+                )
+                is Screen.MomentSettings -> MomentSettingsScreen(
+                    screen = screen,
+                    onBack = { navigator.back() },
+                    onDeleted = { navigator.backToHome() },
+                    onOpenNotifications = { navigator.navigate(Screen.Settings) },
                 )
                 Screen.Onboarding -> OnboardingScreen(
                     onDone = { addFirst ->
@@ -127,9 +157,18 @@ fun AnyversaryApp() {
                 )
                 Screen.MilestoneSettings -> MilestoneSettingsScreen(onBack = { navigator.back() })
             }
+            }
         }
     }
 }
+
+/** What a screen's remembered state is kept under: one for home's tabs, one for the moment deck. */
+private val Screen.stateKey: String
+    get() = when {
+        isHomeTab -> "home"
+        this is Screen.Moment -> "moment"
+        else -> toRoute()
+    }
 
 /** The home tab's screen. */
 private val HomeTab.screen: Screen get() = if (this == HomeTab.TILES) Screen.Tiles else Screen.Timeline

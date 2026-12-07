@@ -9,7 +9,6 @@ package io.github.davinkaru.anyversary.core.settings
 import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
-import io.github.davinkaru.anyversary.core.moment.MilestoneKind
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
@@ -63,7 +62,6 @@ object AppSettingsFile {
                 motion = motionName(settings.motion),
                 onboardingSeen = settings.onboardingSeen,
                 milestoneUnits = UNIT_NAMES.filterKeys { it in settings.milestones.units }.values.toList(),
-                milestoneKinds = KIND_NAMES.filterKeys { it in settings.milestones.kinds }.values.toList(),
                 milestoneExtras = EXTRA_NAMES.filterKeys { it in settings.milestones.extras }.values.toList(),
                 extrasTipDone = settings.extrasTipDone,
                 homeTab = if (settings.homeTab == HomeTab.TILES) "tiles" else "timeline",
@@ -83,8 +81,8 @@ object AppSettingsFile {
             motion = MotionPreference.entries.firstOrNull { motionName(it) == file.motion } ?: AppSettings().motion,
             onboardingSeen = file.onboardingSeen,
             milestones = MilestoneRules(
-                units = file.milestoneUnits?.let { names -> UNIT_NAMES.filterValues { it in names }.keys } ?: MilestoneRules.DEFAULT_UNITS,
-                kinds = file.milestoneKinds?.let { names -> KIND_NAMES.filterValues { it in names }.keys } ?: MilestoneRules.DEFAULT_KINDS,
+                units = file.milestoneUnits?.let { names -> MilestoneRules.cleanUnits(UNIT_NAMES.filterValues { it in names }.keys) }
+                    ?: MilestoneRules.DEFAULT_UNITS,
                 extras = file.milestoneExtras?.let { names -> EXTRA_NAMES.filterValues { it in names }.keys } ?: emptySet(),
             ),
             extrasTipDone = file.extrasTipDone,
@@ -99,7 +97,6 @@ object AppSettingsFile {
         CountingUnit.MONTHS to "months",
         CountingUnit.FULL_MOONS to "full_moons",
     )
-    private val KIND_NAMES = linkedMapOf(MilestoneKind.ROUND to "round")
     private val EXTRA_NAMES = linkedMapOf(MilestoneExtra.REPEATING to "repeating", MilestoneExtra.SEQUENCES to "sequences")
 
     /** Stable names in the file, never Kotlin names, so renaming code can't change anyone's settings. */
@@ -118,7 +115,6 @@ private data class AppSettingsV1(
     val onboardingSeen: Boolean = false,
     // null: the defaults (a file from before milestone settings existed).
     val milestoneUnits: List<String>? = null,
-    val milestoneKinds: List<String>? = null,
     val milestoneExtras: List<String>? = null,
     val extrasTipDone: Boolean = false,
     val homeTab: String = "timeline",

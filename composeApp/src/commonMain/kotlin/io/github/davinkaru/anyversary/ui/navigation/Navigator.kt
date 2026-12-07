@@ -22,6 +22,9 @@ class Navigator(initial: List<Screen>) {
         addAll(initial.ifEmpty { listOf(Screen.Timeline) })
     }
 
+    /** Every screen in the back stack, the one showing last. */
+    val screens: List<Screen> get() = stack.toList()
+
     /** The screen currently showing. */
     val current: Screen get() = stack.last()
 
@@ -37,6 +40,17 @@ class Navigator(initial: List<Screen>) {
     fun showTab(tab: Screen) {
         require(tab.isHomeTab) { "$tab is not a home tab." }
         stack[stack.lastIndex] = tab
+    }
+
+    /** Swaps the screen showing for [screen] without growing the back stack, as when the moment deck turns a page. */
+    fun replaceCurrent(screen: Screen) {
+        stack[stack.lastIndex] = screen
+    }
+
+    /** Goes back to the home tab under everything else, as after deleting a moment. */
+    fun backToHome() {
+        while (stack.size > 1 && !stack.last().isHomeTab) stack.removeAt(stack.lastIndex)
+        if (!stack.last().isHomeTab) resetTo(Screen.Timeline)
     }
 
     /** Replaces the whole back stack with [screen], such as the timeline after onboarding. */

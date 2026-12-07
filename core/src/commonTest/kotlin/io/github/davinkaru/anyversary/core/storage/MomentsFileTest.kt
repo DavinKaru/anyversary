@@ -55,7 +55,7 @@ class MomentsFileTest {
             date = LocalDate(2020, 12, 12),
             kind = MomentKind.ANNIVERSARY,
             owner = Owner.Ours(withName = "Alex"),
-            countingIn = CountingUnit.entries.toSet(),
+            countingIn = CountingUnit.entries.toSet() - CountingUnit.MONTHS,
             headsUp = HeadsUp.DAY_BEFORE,
             anniversaryOf = AnniversaryOccasion.WEDDING,
         ),
@@ -74,7 +74,7 @@ class MomentsFileTest {
         ),
     )
 
-    /** A moment that follows the default units and makes its own choice of kinds and extras. */
+    /** A moment that follows the default units and makes its own choice of extras. */
     private val running = Moment(
         id = MomentId("running"),
         title = "Running",
@@ -85,7 +85,6 @@ class MomentsFileTest {
         illustrationId = "shoe",
         countingIn = null,
         headsUp = HeadsUp.NONE,
-        milestoneKinds = emptySet(),
         milestoneExtras = setOf(MilestoneExtra.REPEATING, MilestoneExtra.SEQUENCES),
     )
 
@@ -96,11 +95,21 @@ class MomentsFileTest {
     }
 
     @Test
-    fun `migrating version 1 keeps each moment's units as its own and leaves kinds and extras to the defaults`() {
+    fun `migrating version 1 keeps each moment's units as its own and leaves extras to the defaults`() {
         val migrated = MomentsFile.decode(GOLDEN_MOMENTS_FILE_V1)
-        assertEquals(CountingUnit.entries.toSet(), migrated.single { it.id.value == "wedding" }.countingIn) // full moons kept
+        // Months both ways: full moons kept, calendar months dropped.
+        assertEquals(CountingUnit.entries.toSet() - CountingUnit.MONTHS, migrated.single { it.id.value == "wedding" }.countingIn)
         assertEquals(setOf(CountingUnit.DAYS, CountingUnit.YEARS), migrated.single { it.id.value == "piano" }.countingIn)
-        assertTrue(migrated.all { it.milestoneKinds == null && it.milestoneExtras == null })
+        assertTrue(migrated.all { it.milestoneExtras == null })
+    }
+
+    @Test
+    fun `migrating version 2 drops kinds and keeps full moons over calendar months`() {
+        assertEquals(1, MomentsFile.bothMonthsCount(GOLDEN_MOMENTS_FILE_V2))
+        assertEquals(0, MomentsFile.bothMonthsCount(GOLDEN_MOMENTS_FILE_V3))
+        val migrated = MomentsFile.decode(GOLDEN_MOMENTS_FILE_V2)
+        assertEquals(CountingUnit.entries.toSet() - CountingUnit.MONTHS, migrated.single { it.id.value == "wedding" }.countingIn)
+        assertEquals(setOf(MilestoneExtra.REPEATING, MilestoneExtra.SEQUENCES), migrated.single { it.id.value == "running" }.milestoneExtras)
     }
 
     @Test
@@ -109,10 +118,15 @@ class MomentsFileTest {
     }
 
     @Test
-    fun `the current version writes exactly the version 2 format`() {
+    fun `a version 3 file reads as the same moments`() {
+        assertEquals(v1Moments + running, MomentsFile.decode(GOLDEN_MOMENTS_FILE_V3))
+    }
+
+    @Test
+    fun `the current version writes exactly the version 3 format`() {
         // If this fails, the format changed: that needs a new version and a migration, not an edit here.
-        assertEquals(2, MomentsFile.CURRENT_VERSION)
-        assertEquals(GOLDEN_MOMENTS_FILE_V2, MomentsFile.encode(v1Moments + running))
+        assertEquals(3, MomentsFile.CURRENT_VERSION)
+        assertEquals(GOLDEN_MOMENTS_FILE_V3, MomentsFile.encode(v1Moments + running))
     }
 
     @Test
@@ -206,7 +220,7 @@ class MomentsFileTest {
     fun `a file from a newer version is refused rather than misread`() {
         assertProblem(
             MomentsFileException.Problem.NEWER_VERSION,
-            """{"format": "anyversary-moments", "version": 3, "moments": []}""",
+            """{"format": "anyversary-moments", "version": 4, "moments": []}""",
         )
     }
 

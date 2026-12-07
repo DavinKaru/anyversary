@@ -39,8 +39,7 @@ class AppSettingsFileTest {
         assertEquals(MilestoneRules.DEFAULTS, AppSettings().milestones)
         val chosen = AppSettings(
             milestones = MilestoneRules(
-                units = setOf(CountingUnit.DAYS, CountingUnit.MONTHS, CountingUnit.FULL_MOONS),
-                kinds = emptySet(),
+                units = setOf(CountingUnit.DAYS, CountingUnit.FULL_MOONS),
                 extras = setOf(MilestoneExtra.REPEATING),
             ),
             extrasTipDone = true,
@@ -48,6 +47,11 @@ class AppSettingsFileTest {
         val text = AppSettingsFile.encode(chosen)
         assertEquals(chosen, AppSettingsFile.decode(text))
         assertTrue("\"full_moons\"" in text && "\"repeating\"" in text, text)
+        // Months by the calendar and by full moons from an older file: full moons win.
+        assertEquals(
+            setOf(CountingUnit.DAYS, CountingUnit.FULL_MOONS),
+            AppSettingsFile.decode("""{"milestoneUnits": ["days", "months", "full_moons"], "milestoneKinds": ["round"]}""").milestones.units,
+        )
         // A file from before milestone settings: the defaults.
         assertEquals(MilestoneRules.DEFAULTS, AppSettingsFile.decode("""{"motion": "still"}""").milestones)
     }

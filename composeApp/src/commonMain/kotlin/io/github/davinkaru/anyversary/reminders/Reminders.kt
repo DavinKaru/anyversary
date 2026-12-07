@@ -164,11 +164,14 @@ class Reminders(
     suspend fun settings(): ReminderSettings = withContext(io) { mutex.withLock { loadState().settings } }
 
     /** Changes when reminders arrive, and plans them again. */
-    suspend fun setDeliveryTime(time: LocalTime) {
+    suspend fun setDeliveryTime(time: LocalTime) = updateSettings { it.copy(deliveryTime = time) }
+
+    /** Changes the reminder settings (what notifies, the default heads-ups), and plans them again. */
+    suspend fun updateSettings(change: (ReminderSettings) -> ReminderSettings) {
         withContext(io) {
             mutex.withLock {
                 val current = loadState()
-                saveState(current.copy(settings = current.settings.copy(deliveryTime = time)))
+                saveState(current.copy(settings = change(current.settings)))
             }
         }
         refresh()
@@ -195,7 +198,7 @@ class Reminders(
         mutex.withLock {
             val now = now()
             val current = loadState()
-            val waiting = ReminderPlanner.unseenCelebrations(momentsOrEmpty(), engine, current.celebrationsSeenThrough, now.date)
+            val waiting = ReminderPlanner.unseenCelebrations(momentsOrEmpty(), engine, current.celebrationsSeenThrough, now.date, current.settings.notifyLevel)
             if (current.celebrationsSeenThrough == null) saveState(current.copy(celebrationsSeenThrough = now.date.minusOneDay()))
             _waiting.value = waiting
         }

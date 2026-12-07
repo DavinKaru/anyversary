@@ -15,6 +15,7 @@ import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.moment.Owner
 import kotlinx.datetime.DayOfWeek
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
 import kotlinx.datetime.Month
 
 /**
@@ -158,6 +159,45 @@ object MomentWording {
         }
     }
 
+    /**
+     * The moment card's sentence in [unit], split around its number: "Sam is" / "9,988" /
+     * "days old", "It’s been" / "64" / "weeks since you started learning the piano",
+     * "Remembering Nana" / "11" / "years since 6 December 2015". [value] is the count today. A
+     * birthday without a year, and a moment that began today, read as on the reveal.
+     */
+    fun card(moment: Moment, unit: CountingUnit, value: Long?): RevealSentence {
+        val owner = moment.owner
+        if (moment.datePrecision == DatePrecision.NO_YEAR || value == null) return reveal(moment, 0)
+        if (value <= 0L && unit == CountingUnit.DAYS) return reveal(moment, 0)
+        val number = number(value)
+        val units = count(unit, value).substringAfter(' ')
+        val subject = subject(owner)
+        val phrase = moment.phrase?.let { ownWords(owner, it) }
+        val since = "It’s been"
+        return when (moment.kind) {
+            MomentKind.REMEMBRANCE -> RevealSentence("Remembering ${rememberedName(moment)}", number, "$units since ${date(moment)}")
+            MomentKind.BIRTHDAY -> RevealSentence(if (owner is Owner.Someone) "${owner.name} is" else "You are", number, "$units old")
+            MomentKind.ANNIVERSARY -> {
+                val who = when (owner) {
+                    is Owner.Ours -> "You and ${owner.withName} have"
+                    is Owner.Someone -> "${owner.name} have"
+                    Owner.Mine -> "You have"
+                }
+                when (moment.anniversaryOf) {
+                    AnniversaryOccasion.WEDDING -> RevealSentence("$who been married for", number, units)
+                    AnniversaryOccasion.GETTING_TOGETHER -> RevealSentence("$who been together for", number, units)
+                    AnniversaryOccasion.ENGAGEMENT -> RevealSentence("$who been engaged for", number, units)
+                    AnniversaryOccasion.OTHER, null ->
+                        RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${moment.title}")
+                }
+            }
+            MomentKind.STARTED ->
+                RevealSentence(since, number, if (phrase != null) "$units since $subject started $phrase" else "$units since ${moment.title}")
+            MomentKind.ACHIEVED, MomentKind.OTHER ->
+                RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${moment.title}")
+        }
+    }
+
     /** How far ahead [days] is: "today", "tomorrow", "in 12 days", "in 7 weeks", "in 3 months", "in 2 years". */
     fun inTime(days: Long): String = when {
         days <= 0L -> "today"
@@ -180,6 +220,18 @@ object MomentWording {
 
     /** "Sun 6 Dec", for the home header. */
     fun headerDate(date: LocalDate): String = "${dayName(date.dayOfWeek).take(3)} ${date.day} ${monthName(date.month).take(3)}"
+
+    /** "Dec 2026", for a milestone further off. */
+    fun monthYear(date: LocalDate): String = "${monthName(date.month).take(3)} ${date.year}"
+
+    /**
+     * When a milestone arrives, briefly: "in 12 days" or "in 7 weeks" while it's close, then just
+     * the year ("in 2028"), as the milestone settings' hints read.
+     */
+    fun soonOrYear(today: LocalDate, date: LocalDate): String {
+        val days = today.daysUntil(date).toLong()
+        return if (days < 60) inTime(days) else "in ${date.year}"
+    }
 
     /** "6 Dec 2026". */
     fun shortDate(date: LocalDate): String = "${date.day} ${monthName(date.month).take(3)} ${date.year}"
@@ -265,8 +317,12 @@ object MomentWording {
     private fun onDate(moment: Moment): String =
         if (moment.datePrecision == DatePrecision.MONTH) "in ${monthName(moment.date.month)} ${moment.date.year}" else "on ${date(moment.date)}"
 
-    private fun date(moment: Moment): String =
-        if (moment.datePrecision == DatePrecision.MONTH) "${monthName(moment.date.month)} ${moment.date.year}" else date(moment.date)
+    /** The moment's own date as precisely as it's known: "14 September 2025", "September 2025", or "2 August" without a year. */
+    fun date(moment: Moment): String = when (moment.datePrecision) {
+        DatePrecision.MONTH -> "${monthName(moment.date.month)} ${moment.date.year}"
+        DatePrecision.NO_YEAR -> "${moment.date.day} ${monthName(moment.date.month)}"
+        DatePrecision.DAY -> date(moment.date)
+    }
 
     private fun monthName(month: Month): String = when (month) {
         Month.JANUARY -> "January"

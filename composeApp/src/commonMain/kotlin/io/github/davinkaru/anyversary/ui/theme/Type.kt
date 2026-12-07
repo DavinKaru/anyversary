@@ -73,6 +73,7 @@ fun frauncesItalic(): FontFamily = FontFamily(
 @Composable
 fun frauncesText(): FontFamily = FontFamily(
     fraunces(FontWeight.Normal, opticalSize = 24f),
+    fraunces(FontWeight.Medium, opticalSize = 24f),
     fraunces(FontWeight.SemiBold, opticalSize = 24f),
 )
 

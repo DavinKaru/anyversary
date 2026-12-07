@@ -50,21 +50,6 @@ import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.numberStyle
 import io.github.davinkaru.anyversary.ui.theme.toColor
 
-/** One moment in detail. */
-@Composable
-fun MomentScreen(screen: Screen.Moment, onBack: () -> Unit, onPreviewCelebration: () -> Unit) {
-    val moment = rememberMoment(screen.id)
-    PlaceholderScreen(
-        title = moment?.title ?: stringResource(Res.string.moment_title),
-        description = stringResource(Res.string.moment_placeholder),
-        onBack = onBack,
-    ) {
-        OutlinedButton(onClick = onPreviewCelebration) {
-            Text(stringResource(Res.string.preview_celebration), style = MaterialTheme.typography.labelLarge)
-        }
-    }
-}
-
 /**
  * A milestone being celebrated. The glow is still when the user has asked for reduced motion. A
  * remembrance day is quiet instead: no glow, no number, no "celebration".

@@ -9,23 +9,28 @@ package io.github.davinkaru.anyversary.core.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// The shape of version 2 of the moments file. Field order here is the
+// The shape of version 3 of the moments file. Field order here is the
 // order written to the file. Changing these classes changes the format: that needs a new version
 // and a migration in MomentsFile, never an in-place edit.
 //
 // Version 2 (Phase 6, milestone kinds): `countingIn` may be null (follow the app's defaults), and
 // `milestoneKinds` and `milestoneExtras` were added, null meaning the defaults. Version 1 files
 // are migrated: each moment keeps its units as its own choice, with kinds and extras null.
+//
+// Version 3 (Phase 6, round numbers always on; months by the calendar or by full moons):
+// `milestoneKinds` is gone, and `countingIn` never holds both "months" and "full_moons" (full moons
+// mean months counted by full moons). Version 2 files are migrated: kinds are dropped, and a moment
+// with both keeps full moons.
 
 @Serializable
-internal data class MomentsFileV2(
+internal data class MomentsFileV3(
     val format: String,
     val version: Int,
-    val moments: List<MomentV2>,
+    val moments: List<MomentV3>,
 )
 
 @Serializable
-internal data class MomentV2(
+internal data class MomentV3(
     val id: String,
     val title: String,
     val phrase: String? = null,
@@ -39,7 +44,6 @@ internal data class MomentV2(
     val headsUp: String,
     val anniversaryOf: String? = null,
     val remembranceQuotes: Boolean = false,
-    val milestoneKinds: List<String>? = null,
     val milestoneExtras: List<String>? = null,
 )
 

@@ -7,8 +7,11 @@
 package io.github.davinkaru.anyversary.core.setup
 
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
+import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
@@ -152,5 +155,83 @@ class MomentDraftTest {
         assertEquals("in 3 months", MomentWording.inTime(95))
         assertEquals("in 2 years", MomentWording.inTime(800))
         assertEquals("Wednesday 27 January 2027", MomentWording.fullDate(LocalDate(2027, 1, 27)))
+    }
+
+    private val piano = Moment(
+        id = MomentId("piano"),
+        title = "Learning the piano",
+        phrase = "learning the piano",
+        date = LocalDate(2025, 9, 14),
+        kind = MomentKind.STARTED,
+        owner = Owner.Mine,
+        colour = MomentColour.SKY,
+        illustrationId = "keys",
+        countingIn = setOf(CountingUnit.DAYS, CountingUnit.FULL_MOONS),
+        headsUp = HeadsUp.WEEK_BEFORE,
+        milestoneExtras = setOf(MilestoneExtra.REPEATING),
+    )
+
+    @Test
+    fun `a saved moment comes back unchanged through its answers`() {
+        val draft = MomentDraft.from(piano)
+        assertEquals(emptyList(), draft.problems(today))
+        assertEquals(piano, draft.applyTo(piano, today))
+
+        val month = piano.copy(date = LocalDate(2025, 9, 1), datePrecision = DatePrecision.MONTH)
+        assertEquals(null, MomentDraft.from(month).day)
+        assertEquals(month, MomentDraft.from(month).applyTo(month, today))
+    }
+
+    @Test
+    fun `changing the answers keeps everything chosen elsewhere`() {
+        val changed = MomentDraft.from(piano).copy(phrase = "playing the piano", day = 1).applyTo(piano, today)
+        assertEquals("Playing the piano", changed.title)
+        assertEquals(LocalDate(2025, 9, 1), changed.date)
+        assertEquals(piano.id, changed.id)
+        assertEquals(piano.colour, changed.colour)
+        assertEquals(piano.illustrationId, changed.illustrationId)
+        assertEquals(piano.headsUp, changed.headsUp)
+        assertEquals(piano.countingIn, changed.countingIn)
+        assertEquals(piano.milestoneExtras, changed.milestoneExtras)
+    }
+
+    @Test
+    fun `a new kind keeps the answers that still fit`() {
+        val draft = MomentDraft.from(piano)
+        assertEquals(OwnerChoice.MINE, draft.withKind(MomentKind.BIRTHDAY).owner)
+        assertEquals(OwnerChoice.OURS, draft.withKind(MomentKind.ANNIVERSARY).owner)
+        assertEquals("learning the piano", draft.withKind(MomentKind.ACHIEVED).phrase)
+        assertEquals(14, draft.withKind(MomentKind.REMEMBRANCE).day)
+    }
+
+    @Test
+    fun `a moment turned into a remembrance gets a quiet illustration`() {
+        val draft = MomentDraft.from(piano).withKind(MomentKind.REMEMBRANCE).copy(name = "Nana")
+        assertEquals(emptyList(), draft.problems(today))
+        val remembrance = draft.applyTo(piano, today)
+        assertEquals(MomentKind.REMEMBRANCE, remembrance.kind)
+        assertEquals(Owner.Someone("Nana"), remembrance.owner)
+        assertEquals("Nana", remembrance.title)
+        assertEquals(null, remembrance.phrase)
+        assertEquals("sprig", remembrance.illustrationId)
+        assertEquals(MomentColour.SKY, remembrance.colour)
+    }
+
+    @Test
+    fun `a birthday saved without a year asks for one when its answers change`() {
+        val noYear = Moment(
+            id = MomentId("sam"),
+            title = "Sam’s birthday",
+            phrase = null,
+            date = LocalDate(2000, 8, 2),
+            datePrecision = DatePrecision.NO_YEAR,
+            kind = MomentKind.BIRTHDAY,
+            owner = Owner.Someone("Sam"),
+            headsUp = HeadsUp.WEEK_BEFORE,
+        )
+        val draft = MomentDraft.from(noYear)
+        assertEquals(null, draft.year)
+        assertEquals(listOf(DraftProblem.NEEDS_DATE), draft.problems(today))
+        assertEquals(LocalDate(1999, 8, 2), draft.copy(year = 1999).applyTo(noYear, today).date)
     }
 }

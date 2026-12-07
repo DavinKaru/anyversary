@@ -1,0 +1,299 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens.moment
+
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawingPadding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.pager.HorizontalPager
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshotFlow
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.home.HomeTiles
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.action_back
+import io.github.davinkaru.anyversary.resources.action_done
+import io.github.davinkaru.anyversary.resources.moment_next
+import io.github.davinkaru.anyversary.resources.moment_position
+import io.github.davinkaru.anyversary.resources.moment_position_short
+import io.github.davinkaru.anyversary.resources.moment_previous
+import io.github.davinkaru.anyversary.resources.moment_settings
+import io.github.davinkaru.anyversary.resources.setup_headsup_day
+import io.github.davinkaru.anyversary.resources.setup_headsup_day_sub
+import io.github.davinkaru.anyversary.resources.setup_headsup_headline
+import io.github.davinkaru.anyversary.resources.setup_headsup_none
+import io.github.davinkaru.anyversary.resources.setup_headsup_none_sub
+import io.github.davinkaru.anyversary.resources.setup_headsup_subline
+import io.github.davinkaru.anyversary.resources.setup_headsup_week
+import io.github.davinkaru.anyversary.resources.setup_headsup_week_sub
+import io.github.davinkaru.anyversary.resources.setup_save_failed
+import io.github.davinkaru.anyversary.ui.MomentsState
+import io.github.davinkaru.anyversary.ui.components.BackGlyph
+import io.github.davinkaru.anyversary.ui.components.EditGlyph
+import io.github.davinkaru.anyversary.ui.components.ForwardGlyph
+import io.github.davinkaru.anyversary.ui.components.IconButton
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import io.github.davinkaru.anyversary.ui.components.PageDots
+import io.github.davinkaru.anyversary.ui.components.PrimaryButton
+import io.github.davinkaru.anyversary.ui.rememberMoments
+import io.github.davinkaru.anyversary.ui.screens.rememberToday
+import io.github.davinkaru.anyversary.ui.screens.setup.RadioCard
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
+import io.github.davinkaru.anyversary.ui.theme.motionSpec
+import io.github.davinkaru.anyversary.ui.theme.palette
+import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+/** Up to this many moments, the deck shows a dot for each; beyond it, "3 of 12". */
+private const val MAX_DOTS = 8
+
+/**
+ * A moment's card, in a deck of every moment: swipe, or use Previous and Next either side of the
+ * dots ("Moment 3 of 6"). The deck runs in the order of Tiles (the closest milestone first) and
+ * keeps its order while it's open, so a change made in settings doesn't move the page. Turning the
+ * page tells [onTurnPage], so the back stack (and the edit button) follow the moment showing.
+ */
+@Composable
+fun MomentScreen(
+    screen: io.github.davinkaru.anyversary.ui.navigation.Screen.Moment,
+    onBack: () -> Unit,
+    onTurnPage: (MomentId) -> Unit,
+    onEdit: (MomentId) -> Unit,
+) {
+    val services = LocalAppServices.current
+    val state by rememberMoments(services.moments)
+    val settings by services.preferences.settings.collectAsState()
+    val today = rememberToday { services.reminders.today() }
+    val engine = services.reminders.milestones
+    val loaded = (state as? MomentsState.Loaded)?.moments
+
+    // The deck's order, set once it loads; later, deleted moments drop out and new ones join the end.
+    var order by rememberSaveable { mutableStateOf<List<String>?>(null) }
+    LaunchedEffect(loaded) {
+        if (loaded == null) return@LaunchedEffect
+        val known = order
+        val updated = if (known == null) {
+            HomeTiles.build(loaded, engine, today).map { it.moment.id.value }
+        } else {
+            val present = loaded.map { it.id.value }.toSet()
+            known.filter { it in present } + loaded.map { it.id.value }.filter { it !in known }
+        }
+        if (updated != known) order = updated
+    }
+    val ids = order
+    val byId = remember(loaded) { loaded?.associateBy { it.id.value }.orEmpty() }
+    val start = ids?.indexOf(screen.id.value) ?: -1
+
+    if (loaded == null || ids == null) {
+        Box(Modifier.fillMaxSize().background(palette.background))
+        return
+    }
+    if (start < 0 || ids.isEmpty()) {
+        // The moment is gone (deleted, or a notification for one that no longer exists).
+        LaunchedEffect(Unit) { onBack() }
+        Box(Modifier.fillMaxSize().background(palette.background))
+        return
+    }
+
+    val pager = rememberPagerState(initialPage = start) { ids.size }
+    val scope = rememberCoroutineScope()
+    val reduced = LocalReducedMotion.current
+    var reminding by remember { mutableStateOf<MomentId?>(null) }
+
+    LaunchedEffect(pager, ids) {
+        snapshotFlow { pager.settledPage }.collect { page ->
+            ids.getOrNull(page)?.let { onTurnPage(MomentId(it)) }
+        }
+    }
+
+    val current = byId[ids.getOrNull(pager.currentPage)]
+    val colour = current?.colour?.toColor() ?: palette.text
+    val background by animateColorAsState(
+        targetValue = if (current?.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(colour),
+        animationSpec = motionSpec(tween(300)),
+        label = "deck background",
+    )
+
+    fun turnTo(page: Int) {
+        scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
+    }
+
+    Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+            Spacer(Modifier.weight(1f))
+            val page = pager.currentPage
+            if (page > 0) {
+                IconButton(stringResource(Res.string.moment_previous), { turnTo(page - 1) }) { BackGlyph(palette.text, Modifier.size(20.dp)) }
+            } else {
+                Spacer(Modifier.size(MinTouchTarget))
+            }
+            val position = stringResource(Res.string.moment_position, page + 1, ids.size)
+            val dotsModifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
+            if (ids.size <= MAX_DOTS) {
+                PageDots(current = page, total = ids.size, colour = palette.text, label = position, modifier = dotsModifier)
+            } else {
+                Text(
+                    stringResource(Res.string.moment_position_short, page + 1, ids.size),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = palette.text,
+                    modifier = dotsModifier.semantics { contentDescription = position },
+                )
+            }
+            if (page < ids.lastIndex) {
+                IconButton(stringResource(Res.string.moment_next), { turnTo(page + 1) }) { ForwardGlyph(palette.text, Modifier.size(20.dp)) }
+            } else {
+                Spacer(Modifier.size(MinTouchTarget))
+            }
+            Spacer(Modifier.weight(1f))
+            val showing = ids.getOrNull(page)
+            IconButton(stringResource(Res.string.moment_settings), { showing?.let { onEdit(MomentId(it)) } }) { EditGlyph(palette.text) }
+        }
+        HorizontalPager(
+            state = pager,
+            key = { ids[it] },
+            modifier = Modifier.weight(1f),
+            verticalAlignment = Alignment.Top,
+        ) { page ->
+            val moment = byId[ids[page]]
+            if (moment != null) {
+                MomentCardPage(
+                    moment = moment,
+                    today = today,
+                    engine = engine,
+                    // The milestone defaults are a key, so the card follows a change in settings.
+                    defaults = settings.milestones,
+                    onRemindMe = { reminding = moment.id },
+                )
+            }
+        }
+    }
+
+    reminding?.let { id -> byId[id.value] }?.let { moment ->
+        RemindMeSheet(moment, onClose = { reminding = null })
+    }
+}
+
+/**
+ * "Remind me": the moment's heads-up, changed and saved on the spot. Every big milestone is
+ * always marked on the day; a heads-up adds a note a day or a week before.
+ */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
+    val services = LocalAppServices.current
+    val scope = rememberCoroutineScope()
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    var failed by remember { mutableStateOf(false) }
+    val colour = if (moment.kind == MomentKind.REMEMBRANCE) palette.text else moment.colour.toColor()
+
+    ModalBottomSheet(
+        onDismissRequest = onClose,
+        sheetState = sheet,
+        containerColor = palette.raised,
+        contentColor = palette.text,
+    ) {
+        Column(
+            Modifier
+                .fillMaxWidth()
+                .verticalScroll(rememberScrollState())
+                .navigationBarsPadding()
+                .padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
+        ) {
+            Text(
+                stringResource(Res.string.setup_headsup_headline),
+                style = MaterialTheme.typography.headlineSmall,
+                color = palette.text,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(8.dp))
+            Text(stringResource(Res.string.setup_headsup_subline), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+            Spacer(Modifier.height(20.dp))
+            HeadsUpChoices(selected = moment.headsUp, colour = colour) { choice ->
+                scope.launch {
+                    failed = try {
+                        services.moments.update(moment.copy(headsUp = choice))
+                        false
+                    } catch (e: CancellationException) {
+                        throw e
+                    } catch (e: Exception) {
+                        true
+                    }
+                }
+            }
+            if (failed) {
+                Text(
+                    stringResource(Res.string.setup_save_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.warning,
+                    modifier = Modifier.padding(top = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            Spacer(Modifier.height(20.dp))
+            PrimaryButton(stringResource(Res.string.action_done), onClick = {
+                scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
+            }, colour = colour)
+        }
+    }
+}
+
+/** The three heads-up answers as radio cards, as in setup. */
+@Composable
+internal fun HeadsUpChoices(selected: HeadsUp, colour: androidx.compose.ui.graphics.Color, onSelect: (HeadsUp) -> Unit) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        listOf(
+            Triple(HeadsUp.NONE, Res.string.setup_headsup_none, Res.string.setup_headsup_none_sub),
+            Triple(HeadsUp.DAY_BEFORE, Res.string.setup_headsup_day, Res.string.setup_headsup_day_sub),
+            Triple(HeadsUp.WEEK_BEFORE, Res.string.setup_headsup_week, Res.string.setup_headsup_week_sub),
+        ).forEach { (choice, title, subtitle) ->
+            RadioCard(stringResource(title), stringResource(subtitle), selected == choice, colour) { onSelect(choice) }
+        }
+    }
+}

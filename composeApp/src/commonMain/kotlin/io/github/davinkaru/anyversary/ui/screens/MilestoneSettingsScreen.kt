@@ -36,7 +36,6 @@ import io.github.davinkaru.anyversary.resources.milestones_title
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.MilestoneChoices
-import io.github.davinkaru.anyversary.ui.components.MilestonePreview
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
@@ -76,7 +75,6 @@ fun MilestoneSettingsScreen(onBack: () -> Unit) {
                     }
                 },
             )
-            MilestonePreview(settings.milestones, colour = palette.text)
             Spacer(Modifier.height(32.dp))
         }
     }

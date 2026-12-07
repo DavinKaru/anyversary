@@ -31,6 +31,7 @@ data class AppPalette(
     val remembranceBackground: Color,
     val headerGlass: Color,
     val warning: Color,
+    val candleLight: Color,
 ) {
     /** The page background for a screen about one moment: about 7% of its [colour] over the background. */
     fun tinted(colour: Color, amount: Float = 0.07f): Color = IllustrationPalette.mix(background, colour, amount)
@@ -52,6 +53,7 @@ val StandardPalette = AppPalette(
     remembranceBackground = AnyversaryColours.RemembranceBackground,
     headerGlass = AnyversaryColours.HeaderGlass,
     warning = AnyversaryColours.Warning,
+    candleLight = AnyversaryColours.CandleLight,
 )
 
 /** Higher contrast: stronger text, edges and backgrounds. Switched on in Phase 6e. */
@@ -67,6 +69,7 @@ val HigherContrastPalette = AppPalette(
     remembranceBackground = AnyversaryColours.HigherContrast.Background,
     headerGlass = AnyversaryColours.HigherContrast.Background,
     warning = AnyversaryColours.Warning,
+    candleLight = AnyversaryColours.CandleLight,
 )
 
 /** The palette in use. Provided by [AnyversaryTheme]. */

@@ -63,6 +63,40 @@ fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
     }
 }
 
+/** A right-pointing chevron: next, or a row that opens more. */
+@Composable
+fun ForwardGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.38f, size.height * 0.2f)
+            lineTo(size.width * 0.68f, size.height * 0.5f)
+            lineTo(size.width * 0.38f, size.height * 0.8f)
+        }
+        drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** A pencil: change this moment. */
+@Composable
+fun EditGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.75.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val body = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.2f, h * 0.8f)
+            lineTo(w * 0.24f, h * 0.62f)
+            lineTo(w * 0.66f, h * 0.2f)
+            lineTo(w * 0.8f, h * 0.34f)
+            lineTo(w * 0.38f, h * 0.76f)
+            close()
+        }
+        drawPath(body, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawLine(color, Offset(w * 0.56f, h * 0.3f), Offset(w * 0.7f, h * 0.44f), stroke, StrokeCap.Round)
+    }
+}
+
 /** A plus: add. Decorative beside its button's words. */
 @Composable
 fun PlusGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp)) {

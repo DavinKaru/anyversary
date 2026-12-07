@@ -6,141 +6,294 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.withLink
 import androidx.compose.ui.unit.dp
+import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.milestone.MilestoneCadence
+import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
-import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
+import io.github.davinkaru.anyversary.core.milestone.MonthsBy
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
-import io.github.davinkaru.anyversary.core.moment.MilestoneKind
+import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
-import io.github.davinkaru.anyversary.resources.milestones_always
-import io.github.davinkaru.anyversary.resources.milestones_anniversaries
 import io.github.davinkaru.anyversary.resources.milestones_count_in
 import io.github.davinkaru.anyversary.resources.milestones_days
 import io.github.davinkaru.anyversary.resources.milestones_extras
 import io.github.davinkaru.anyversary.resources.milestones_extras_note
 import io.github.davinkaru.anyversary.resources.milestones_full_moons
-import io.github.davinkaru.anyversary.resources.milestones_full_moons_hint
-import io.github.davinkaru.anyversary.resources.milestones_kinds
 import io.github.davinkaru.anyversary.resources.milestones_months
-import io.github.davinkaru.anyversary.resources.milestones_preview
-import io.github.davinkaru.anyversary.resources.milestones_preview_note
-import io.github.davinkaru.anyversary.resources.milestones_preview_notifies
-import io.github.davinkaru.anyversary.resources.milestones_preview_quiet
+import io.github.davinkaru.anyversary.resources.milestones_months_by
+import io.github.davinkaru.anyversary.resources.milestones_months_calendar
+import io.github.davinkaru.anyversary.resources.milestones_months_calendar_note
+import io.github.davinkaru.anyversary.resources.milestones_months_moons_note
+import io.github.davinkaru.anyversary.resources.milestones_notify_link
+import io.github.davinkaru.anyversary.resources.milestones_notify_note
 import io.github.davinkaru.anyversary.resources.milestones_repeating
 import io.github.davinkaru.anyversary.resources.milestones_repeating_hint
-import io.github.davinkaru.anyversary.resources.milestones_round
-import io.github.davinkaru.anyversary.resources.milestones_round_hint
 import io.github.davinkaru.anyversary.resources.milestones_sequences
 import io.github.davinkaru.anyversary.resources.milestones_sequences_hint
 import io.github.davinkaru.anyversary.resources.milestones_weeks
 import io.github.davinkaru.anyversary.resources.milestones_years_always
 import io.github.davinkaru.anyversary.ui.theme.palette
+import kotlinx.coroutines.delay
+import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The three groups of milestone choices: Count in (days, weeks, months; years always), Kinds of
- * milestones (anniversaries always; round numbers) and Extras (full moons, repeating numbers,
- * sequences). Used for the app's defaults in Settings › Milestones, and (from Phase 6c) for one
- * moment's own choices.
+ * The milestone choices: Count in (days, weeks, months, with "Count months by: The calendar ·
+ * Full moons" while months are on; years, anniversaries and round numbers always), then Extras
+ * (repeating numbers, sequences). Used for the app's defaults (Settings › Milestones) and for one
+ * moment's own choices. [hint] gives each unit's next milestone ("10,000 days in 12 days");
+ * switches take [accent] (the moment's colour on a moment's own screen).
  */
 @Composable
-fun MilestoneChoices(rules: MilestoneRules, onChange: (MilestoneRules) -> Unit, modifier: Modifier = Modifier) {
-    fun withUnit(unit: CountingUnit, on: Boolean) = rules.copy(units = if (on) rules.units + unit else rules.units - unit)
-    fun withKind(kind: MilestoneKind, on: Boolean) = rules.copy(kinds = if (on) rules.kinds + kind else rules.kinds - kind)
-    fun withExtra(extra: MilestoneExtra, on: Boolean) = rules.copy(extras = if (on) rules.extras + extra else rules.extras - extra)
-
+fun MilestoneChoices(
+    rules: MilestoneRules,
+    onChange: (MilestoneRules) -> Unit,
+    modifier: Modifier = Modifier,
+    accent: Color = palette.text,
+    hint: (CountingUnit) -> String? = { null },
+) {
     Column(modifier) {
         GroupTitle(stringResource(Res.string.milestones_count_in))
-        SwitchRow(stringResource(Res.string.milestones_days), null, CountingUnit.DAYS in rules.units) { onChange(withUnit(CountingUnit.DAYS, it)) }
-        SwitchRow(stringResource(Res.string.milestones_weeks), null, CountingUnit.WEEKS in rules.units) { onChange(withUnit(CountingUnit.WEEKS, it)) }
-        SwitchRow(stringResource(Res.string.milestones_months), null, CountingUnit.MONTHS in rules.units) { onChange(withUnit(CountingUnit.MONTHS, it)) }
         Note(stringResource(Res.string.milestones_years_always))
-
-        GroupTitle(stringResource(Res.string.milestones_kinds))
-        StaticRow(stringResource(Res.string.milestones_anniversaries), stringResource(Res.string.milestones_always))
-        SwitchRow(stringResource(Res.string.milestones_round), stringResource(Res.string.milestones_round_hint), rules.roundNumbers) {
-            onChange(withKind(MilestoneKind.ROUND, it))
+        Spacer(Modifier.height(8.dp))
+        ChoicesCard {
+            SwitchRow(stringResource(Res.string.milestones_days), hint(CountingUnit.DAYS), CountingUnit.DAYS in rules.units, accent) {
+                onChange(rules.withUnit(CountingUnit.DAYS, it))
+            }
+            RowDivider()
+            SwitchRow(stringResource(Res.string.milestones_weeks), hint(CountingUnit.WEEKS), CountingUnit.WEEKS in rules.units, accent) {
+                onChange(rules.withUnit(CountingUnit.WEEKS, it))
+            }
+            RowDivider()
+            val monthsUnit = if (rules.monthsBy == MonthsBy.FULL_MOONS) CountingUnit.FULL_MOONS else CountingUnit.MONTHS
+            SwitchRow(stringResource(Res.string.milestones_months), hint(monthsUnit), rules.months, accent) {
+                onChange(rules.withMonths(it))
+            }
+            if (rules.months) {
+                Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
+                    Text(stringResource(Res.string.milestones_months_by), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+                    Spacer(Modifier.height(8.dp))
+                    Segmented(
+                        options = listOf(
+                            MonthsBy.CALENDAR to stringResource(Res.string.milestones_months_calendar),
+                            MonthsBy.FULL_MOONS to stringResource(Res.string.milestones_full_moons),
+                        ),
+                        selected = rules.monthsBy,
+                        accent = accent,
+                        onSelect = { onChange(rules.withMonths(true, it)) },
+                    )
+                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        stringResource(
+                            if (rules.monthsBy == MonthsBy.FULL_MOONS) Res.string.milestones_months_moons_note else Res.string.milestones_months_calendar_note,
+                        ),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = palette.textOnTint,
+                    )
+                }
+            }
         }
 
         GroupTitle(stringResource(Res.string.milestones_extras))
         Note(stringResource(Res.string.milestones_extras_note))
-        SwitchRow(stringResource(Res.string.milestones_full_moons), stringResource(Res.string.milestones_full_moons_hint), rules.fullMoons) {
-            onChange(withUnit(CountingUnit.FULL_MOONS, it))
-        }
-        SwitchRow(stringResource(Res.string.milestones_repeating), stringResource(Res.string.milestones_repeating_hint), rules.repeating) {
-            onChange(withExtra(MilestoneExtra.REPEATING, it))
-        }
-        SwitchRow(stringResource(Res.string.milestones_sequences), stringResource(Res.string.milestones_sequences_hint), rules.sequences) {
-            onChange(withExtra(MilestoneExtra.SEQUENCES, it))
+        Spacer(Modifier.height(8.dp))
+        ChoicesCard {
+            SwitchRow(stringResource(Res.string.milestones_repeating), stringResource(Res.string.milestones_repeating_hint), rules.repeating, accent) {
+                onChange(rules.withExtra(MilestoneExtra.REPEATING, it))
+            }
+            RowDivider()
+            SwitchRow(stringResource(Res.string.milestones_sequences), stringResource(Res.string.milestones_sequences_hint), rules.sequences, accent) {
+                onChange(rules.withExtra(MilestoneExtra.SEQUENCES, it))
+            }
         }
     }
 }
 
 /**
- * The day milestones from 5,000 to 10,000 under [rules]: filled ones notify, outlined ones show
- * quietly on the timeline. Each is announced with which it is, not only by its look.
+ * The next milestone in [unit] for [moment] counted under [rules], as a hint: "10,000 days in 12
+ * days", "1,500 weeks in 2028". Null for a unit that's off (years are always on).
  */
-@OptIn(ExperimentalLayoutApi::class)
+fun milestoneHint(moment: Moment, rules: MilestoneRules, engine: MilestoneEngine, today: LocalDate, unit: CountingUnit): String? {
+    if (unit != CountingUnit.YEARS && unit !in rules.units) return null
+    val counted = moment.copy(countingIn = rules.countingIn, milestoneExtras = rules.extras)
+    val next = engine.nextMilestone(counted, today, unit) ?: return null
+    val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(moment, next)
+    return "$what ${MomentWording.soonOrYear(today, next.date)}"
+}
+
+/** How many rows the coming-up card shows. */
+const val COMING_UP_ROWS = 5
+
+/**
+ * The sticky "Coming up for Sam" card: the next [COMING_UP_ROWS] milestones of [moment] under
+ * [rules], in date order. A unit or extra just switched on is guaranteed a row (its first
+ * milestone, in place of the last one if need be), briefly tinted so the change is easy to see.
+ * Under the list: which of these notify is set in Notifications ([onOpenNotifications]).
+ */
 @Composable
-fun MilestonePreview(rules: MilestoneRules, colour: androidx.compose.ui.graphics.Color, modifier: Modifier = Modifier) {
-    val counts = remember(rules) {
-        generateSequence(MilestoneCadence.nextAfter(CountingUnit.DAYS, 4_999, rules)) { MilestoneCadence.nextAfter(CountingUnit.DAYS, it, rules) }
-            .takeWhile { it <= 10_000 }
-            .toList()
+fun MilestonesComingUp(
+    title: String,
+    moment: Moment,
+    rules: MilestoneRules,
+    engine: MilestoneEngine,
+    today: LocalDate,
+    accent: Color,
+    onOpenNotifications: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    var previous by remember { mutableStateOf(rules) }
+    var fresh by remember { mutableStateOf<List<Milestone>>(emptyList()) }
+    val counted = remember(moment, rules) { moment.copy(countingIn = rules.countingIn, milestoneExtras = rules.extras) }
+    LaunchedEffect(rules) {
+        if (rules == previous) return@LaunchedEffect
+        val turnedOn = buildList {
+            (rules.units - previous.units).forEach { unit -> engine.nextMilestone(counted, today, unit)?.let(::add) }
+            (rules.extras - previous.extras).forEach { extra -> firstWith(counted, engine, today, extra)?.let(::add) }
+        }
+        previous = rules
+        fresh = turnedOn
+        if (turnedOn.isNotEmpty()) {
+            delay(2_500)
+            fresh = emptyList()
+        }
     }
-    Column(modifier) {
-        GroupTitle(stringResource(Res.string.milestones_preview))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            counts.forEach { count ->
-                val label = MomentWording.count(CountingUnit.DAYS, count)
-                val notifies = MilestoneCadence.sizeOf(CountingUnit.DAYS, count) == MilestoneSize.BIG
-                val spoken = stringResource(if (notifies) Res.string.milestones_preview_notifies else Res.string.milestones_preview_quiet, label)
-                Box(
-                    Modifier
-                        .clip(CircleShape)
-                        .then(if (notifies) Modifier.background(colour) else Modifier.border(1.5.dp, palette.controlEdge, CircleShape))
-                        .semantics { contentDescription = spoken }
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
-                ) {
-                    Text(label, style = MaterialTheme.typography.labelLarge, color = if (notifies) palette.background else palette.text)
-                }
+    val rows = remember(counted, fresh) {
+        var next = today
+        val base = buildList {
+            repeat(COMING_UP_ROWS) {
+                val milestone = engine.nextMilestone(counted, next) ?: return@buildList
+                add(milestone)
+                next = milestone.date
             }
         }
-        Note(stringResource(Res.string.milestones_preview_note))
+        val guaranteed = fresh.filter { f -> base.none { it.date == f.date } }
+        (base.dropLast(guaranteed.size.coerceAtMost(base.size)) + guaranteed).sortedBy { it.date }
     }
+
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(palette.tintedSurface(accent, 0.10f))
+            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
+            .padding(horizontal = 18.dp, vertical = 14.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.titleSmall, color = accent, modifier = Modifier.semantics { heading() })
+        Spacer(Modifier.height(4.dp))
+        rows.forEach { milestone ->
+            val tinted = fresh.any { it.date == milestone.date }
+            val background by animateColorAsState(
+                if (tinted) accent.copy(alpha = 0.18f) else Color.Transparent,
+                animationSpec = io.github.davinkaru.anyversary.ui.theme.motionSpec(tween(400)),
+                label = "fresh",
+            )
+            Row(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(10.dp))
+                    .background(background)
+                    .semantics(mergeDescendants = true) { }
+                    .padding(vertical = 7.dp, horizontal = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Box(Modifier.size(8.dp).clip(CircleShape).background(accent).clearAndSetSemantics { })
+                Spacer(Modifier.width(14.dp))
+                Text(
+                    milestone.value?.let { MomentWording.count(milestone.unit, it) } ?: MomentWording.milestoneLine(moment, milestone),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.text,
+                    modifier = Modifier.weight(1f),
+                )
+                Text(MomentWording.monthYear(milestone.date), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, textAlign = TextAlign.End)
+            }
+        }
+        Spacer(Modifier.height(6.dp))
+        val link = stringResource(Res.string.milestones_notify_link)
+        val note = stringResource(Res.string.milestones_notify_note, link)
+        val at = note.indexOf(link)
+        Text(
+            buildAnnotatedString {
+                if (at < 0) {
+                    append(note)
+                } else {
+                    append(note.substring(0, at))
+                    withLink(
+                        LinkAnnotation.Clickable(
+                            tag = "notifications",
+                            styles = TextLinkStyles(SpanStyle(color = palette.text, textDecoration = TextDecoration.Underline)),
+                        ) { onOpenNotifications() },
+                    ) { append(link) }
+                    append(note.substring(at + link.length))
+                }
+            },
+            style = MaterialTheme.typography.bodyMedium,
+            color = palette.textOnTint,
+        )
+    }
+}
+
+/** The first milestone after [today] that's a repeating number or a sequence, as [extra] says. */
+private fun firstWith(moment: Moment, engine: MilestoneEngine, today: LocalDate, extra: MilestoneExtra): Milestone? {
+    var after = today
+    repeat(400) {
+        val next = engine.nextMilestone(moment, after) ?: return null
+        val matches = next.counts.any { count ->
+            val value = count.value ?: return@any false
+            if (extra == MilestoneExtra.REPEATING) MilestoneCadence.isRepeating(value) else MilestoneCadence.isSequence(value)
+        }
+        if (matches) return next
+        after = next.date
+    }
+    return null
 }
 
 @Composable
@@ -148,27 +301,43 @@ private fun GroupTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.titleMedium,
-        color = palette.text,
-        modifier = Modifier.padding(top = 24.dp, bottom = 6.dp).semantics { heading() },
+        color = palette.textOnTint,
+        modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
     )
 }
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, modifier = Modifier.padding(vertical = 6.dp))
+    Text(text, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+}
+
+/** A group of settings rows on one rounded card, with hairlines between them. */
+@Composable
+fun ChoicesCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
+            .background(palette.raised)
+            .border(1.dp, palette.hairline, RoundedCornerShape(24.dp)),
+    ) { content() }
+}
+
+@Composable
+fun RowDivider() {
+    HorizontalDivider(thickness = 1.dp, color = palette.hairline)
 }
 
 /** A row with a switch: the whole row is the touch target (at least 48 dp), read as a switch. */
 @Composable
-private fun SwitchRow(title: String, hint: String?, checked: Boolean, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = palette.text, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .focusRing(12.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .focusRing(16.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(vertical = 8.dp),
+            .padding(horizontal = 18.dp, vertical = 14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Column(Modifier.weight(1f)) {
@@ -182,8 +351,8 @@ private fun SwitchRow(title: String, hint: String?, checked: Boolean, onChange: 
             modifier = Modifier.clearAndSetSemantics { },
             colors = SwitchDefaults.colors(
                 checkedThumbColor = palette.background,
-                checkedTrackColor = palette.text,
-                checkedBorderColor = palette.text,
+                checkedTrackColor = accent,
+                checkedBorderColor = accent,
                 uncheckedThumbColor = palette.controlEdge,
                 uncheckedTrackColor = palette.background,
                 uncheckedBorderColor = palette.controlEdge,
@@ -192,14 +361,34 @@ private fun SwitchRow(title: String, hint: String?, checked: Boolean, onChange: 
     }
 }
 
-/** A row that can't be changed: "Anniversaries · Always". */
+/** Two or three choices side by side in a pill, the chosen one filled; read as radio buttons. */
 @Composable
-private fun StaticRow(title: String, value: String) {
+fun <T> Segmented(options: List<Pair<T, String>>, selected: T, accent: Color, onSelect: (T) -> Unit) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = MinTouchTarget).semantics(mergeDescendants = true) { },
-        verticalAlignment = Alignment.CenterVertically,
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.background)
+            .border(1.5.dp, palette.controlEdge, RoundedCornerShape(18.dp))
+            .padding(4.dp)
+            .selectableGroup(),
+        horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text, modifier = Modifier.weight(1f))
-        Text(value, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        options.forEach { (value, label) ->
+            val on = value == selected
+            Box(
+                Modifier
+                    .weight(1f)
+                    .heightIn(min = MinTouchTarget)
+                    .focusRing(14.dp)
+                    .clip(RoundedCornerShape(14.dp))
+                    .background(if (on) accent else Color.Transparent)
+                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
+                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(label, style = MaterialTheme.typography.titleMedium, color = if (on) palette.background else palette.text, textAlign = TextAlign.Center)
+            }
+        }
     }
 }

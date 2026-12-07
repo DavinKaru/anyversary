@@ -215,4 +215,12 @@ class MomentWordingTest {
         assertEquals("11 March 2024", MomentWording.date(LocalDate(2024, 3, 11)))
         assertEquals("Saturday 12 December", MomentWording.dayOfYear(LocalDate(2026, 12, 12)))
     }
+
+    @Test
+    fun `milestone hints say when - soon in days or weeks and later by year`() {
+        val today = LocalDate(2026, 12, 6)
+        assertEquals("in 12 days", MomentWording.soonOrYear(today, LocalDate(2026, 12, 18)))
+        assertEquals("in 2028", MomentWording.soonOrYear(today, LocalDate(2028, 3, 1)))
+        assertEquals("Dec 2026", MomentWording.monthYear(LocalDate(2026, 12, 18)))
+    }
 }

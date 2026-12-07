@@ -217,7 +217,13 @@ private fun KindCard(option: KindOption, modifier: Modifier, onClick: () -> Unit
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun DetailsStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onContinue: () -> Unit) {
+internal fun DetailsStep(
+    draft: MomentDraft,
+    onChange: (MomentDraft) -> Unit,
+    onContinue: () -> Unit,
+    buttonLabel: String = stringResource(Res.string.action_continue),
+    followIllustration: Boolean = true,
+) {
     val services = LocalAppServices.current
     val today = remember { services.reminders.today() }
     val matcher = remember { IllustrationMatcher() }
@@ -229,18 +235,19 @@ internal fun DetailsStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, on
     val matched = remember(draft.kind, draft.matchText()) {
         if (draft.kind == MomentKind.REMEMBRANCE) draft.kind.defaultIllustrationId else matcher.best(draft.kind, draft.matchText()).id
     }
-    LaunchedEffect(matched) { if (draft.illustrationId != matched) onChange(draft.copy(illustrationId = matched)) }
+    // When changing a saved moment, the illustration it already has stays: the picker changes it.
+    LaunchedEffect(matched) { if (followIllustration && draft.illustrationId != matched) onChange(draft.copy(illustrationId = matched)) }
 
     StepPage(
         headline = stringResource(KindOptions.first { it.kind == draft.kind }.title),
         buttons = {
-            PrimaryButton(stringResource(Res.string.action_continue), colour = colour, onClick = {
+            PrimaryButton(buttonLabel, colour = colour, onClick = {
                 attempted = true
                 if (draft.problems(today).isEmpty()) onContinue()
             })
         },
     ) {
-        KindChip(draft, matched, colour)
+        KindChip(draft, if (followIllustration) matched else draft.illustrationId ?: matched, colour)
 
         // Whose moment is it?
         val owners = MomentDraft.ownerOptions(draft.kind)
@@ -341,7 +348,7 @@ private fun KindChip(draft: MomentDraft, illustrationId: String, colour: Color) 
 }
 
 @Composable
-private fun TextInput(
+internal fun TextInput(
     label: String?,
     value: String,
     prefix: String? = null,
@@ -555,7 +562,7 @@ internal fun ColourStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onC
 }
 
 @Composable
-private fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val name = stringResource(ColourNames.getValue(colour))
     Column(
         modifier
@@ -695,7 +702,7 @@ internal fun HeadsUpStep(
 }
 
 @Composable
-private fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, onClick: () -> Unit) {
+internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, onClick: () -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()

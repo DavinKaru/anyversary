@@ -88,6 +88,31 @@ class IllustrationMatcher(private val catalog: List<Illustration> = Illustration
         return result.take(limit)
     }
 
+    /**
+     * The picker's search: every illustration the words match, best first, never filled out with
+     * defaults the way [suggest] is. The start of a name matches too, so "grad" finds the
+     * graduation cap while it's being typed. Only quiet illustrations for a remembrance. Empty when
+     * nothing is typed.
+     */
+    fun search(kind: MomentKind, text: String): List<Illustration> {
+        val typed = words(text)
+        val query = text.trim().lowercase()
+        if (typed.isEmpty() && query.length < MIN_NAME_SEARCH) return emptyList()
+        val allowed = prepared.filter { p ->
+            (kind != MomentKind.REMEMBRANCE || p.illustration.use == IllustrationUse.QUIET) &&
+                p.exclusions.none { typed.containsRun(it) }
+        }
+        val result = LinkedHashSet<Illustration>()
+        allowed.mapNotNull { p -> score(p, typed, kind)?.let { p to it } }
+            .sortedWith(compareByDescending<Pair<Prepared, Double>> { it.second }.thenBy { it.first.order })
+            .forEach { result += it.first.illustration }
+        if (query.length >= MIN_NAME_SEARCH) {
+            allowed.filter { p -> p.illustration.name.lowercase().split(' ', '-').any { it.startsWith(query) } }
+                .forEach { result += it.illustration }
+        }
+        return result.toList()
+    }
+
     /** The score, or null when the illustration doesn't match or is ruled out. */
     private fun score(p: Prepared, typed: List<String>, kind: MomentKind): Double? {
         if (typed.isEmpty()) return null
@@ -112,6 +137,9 @@ class IllustrationMatcher(private val catalog: List<Illustration> = Illustration
     companion object {
         /** How many suggestions the picker shows ("Suggested for this moment"). */
         const val SUGGESTIONS = 5
+
+        /** The fewest letters a search needs before it matches the start of names. */
+        const val MIN_NAME_SEARCH = 3
 
         /** Below this, the kind's default is suggested first: at least a synonym on a leaning illustration. */
         const val THRESHOLD = 1.5

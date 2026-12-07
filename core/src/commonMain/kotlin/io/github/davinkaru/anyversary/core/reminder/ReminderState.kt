@@ -41,6 +41,7 @@ object ReminderStateFile {
         ReminderStateV1.serializer(),
         ReminderStateV1(
             deliveryTime = state.settings.deliveryTime.toString(),
+            notifyLevel = levelName(state.settings.notifyLevel),
             celebrationsSeenThrough = state.celebrationsSeenThrough?.toString(),
             lastDailyCheck = state.lastDailyCheck?.toString(),
             permissionRequested = state.permissionRequested,
@@ -52,7 +53,10 @@ object ReminderStateFile {
         return try {
             val file = json.decodeFromString(ReminderStateV1.serializer(), text)
             ReminderState(
-                settings = ReminderSettings(deliveryTime = LocalTime.parse(file.deliveryTime)),
+                settings = ReminderSettings(
+                    deliveryTime = LocalTime.parse(file.deliveryTime),
+                    notifyLevel = NotifyLevel.entries.firstOrNull { levelName(it) == file.notifyLevel } ?: NotifyLevel.BIG,
+                ),
                 celebrationsSeenThrough = file.celebrationsSeenThrough?.let { LocalDate.parse(it) },
                 lastDailyCheck = file.lastDailyCheck?.let { LocalDate.parse(it) },
                 permissionRequested = file.permissionRequested,
@@ -65,11 +69,19 @@ object ReminderStateFile {
     }
 }
 
+/** Stable names in the file, never Kotlin names. */
+private fun levelName(level: NotifyLevel) = when (level) {
+    NotifyLevel.BIG -> "big"
+    NotifyLevel.EVERY -> "every"
+    NotifyLevel.ANNIVERSARIES -> "anniversaries"
+}
+
 @Serializable
 private data class ReminderStateV1(
     val format: String = "anyversary-reminders",
     val version: Int = 1,
     val deliveryTime: String = "09:00",
+    val notifyLevel: String = "big",
     val celebrationsSeenThrough: String? = null,
     val lastDailyCheck: String? = null,
     val permissionRequested: Boolean = false,

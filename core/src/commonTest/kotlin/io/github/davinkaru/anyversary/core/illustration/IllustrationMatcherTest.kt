@@ -75,4 +75,25 @@ class IllustrationMatcherTest {
         assertEquals("business", IllustrationMatcher.stem("business"))
         assertEquals("swim", IllustrationMatcher.stem("swimming"))
     }
+
+    @Test
+    fun `search finds only what the words match - with no defaults added`() {
+        assertEquals(listOf("shoe"), matcher.search(MomentKind.OTHER, "jog").map { it.id })
+        assertEquals("gradcap", matcher.search(MomentKind.ACHIEVED, "uni").first().id)
+        assertEquals(emptyList(), matcher.search(MomentKind.OTHER, "  "))
+    }
+
+    @Test
+    fun `search matches the start of a name while it's being typed`() {
+        assertTrue(matcher.search(MomentKind.OTHER, "grad").any { it.id == "gradcap" })
+        assertEquals(emptyList(), matcher.search(MomentKind.OTHER, "gr"))
+    }
+
+    @Test
+    fun `a remembrance searches only the quiet illustrations`() {
+        assertEquals(emptyList(), matcher.search(MomentKind.REMEMBRANCE, "cake"))
+        val candles = matcher.search(MomentKind.REMEMBRANCE, "cand")
+        assertTrue(candles.any { it.id == "candle" })
+        assertTrue(candles.all { it.use == IllustrationUse.QUIET })
+    }
 }

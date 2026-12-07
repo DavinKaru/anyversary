@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.core.setup
 
+import io.github.davinkaru.anyversary.core.illustration.IllustrationCatalog
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
@@ -16,6 +17,7 @@ import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.moment.Owner
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import kotlinx.datetime.LocalDate
+import kotlinx.datetime.number
 
 /** The answer to "Whose moment is it?" while it's being set up. */
 enum class OwnerChoice {
@@ -164,6 +166,43 @@ data class MomentDraft(
     }
 
     /**
+     * The same answers for a moment of another [kind], as when the kind is changed in a moment's
+     * settings: names, words and date carry over; the owner stays if the new kind offers it; the
+     * occasion is kept only for an anniversary. Colour and illustration stay as chosen.
+     */
+    fun withKind(kind: MomentKind): MomentDraft {
+        if (kind == this.kind) return this
+        val owners = ownerOptions(kind)
+        return copy(
+            kind = kind,
+            owner = ownerChoice?.takeIf { it in owners } ?: owners.firstOrNull(),
+            occasion = occasion.takeIf { kind == MomentKind.ANNIVERSARY },
+            quotes = quotes && kind == MomentKind.REMEMBRANCE,
+        )
+    }
+
+    /**
+     * [original] with these answers: its title, words, owner, kind and date from the draft, and
+     * everything set elsewhere in its settings (colour, illustration, heads-up, milestone choices,
+     * a remembrance's quotes) kept. The illustration falls back to the kind's own when the new kind can't have it
+     * (a remembrance only has quiet ones). Call only when [problems] is empty.
+     */
+    fun applyTo(original: Moment, today: LocalDate): Moment {
+        val answered = toMoment(original.id, today)
+        val illustration = original.illustrationId?.let { id ->
+            id.takeIf { IllustrationCatalog.allowedFor(kind).any { it.id == id } } ?: kind.defaultIllustrationId
+        }
+        return answered.copy(
+            colour = original.colour,
+            illustrationId = illustration,
+            headsUp = original.headsUp,
+            countingIn = original.countingIn,
+            milestoneExtras = original.milestoneExtras,
+            remembranceQuotes = kind == MomentKind.REMEMBRANCE && original.remembranceQuotes,
+        )
+    }
+
+    /**
      * The moment's name on its card and tile, made from the answers (setup doesn't ask for one):
      * "My birthday", "Sam’s birthday", "Our wedding", "Learning the piano", "Nana".
      */
@@ -201,6 +240,33 @@ data class MomentDraft(
     }
 
     companion object {
+        /**
+         * A saved moment as answers, for changing it in its settings. A birthday saved without a year
+         * (older files) comes back with the year left blank, to be filled in.
+         */
+        fun from(moment: Moment): MomentDraft {
+            val owner = moment.owner
+            return MomentDraft(
+                kind = moment.kind,
+                owner = when (owner) {
+                    Owner.Mine -> OwnerChoice.MINE
+                    is Owner.Someone -> OwnerChoice.SOMEONE
+                    is Owner.Ours -> OwnerChoice.OURS
+                },
+                name = (owner as? Owner.Someone)?.name.orEmpty(),
+                withName = (owner as? Owner.Ours)?.withName.orEmpty(),
+                occasion = moment.anniversaryOf,
+                phrase = moment.phrase.orEmpty(),
+                day = moment.date.day.takeIf { moment.datePrecision != DatePrecision.MONTH },
+                month = moment.date.month.number,
+                year = moment.date.year.takeIf { moment.datePrecision != DatePrecision.NO_YEAR },
+                colour = moment.colour,
+                headsUp = moment.headsUp,
+                quotes = moment.remembranceQuotes,
+                illustrationId = moment.illustrationId,
+            )
+        }
+
         /** The kinds where a month is enough. Birthdays and remembrance days are about one day. */
         private val MONTH_IS_ENOUGH = setOf(MomentKind.STARTED, MomentKind.ACHIEVED, MomentKind.OTHER, MomentKind.ANNIVERSARY)
 

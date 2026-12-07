@@ -21,7 +21,6 @@ import kotlin.test.Test
 
 class MilestoneCadenceTest {
     private val defaults = MilestoneRules.DEFAULTS
-    private val noRound = MilestoneRules(kinds = emptySet())
     private val repeating = MilestoneRules(extras = setOf(MilestoneExtra.REPEATING))
     private val sequences = MilestoneRules(extras = setOf(MilestoneExtra.SEQUENCES))
     private val everything = MilestoneRules(extras = MilestoneExtra.entries.toSet())
@@ -33,22 +32,22 @@ class MilestoneCadenceTest {
             .toList()
 
     @Test
-    fun `the 1-2-5 series is a milestone in every unit whatever the rules`() {
+    fun `the 1-2-5 series is a milestone in every unit`() {
         val series = listOf(1L, 2, 5, 10, 20, 50, 100, 200, 500, 1_000, 2_000, 5_000, 10_000, 20_000, 50_000, 100_000)
         for (unit in listOf(DAYS, WEEKS, MONTHS, FULL_MOONS)) {
-            series.forEach { assertTrue(MilestoneCadence.isMilestone(unit, it, noRound), "$it $unit") }
+            series.forEach { assertTrue(MilestoneCadence.isMilestone(unit, it, defaults), "$it $unit") }
         }
     }
 
     @Test
     fun `every anniversary is a milestone`() {
-        (1L..120).forEach { assertTrue(MilestoneCadence.isMilestone(YEARS, it, noRound), "$it years") }
+        (1L..120).forEach { assertTrue(MilestoneCadence.isMilestone(YEARS, it, defaults), "$it years") }
         assertFalse(MilestoneCadence.isMilestone(YEARS, 0))
     }
 
     @Test
     fun `with the defaults 5000 to 10000 days is every thousand`() {
-        assertEquals(listOf(6_000L, 7_000, 8_000, 9_000, 10_000), counts(DAYS, 5_000, 10_000, defaults))
+        assertEquals(listOf(5_000L, 6_000, 7_000, 8_000, 9_000, 10_000), counts(DAYS, 4_999, 10_000, defaults))
         assertTrue(MilestoneCadence.isMilestone(DAYS, 5_000, defaults))
     }
 
@@ -64,9 +63,11 @@ class MilestoneCadenceTest {
     }
 
     @Test
-    fun `without round numbers only the 1-2-5 series`() {
-        assertEquals(listOf(10_000L), counts(DAYS, 5_000, 10_000, noRound))
-        assertEquals(listOf(500L), counts(WEEKS, 200, 500, noRound))
+    fun `round numbers are always counted - whatever else is on`() {
+        for (rules in listOf(defaults, repeating, sequences, everything)) {
+            listOf(3_000L, 4_000, 11_000).forEach { assertTrue(MilestoneCadence.isMilestone(DAYS, it, rules), "$it days") }
+            listOf(300L, 400).forEach { assertTrue(MilestoneCadence.isMilestone(WEEKS, it, rules), "$it weeks") }
+        }
     }
 
     @Test
@@ -75,6 +76,10 @@ class MilestoneCadenceTest {
         assertEquals(
             listOf(5_555L, 6_000, 6_666, 7_000, 7_777, 8_000, 8_888, 9_000, 10_000),
             counts(DAYS, 5_000, 10_000, withRepeating),
+        )
+        assertEquals(
+            listOf(5_000L, 5_555, 6_000, 6_666, 7_000, 7_777, 8_000, 8_888, 9_000, 10_000),
+            counts(DAYS, 4_999, 10_000, withRepeating),
         )
         assertFalse(MilestoneCadence.isMilestone(DAYS, 9_999, everything))
         assertFalse(MilestoneCadence.isMilestone(DAYS, 99_999, everything))
@@ -144,7 +149,6 @@ class MilestoneCadenceTest {
         assertEquals(1_111L, MilestoneCadence.previousAtOrBefore(DAYS, 1_200, repeating))
         assertEquals(9_000L, MilestoneCadence.previousAtOrBefore(DAYS, 9_988, defaults))
         assertEquals(8_888L, MilestoneCadence.previousAtOrBefore(DAYS, 8_900, everything))
-        assertEquals(5_000L, MilestoneCadence.previousAtOrBefore(DAYS, 9_988, noRound))
         assertEquals(300L, MilestoneCadence.previousAtOrBefore(WEEKS, 399, defaults))
         assertEquals(6L, MilestoneCadence.previousAtOrBefore(YEARS, 6))
     }

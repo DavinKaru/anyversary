@@ -16,9 +16,6 @@
         <item quantity="one">A milestone arrived while you were away.</item>
         <item quantity="other">%d milestones arrived while you were away.</item>
     </plurals>
-    <string name="moment_title">Moment</string>
-    <string name="moment_placeholder">Everything about one moment, and every milestone it holds.</string>
-    <string name="preview_celebration">Preview a celebration</string>
     <string name="celebration_title">Celebration</string>
     <string name="celebration_placeholder">A milestone has arrived. This is where it gets celebrated.</string>
     <string name="remembrance_day_placeholder">A day to remember %1$s. This is where it will be marked, quietly.</string>
@@ -261,28 +258,91 @@
     <string name="milestones_days">Days</string>
     <string name="milestones_weeks">Weeks</string>
     <string name="milestones_months">Months</string>
-    <string name="milestones_years_always">Years are always counted.</string>
-    <string name="milestones_kinds">Kinds of milestones</string>
-    <string name="milestones_anniversaries">Anniversaries</string>
-    <string name="milestones_always">Always</string>
-    <string name="milestones_round">Round numbers</string>
-    <string name="milestones_round_hint">3,000 days · 4,000 days · 300 weeks</string>
+    <string name="milestones_years_always">Years and anniversaries are always counted. Round numbers like 3,000 days or 300 weeks are always included.</string>
     <string name="milestones_extras">Extras</string>
     <string name="milestones_extras_note">Playful ways to mark time. Off unless you turn them on.</string>
     <string name="milestones_full_moons">Full moons</string>
-    <string name="milestones_full_moons_hint">100 full moons · 200 full moons</string>
     <string name="milestones_repeating">Repeating numbers</string>
     <string name="milestones_repeating_hint">1,111 days · 7,777 days, sometimes called angel numbers</string>
     <string name="milestones_sequences">Sequences</string>
     <string name="milestones_sequences_hint">1,234 days · 12,345 days</string>
-    <string name="milestones_preview">From 5,000 to 10,000 days</string>
-    <string name="milestones_preview_note">Filled ones send a reminder on the day. Outlined ones appear quietly on your timeline.</string>
-    <string name="milestones_preview_notifies">%1$s, sends a reminder</string>
-    <string name="milestones_preview_quiet">%1$s, on your timeline only</string>
+    <string name="milestones_months_by">Count months by</string>
+    <string name="milestones_months_calendar">The calendar</string>
+    <string name="milestones_months_calendar_note">The same date each month, counted from the day itself.</string>
+    <string name="milestones_months_moons_note">Each full moon since the day itself, about every 29½ days, so the numbers run slightly ahead of calendar months.</string>
+    <string name="milestones_notify_note">Which of these send a notification is set in %1$s.</string>
+    <string name="milestones_notify_link">Notifications</string>
+    <string name="moment_milestones_title">Milestones for %1$s</string>
+    <string name="moment_milestones_intro">What appears on your timeline for this moment only.</string>
     <string name="settings_milestones_row">Milestones</string>
 
     <!-- Reveal tip -->
-    <string name="reveal_extras_tip">Want to mark full moons or numbers like 1,111 days too? Turn on Extras in settings.</string>
-    <string name="reveal_extras_open">Turn on Extras</string>
+    <string name="reveal_extras_tip">Want to count in full moons, or mark numbers like 1,111 days? Choose in Milestones settings.</string>
+    <string name="reveal_extras_open">Open Milestones settings</string>
     <string name="reveal_extras_dismiss">Dismiss this tip</string>
+
+    <!-- 3.1 A moment -->
+    <string name="moment_position">Moment %1$d of %2$d</string>
+    <string name="moment_position_short">%1$d of %2$d</string>
+    <string name="moment_previous">Previous moment</string>
+    <string name="moment_next">Next moment</string>
+    <string name="moment_settings">Moment settings</string>
+    <string name="moment_years">Years</string>
+    <string name="moment_coming_up">Coming up</string>
+    <string name="moment_coming_up_for">Coming up for %1$s</string>
+    <string name="moment_days_we_mark">Days we’ll mark</string>
+    <string name="moment_quote_title">A quote for today</string>
+    <string name="moment_another_quote">Another quote</string>
+    <string name="moment_remind_me">Remind me</string>
+    <string name="kicker_birthday_mine">Your birthday</string>
+    <string name="kicker_birthday_someone">Someone else’s birthday</string>
+    <string name="kicker_anniversary_ours">Your anniversary</string>
+    <string name="kicker_anniversary_someone">Someone else’s anniversary</string>
+    <string name="kicker_started_mine">Something you started</string>
+    <string name="kicker_started_someone">Something someone else started</string>
+    <string name="kicker_started_ours">Something you started together</string>
+    <string name="kicker_achieved_mine">Something you achieved</string>
+    <string name="kicker_achieved_someone">Something someone else achieved</string>
+    <string name="kicker_achieved_ours">Something you achieved together</string>
+    <string name="kicker_other_mine">Your moment</string>
+    <string name="kicker_other_someone">Someone else’s moment</string>
+    <string name="kicker_other_ours">A moment you share</string>
+    <string name="kicker_remembrance">Remembrance</string>
+
+    <!-- 3.2 Moment settings -->
+    <string name="action_save">Save</string>
+    <string name="action_done">Done</string>
+    <string name="action_cancel">Cancel</string>
+    <string name="moment_row_date">Date</string>
+    <string name="moment_row_kind">Kind</string>
+    <string name="moment_row_illustration">Illustration</string>
+    <string name="moment_row_no_illustration">None</string>
+    <string name="moment_row_headsup">Heads-up</string>
+    <string name="moment_row_quote">A quote on the day</string>
+    <string name="moment_row_colour">Colour</string>
+    <string name="moment_row_value">%1$s, %2$s</string>
+    <string name="headsup_value_none">Just on the day</string>
+    <string name="moment_milestones_own">Just for this moment</string>
+    <string name="moment_milestones_defaults">Following your defaults</string>
+    <string name="moment_milestones_use_defaults">Use my defaults</string>
+    <string name="moment_delete">Delete this moment</string>
+    <string name="moment_delete_title">Delete %1$s?</string>
+    <string name="moment_delete_body">It will leave your timeline and its reminders will stop. This can’t be undone.</string>
+    <string name="moment_delete_confirm">Delete</string>
+    <string name="moment_discard_title">Discard your changes?</string>
+    <string name="moment_discard_body">What you changed here hasn’t been saved.</string>
+    <string name="moment_discard_confirm">Discard</string>
+    <string name="moment_discard_keep">Keep editing</string>
+
+    <!-- 3.3 Choose an illustration -->
+    <string name="picker_search">Search, like ‘jog’ or ‘uni’</string>
+    <string name="picker_search_label">Search illustrations</string>
+    <string name="picker_match_one">1 match for “%1$s”</string>
+    <string name="picker_match_many">%1$d matches for “%2$s”</string>
+    <string name="picker_no_match">Nothing matches “%1$s” yet. Try another word, or suggest an illustration.</string>
+    <string name="picker_suggested">Suggested for this moment</string>
+    <string name="picker_categories">Categories</string>
+    <string name="picker_none">No illustration</string>
+    <string name="picker_suggest">Suggest an illustration</string>
+    <string name="picker_quiet_note">Remembrance moments use quiet illustrations that never move.</string>
 </resources>

@@ -10,6 +10,7 @@ import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
@@ -75,10 +76,36 @@ enum class NotificationGroup(val key: String) {
     REMEMBRANCE("remembrance"),
 }
 
+/**
+ * Which milestones send a notification; the rest appear quietly on the timeline. Remembrance days
+ * are always quiet and don't follow this: a remembrance notifies only on its Big milestones, gently.
+ */
+enum class NotifyLevel {
+    /** The default: anniversaries, powers of ten from 100, and repeating numbers and sequences when they're on. */
+    BIG,
+
+    /** Every milestone. */
+    EVERY,
+
+    /** Anniversaries only. */
+    ANNIVERSARIES,
+    ;
+
+    /** Whether [milestone] notifies at this level. */
+    fun notifies(milestone: Milestone): Boolean = when {
+        milestone.moment.kind == MomentKind.REMEMBRANCE -> milestone.size == MilestoneSize.BIG
+        this == EVERY -> true
+        this == ANNIVERSARIES -> milestone.counts.any { it.unit == CountingUnit.YEARS }
+        else -> milestone.size == MilestoneSize.BIG
+    }
+}
+
 /** The person's reminder settings. Heads-ups are set per moment ([Moment.headsUp]). */
 data class ReminderSettings(
     /** When notifications arrive, every day. Default 9:00 am. */
     val deliveryTime: LocalTime = DEFAULT_DELIVERY_TIME,
+    /** Which milestones notify. Big ones by default. */
+    val notifyLevel: NotifyLevel = NotifyLevel.BIG,
 ) {
     companion object {
         val DEFAULT_DELIVERY_TIME: LocalTime = LocalTime(9, 0)
@@ -89,7 +116,7 @@ data class ReminderSettings(
  * Decides which notifications to show and when. Pure: the moments, the
  * engine (already built for the device's time zone), the settings and "now" are all passed in.
  *
- * - Only Big milestones notify; Small ones never do.
+ * - Which milestones notify is the person's [NotifyLevel]: Big ones by default.
  * - On the day: one notification per moment per day. Counts that land on the same day were already
  *   merged into one milestone by the engine, led by the biggest.
  * - Heads-ups: a day or a week before a Big milestone, at the same delivery time, per the moment's
@@ -149,6 +176,7 @@ object ReminderPlanner {
         engine: MilestoneEngine,
         seenThrough: LocalDate?,
         today: LocalDate,
+        level: NotifyLevel = NotifyLevel.BIG,
     ): List<Milestone> {
         val earliest = today.minus(MAX_CATCH_UP_DAYS, DateTimeUnit.DAY)
         val from = when {
@@ -157,7 +185,7 @@ object ReminderPlanner {
             else -> maxOf(seenThrough.plus(1, DateTimeUnit.DAY), earliest)
         }
         return moments
-            .flatMap { moment -> engine.milestonesIn(moment, DateSpan(from, today)).filter { it.size == MilestoneSize.BIG } }
+            .flatMap { moment -> engine.milestonesIn(moment, DateSpan(from, today)).filter { level.notifies(it) } }
             .sortedBy { it.date }
     }
 
@@ -176,7 +204,7 @@ object ReminderPlanner {
         val planned = mutableListOf<Pair<Int, PlannedNotification>>()
         moments.forEachIndexed { order, moment ->
             engine.milestonesIn(moment, DateSpan(from, to))
-                .filter { it.size == MilestoneSize.BIG }
+                .filter { settings.notifyLevel.notifies(it) }
                 .forEach { milestone ->
                     planned += order to onTheDay(moment, milestone, settings)
                     headsUp(moment, milestone, settings)?.let { planned += order to it }

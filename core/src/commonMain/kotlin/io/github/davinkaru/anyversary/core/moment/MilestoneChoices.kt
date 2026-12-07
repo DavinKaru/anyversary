@@ -6,17 +6,7 @@
 
 package io.github.davinkaru.anyversary.core.moment
 
-/** Kinds of milestone that can be switched on or off. Anniversaries are always on, so they aren't here. */
-enum class MilestoneKind {
-    /**
-     * The extra round numbers: every further 1,000 days after 1,000 (3,000; 4,000; 6,000 …), and every
-     * further 100 weeks, months or full moons after 100 (300, 400, 600 …). The 1-2-5 series always
-     * counts, whatever this says.
-     */
-    ROUND,
-}
-
-/** Playful ways to mark time, off unless switched on. (Full moons, the third, is a unit.) */
+/** Playful ways to mark time, off unless switched on: repeating numbers and sequences. */
 enum class MilestoneExtra {
     /** Repeated digits, four or more: 1,111; 7,777; 11,111. Never all nines. */
     REPEATING,

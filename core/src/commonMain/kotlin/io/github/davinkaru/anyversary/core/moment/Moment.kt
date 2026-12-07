@@ -14,7 +14,7 @@ import kotlinx.datetime.LocalDate
  * A moment is always anchored to a past (or present) [date]; Anyversary never counts down.
  * The milestones hiding in a moment (1,000 days, 100 weeks, 10 years, 100 full moons) are
  * found by a [io.github.davinkaru.anyversary.core.milestone.MilestoneEngine] from its milestone
- * choices ([countingIn], [milestoneKinds], [milestoneExtras]), each falling back to the app's
+ * choices ([countingIn], [milestoneExtras]), each falling back to the app's
  * defaults when null.
  *
  * Construction validates the moment's own fields only. Whether [date] is in the past depends
@@ -37,9 +37,9 @@ import kotlinx.datetime.LocalDate
  * @property illustrationId the illustration's id from `art/motifs.json`, or `null` for
  *   "No illustration". Defaults to [MomentKind.defaultIllustrationId].
  * @property countingIn this moment's own choice of units, or `null` to follow the app's defaults.
- *   Years are always counted, listed or not. Must not be empty when given.
- * @property milestoneKinds this moment's own choice of kinds ([MilestoneKind.ROUND]), or `null`
- *   to follow the app's defaults.
+ *   Years are always counted, listed or not. Months are counted by the calendar
+ *   ([CountingUnit.MONTHS]) or by full moons ([CountingUnit.FULL_MOONS]), never both. Must not be
+ *   empty when given.
  * @property milestoneExtras this moment's own choice of extras (repeating numbers, sequences), or
  *   `null` to follow the app's defaults.
  * @property headsUp whether, and how early, to give a heads-up before a milestone.
@@ -60,13 +60,15 @@ data class Moment(
     val headsUp: HeadsUp,
     val anniversaryOf: AnniversaryOccasion? = null,
     val remembranceQuotes: Boolean = false,
-    val milestoneKinds: Set<MilestoneKind>? = null,
     val milestoneExtras: Set<MilestoneExtra>? = null,
 ) {
     init {
         require(title.isNotBlank()) { "A moment needs a title." }
         require(phrase == null || phrase.isNotBlank()) { "A moment's phrase must not be blank." }
         require(countingIn == null || countingIn.isNotEmpty()) { "A moment's own units can't be empty; use null for the defaults." }
+        require(countingIn == null || !(CountingUnit.MONTHS in countingIn && CountingUnit.FULL_MOONS in countingIn)) {
+            "Months are counted by the calendar or by full moons, never both."
+        }
         require(illustrationId == null || illustrationId.isNotBlank()) { "An illustration id must not be blank." }
         require(datePrecision != DatePrecision.MONTH || date.day == 1) {
             "A month-only date counts from the 1st, was $date."

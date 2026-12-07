@@ -156,6 +156,41 @@ class ReminderPlannerTest {
     }
 
     @Test
+    fun `every milestone notifies when the person asks for every one`() {
+        val piano = moment("piano", LocalDate(2025, 9, 14), phrase = "learning the piano")
+        val every = ReminderSettings(notifyLevel = NotifyLevel.EVERY)
+        val plan = ReminderPlanner.upcoming(listOf(piano), engine, every, now = at(2026, 12, 6))
+        assertEquals("500 days of learning the piano", plan.first().title)
+        assertEquals(LocalDate(2027, 1, 27), plan.first().milestone.date)
+    }
+
+    @Test
+    fun `anniversaries only leaves the day counts quiet`() {
+        val day = LocalDate(2026, 12, 6) // running: 1,000 days
+        val anniversaries = ReminderSettings(notifyLevel = NotifyLevel.ANNIVERSARIES)
+        assertEquals(1, ReminderPlanner.dueOn(day, listOf(running), engine, settings).size)
+        assertEquals(emptyList(), ReminderPlanner.dueOn(day, listOf(running), engine, anniversaries))
+        val plan = ReminderPlanner.upcoming(listOf(running), engine, anniversaries, now = at(2026, 12, 6))
+        assertTrue(plan.isNotEmpty())
+        assertTrue(plan.all { planned -> planned.milestone.counts.any { it.unit == YEARS } })
+    }
+
+    @Test
+    fun `remembrance days stay quiet whatever the level`() {
+        val every = ReminderSettings(notifyLevel = NotifyLevel.EVERY)
+        val plan = ReminderPlanner.upcoming(listOf(nana), engine, every, now = at(2026, 12, 6))
+        assertTrue(plan.isNotEmpty())
+        assertTrue(plan.all { it.milestone.size == MilestoneSize.BIG && it.quiet })
+    }
+
+    @Test
+    fun `the notify level survives the reminders file`() {
+        val state = ReminderState(settings = ReminderSettings(notifyLevel = NotifyLevel.ANNIVERSARIES))
+        assertEquals(state, ReminderStateFile.decode(ReminderStateFile.encode(state)))
+        assertEquals(NotifyLevel.BIG, ReminderStateFile.decode("{}").settings.notifyLevel)
+    }
+
+    @Test
     fun `notifications come in order - the day's own first - then by moment`() {
         val a = moment("a", LocalDate(2016, 6, 1), counting = setOf(YEARS), headsUp = HeadsUp.DAY_BEFORE)
         val b = moment("b", LocalDate(2016, 6, 2), counting = setOf(YEARS))
