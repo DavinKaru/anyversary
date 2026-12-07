@@ -31,8 +31,8 @@ The modules:
 
 ## Licence
 
-Anyversary is licensed under the [GNU General Public License v3.0 or later](LICENSE).
+Anyversary's code is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
 
-The illustrations in [`art/`](art/) are licensed under [Creative Commons Attribution-ShareAlike 4.0](https://creativecommons.org/licenses/by-sa/4.0/) (CC BY-SA 4.0), which is compatible with the app's GPL; see [`art/LICENSE`](art/LICENSE).
+The illustrations in [`art/`](art/) are dedicated to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/); see [`art/LICENSE`](art/LICENSE).
 
 It bundles the [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces) and [Inter](https://github.com/google/fonts/tree/main/ofl/inter) typefaces, both under the SIL Open Font License 1.1; see [`fonts/`](fonts/).

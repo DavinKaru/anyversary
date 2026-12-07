@@ -1,6 +1,6 @@
 # Anyversary illustrations (Wave 1 drafts)
 
-64 illustrations, one SVG each in `motifs/`, described in `motifs.json`. They are design drafts: correct in structure, style and motion, but an illustrator may refine the drawing. Licence for the art: CC BY-SA 4.0 (compatible with the app's GPL-3.0-or-later).
+64 illustrations, one SVG each in `motifs/`, described in `motifs.json`. They are design drafts: correct in structure, style and motion, but an illustrator may refine the drawing. The art is dedicated to the public domain under CC0 1.0 Universal (see `LICENSE`); the app's code is MPL-2.0.
 
 ## Palette slots
 

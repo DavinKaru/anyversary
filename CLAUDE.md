@@ -23,7 +23,7 @@ Say **moments**, never "events" or "entries": in UI copy, code identifiers, comm
 - **On-device only.** No server, account, analytics, crash reporting, network calls, Android `INTERNET` permission or iOS network entitlement.
 - **Approved dependencies only:** Kotlin Multiplatform, Compose Multiplatform (including its resources library), the AndroidX the Android entry point needs, `kotlinx-datetime`, `kotlinx-serialization` and `kotlinx-coroutines`. No DI frameworks, navigation libraries, image loaders, databases or anything else; ask before adding any dependency, including test libraries beyond `kotlin.test`.
 - **Shared code stays shared.** `commonMain` must not use JVM-, Android- or Apple-only APIs. Platform code goes in `androidMain` / `iosMain` behind a small interface or `expect`/`actual` (see "Platform seams").
-- **FOSS and F-Droid friendly.** GPL-3.0-or-later. No proprietary blobs, no Google Play Services.
+- **FOSS and F-Droid friendly.** Code: MPL-2.0. Illustrations in `art/`: CC0 1.0. Fonts: SIL OFL 1.1. No proprietary blobs, no Google Play Services.
 - **Respect reduced motion.** Every animation reads `LocalReducedMotion` (or uses `motionSpec(...)`) and has a still alternative. It follows Android's "Remove animations" and iOS's "Reduce Motion".
 
 ## Modules

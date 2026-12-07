@@ -149,7 +149,7 @@ Kind-specific details:
 
 - **Colours:** background `#141210`, surface `#1E1B18`, hairline `#2A2621`, text `#F4EEE6`, secondary `#ADA295`; moment colours as in section 4.
 - **Type:** Fraunces (upright, medium for titles; numbers) and Inter (body). Fraunces italic only for the wordmark — italic at title size reads busy.
-- **Illustrations:** playful, slightly off-kilter, offset "printed" shadow in a deeper tone. Each takes its moment's colour in lighter and deeper tones; light sources (flames, windows) stay warm amber. Suggested from kind + simple word matching on the name; changeable in moment settings. Remembrance only ever gets the sprig. Current drawings are direction for an illustrator (open licence for FOSS).
+- **Illustrations:** playful, slightly off-kilter, offset "printed" shadow in a deeper tone. Each takes its moment's colour in lighter and deeper tones; light sources (flames, windows) stay warm amber. Suggested from kind + simple word matching on the name; changeable in moment settings. Remembrance only ever gets the sprig. Current drawings are direction for an illustrator (public domain, CC0 1.0).
 - **Motion:** slow and gentle (it's a reflection app): flames ~2.6s flicker, sneaker ~1.2s stride. Only today's moment moves on home. Everything stops with Android's "Remove animations". Built as native vector animation, no Lottie.
 
 ### Illustration library (agreed approach)
@@ -157,7 +157,7 @@ Kind-specific details:
 Draft categories and Wave 1: [motif library](https://claude.ai/artifact/TGZxSoJEdY1JitvC5CCeUk). All 64 Wave 1 graphics are drafted and organised by category on the canvas's [Motif library page](https://claude.ai/artifact/GMTMA68WDHWsQxto5h91Ua#page-library).
 
 - **A kit, not one-offs:** one construction standard (grid, palette slots, offset shadow) and a fixed motion vocabulary of ~15 movements assigned to named parts. Source SVGs with tagged groups, converted by a build script into native vector animations. Automated checks: grid, palette, still frame present, legible at 30px and full screen.
-- **Waves:** Wave 1 ~64 graphics (15 existing, 49 new) across 10 categories; Wave 2 ~150; then community contributions under CC BY-SA (compatible with the GPL app). A user-initiated "Suggest a graphic" link (pre-filled issue or email) replaces analytics.
+- **Waves:** Wave 1 ~64 graphics (15 existing, 49 new) across 10 categories; Wave 2 ~150; then community contributions, also under CC0 1.0. A user-initiated "Suggest a graphic" link (pre-filled issue or email) replaces analytics.
 - **Tags per graphic:** keywords, synonyms, phrases, exclusions, kind affinity, specificity rank, use flag (Celebratory / Everyday / Quiet), per-language tags.
 - **Matching:** on-device tag matching (normalise → words and two-word phrases → weighted score × kind prior → specificity tie-break → kind default if not confident). Top five feed the picker. Remembrance only ever matches Quiet graphics. No diet/weight graphics. No people figures in Wave 1. A reference test set of realistic phrases runs on every build; revisit an on-device model only if accuracy plateaus.
 - **Live match:** the illustration on the name step updates as the person types, with a Change link.
@@ -172,7 +172,7 @@ Draft categories and Wave 1: [motif library](https://claude.ai/artifact/TGZxSoJE
 
 - **Android and iOS together** with Kotlin Multiplatform and Compose Multiplatform (decided 7 December 2026, Phase 2.5). The engine, storage, facts, illustrations and all UI are shared. Modules: `core` (domain), `composeApp` (shared UI, the iOS framework), `androidApp` (Android entry point; AGP 9 doesn't allow an Android application inside a multiplatform module), `iosApp` (Xcode project). Platform code sits behind small seams: interfaces or `expect`/`actual`. Minimum iOS 15: Compose Multiplatform 1.13 supports iOS 14, but Xcode 27 only builds for iOS 15 and up.
 - Minimal dependencies: Kotlin Multiplatform, Compose Multiplatform (with its resources library), the AndroidX the Android entry point needs, `kotlinx-datetime`, `kotlinx-serialization-json` and `kotlinx-coroutines` only. No network permission or entitlement, no analytics, no account.
-- FOSS, GPL-3.0-or-later, F-Droid friendly. App ID `io.github.davinkaru.anyversary`. minSdk 26.
+- FOSS and F-Droid friendly. **Licences** (decided 7 December 2026 by the sole copyright holder, replacing GPL-3.0-or-later and CC BY-SA 4.0): code MPL-2.0; illustrations in `art/` CC0 1.0 Universal; bundled fonts stay SIL OFL 1.1. App ID `io.github.davinkaru.anyversary`. minSdk 26.
 - Fonts bundled from google/fonts with OFL licences, as Compose Multiplatform resources.
 - **Saving moments:** one version-stamped JSON file on the phone, written atomically (Android's `AtomicFile`). The file is read and written with kotlinx-serialization in `core` (not org.json), so it is unit-tested and shared with iOS; only the file access itself is platform code, behind a `MomentStore` interface. Export and import use the same file through the system file picker (Android now; iOS later). Format: `docs/MOMENTS-FILE.md`.
 - **Backup:** moments never go to cloud backup. On Android they do move in a direct phone-to-phone transfer (Android 9 and later); Android 8 can't tell the two apart, so it backs up nothing. On iOS the file is excluded from backups altogether (iCloud and computer backups use the same flag, so there's no phone-to-phone-only option). The export file is the person's own backup.
@@ -189,4 +189,4 @@ Draft categories and Wave 1: [motif library](https://claude.ai/artifact/TGZxSoJE
 - App-wide settings screen (delivery time, default heads-up, motion, backup/export, about/licences) — not designed.
 - Fact engine: build the initial constant list, calendar tables and spotlight library with sources.
 - Illustrator for the final motif set.
-- Confirm licence (GPL-3.0-or-later) and package name are final.
+- Confirm the package name is final. (Licence settled: MPL-2.0 for code, CC0 1.0 for illustrations.)

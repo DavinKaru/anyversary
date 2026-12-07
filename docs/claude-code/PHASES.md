@@ -23,7 +23,7 @@ Paste **one phase at a time** into Claude Code, in order. Each prompt is standal
 The folder I've placed at `handoff/` in the repo root (or that I'll give you) contains `art/`, `data/` and `docs/` from the design work.
 
 1. Move `handoff/art` → `art/`, `handoff/data` → `data/`, `handoff/docs/*` → `docs/` (keep `docs/claude-code/PHASES.md`). Delete the empty `handoff/` folder.
-2. Add `art/LICENSE` with the CC BY-SA 4.0 notice for the illustrations, and mention it in `README.md`.
+2. Add `art/LICENSE` with the CC BY-SA 4.0 notice for the illustrations, and mention it in `README.md`. *(Since relicensed: illustrations are CC0 1.0 and code is MPL-2.0, 7 December 2026.)*
 3. Update `CLAUDE.md`: point to `docs/DECISIONS.md`, `docs/SCREENS.md`, `docs/MOTIF-LIBRARY.md`, `art/README.md`; replace the old phase plan with the one in this file.
 4. Validate: every `file` in `art/motifs.json` exists; every SVG uses only the documented placeholder colours plus the fixed colours listed in `art/README.md`; report any exceptions rather than fixing art.
 
