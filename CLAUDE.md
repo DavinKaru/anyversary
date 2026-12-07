@@ -75,6 +75,7 @@ open iosApp/iosApp.xcodeproj                        # then run the iosApp scheme
 ## Working rules
 
 - Work only on the current phase's scope; don't start the next phase.
+- Every source file (Kotlin, Gradle scripts, Swift, shell) starts with the MPL-2.0 header (Exhibit A). `scripts/check-mpl-headers.sh` checks it, and CI runs it.
 - Real-world occurrences used by the fact engine (eclipses, Olympic Games) are called calendar occurrences in code, never events, so "moment" is the only word for what people log.
 - **STOP gate 1:** when everything builds and all tests pass on both platforms, show a summary, the file list, the dependency list if it changed, and anything uncertain, then wait for approval.
 - **STOP gate 2:** after approval, make one local commit with the phase's message (or give the commands if the sandbox can't write to `.git`). Never run `git push`, never create or change remotes, never open a pull request.

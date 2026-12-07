@@ -1,3 +1,9 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
 // The shared domain: moments, the milestone engine, the moments file. Kotlin Multiplatform for
 // Android and iOS. Everything is in commonMain except the per-platform MomentStore file access.
 plugins {

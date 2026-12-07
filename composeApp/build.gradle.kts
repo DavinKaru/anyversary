@@ -1,3 +1,9 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
 // The shared UI for Android and iOS (Compose Multiplatform): theme, type, navigation, screens.
 // Android's application module is androidApp (AGP 9 keeps app entry points out of multiplatform
 // modules); iOS links this module as the ComposeApp framework from iosApp/.

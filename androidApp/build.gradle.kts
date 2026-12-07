@@ -1,3 +1,9 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
 // The Android entry point: MainActivity, the Application object, the manifest and launcher
 // resources. Everything else is shared, in :composeApp and :core.
 // AGP 9 compiles Kotlin itself (built-in Kotlin), so only the Compose compiler plugin is applied here.
