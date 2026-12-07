@@ -28,10 +28,8 @@ import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
@@ -52,7 +50,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -83,7 +80,7 @@ import io.github.davinkaru.anyversary.ui.components.ChoiceChip
 import io.github.davinkaru.anyversary.ui.components.ExternalLinkGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
-import io.github.davinkaru.anyversary.ui.components.fieldColours
+import io.github.davinkaru.anyversary.ui.components.SearchField
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
@@ -137,15 +134,11 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             verticalArrangement = Arrangement.spacedBy(18.dp),
         ) {
             PreviewCard(moment, chosen, colour)
-            OutlinedTextField(
+            SearchField(
                 value = query,
                 onValueChange = { query = it },
-                placeholder = { Text(stringResource(Res.string.picker_search), color = palette.textSecondary) },
-                singleLine = true,
-                keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
-                textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.text),
-                colors = fieldColours(),
-                modifier = Modifier.fillMaxWidth().semantics { contentDescription = searchLabel },
+                placeholder = stringResource(Res.string.picker_search),
+                label = searchLabel,
             )
             if (searching) {
                 val trimmed = query.trim()

@@ -49,6 +49,25 @@ fun CheckGlyph(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
     }
 }
 
+/** A magnifying glass: search. */
+@Composable
+fun SearchGlyph(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        val radius = size.minDimension * 0.3f
+        val centre = androidx.compose.ui.geometry.Offset(size.width * 0.42f, size.height * 0.42f)
+        drawCircle(color, radius, centre, style = Stroke(stroke))
+        val reach = radius * 0.7071f
+        drawLine(
+            color,
+            start = androidx.compose.ui.geometry.Offset(centre.x + reach, centre.y + reach),
+            end = androidx.compose.ui.geometry.Offset(size.width * 0.86f, size.height * 0.86f),
+            strokeWidth = stroke,
+            cap = StrokeCap.Round,
+        )
+    }
+}
+
 /** A left-pointing chevron: back. */
 @Composable
 fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
