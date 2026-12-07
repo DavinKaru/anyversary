@@ -62,12 +62,6 @@ import io.github.davinkaru.anyversary.resources.onboarding_does_step3_title
 import io.github.davinkaru.anyversary.resources.onboarding_look_around
 import io.github.davinkaru.anyversary.resources.onboarding_meaning_body
 import io.github.davinkaru.anyversary.resources.onboarding_meaning_headline
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row1_detail
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row1_title
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row2_detail
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row2_title
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row3_detail
-import io.github.davinkaru.anyversary.resources.onboarding_meaning_row3_title
 import io.github.davinkaru.anyversary.resources.onboarding_next
 import io.github.davinkaru.anyversary.resources.onboarding_privacy_accounts_body
 import io.github.davinkaru.anyversary.resources.onboarding_privacy_accounts_title
@@ -216,24 +210,7 @@ private fun Headline(text: StringResource, body: StringResource) {
 @Composable
 private fun Meaning() {
     Headline(Res.string.onboarding_meaning_headline, Res.string.onboarding_meaning_body)
-    val rows = listOf(
-        Triple(MomentColour.LILAC, Res.string.onboarding_meaning_row1_title, Res.string.onboarding_meaning_row1_detail),
-        Triple(MomentColour.AMBER, Res.string.onboarding_meaning_row2_title, Res.string.onboarding_meaning_row2_detail),
-        Triple(MomentColour.SKY, Res.string.onboarding_meaning_row3_title, Res.string.onboarding_meaning_row3_detail),
-    )
-    rows.forEachIndexed { index, (colour, title, detail) ->
-        Row(verticalAlignment = Alignment.Top, modifier = Modifier.semantics(mergeDescendants = true) { }) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(24.dp)) {
-                Box(Modifier.padding(top = 11.dp).size(10.dp).clip(CircleShape).background(colour.toColor()))
-                if (index < rows.lastIndex) Box(Modifier.width(1.5.dp).height(58.dp).background(palette.hairline))
-            }
-            Spacer(Modifier.width(12.dp))
-            Column(Modifier.padding(bottom = 16.dp)) {
-                Text(stringResource(title), style = OnboardingType.current().listTitle, color = palette.text)
-                Text(stringResource(detail), style = OnboardingType.current().listDetail, color = palette.textSecondary)
-            }
-        }
-    }
+    OnboardingTimeline()
 }
 
 @Composable
