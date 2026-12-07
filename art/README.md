@@ -8,13 +8,15 @@ Colours in the SVGs are placeholders. Replace them at draw time from the moment'
 
 | Placeholder | Slot | Normal mode | Poster mode (on a filled card) | Dim mode (quiet share card) |
 |---|---|---|---|---|
-| `#FF00C0` | C — key | `c` | mix(c, cream, 0.38) | mix(c, dark, 0.45) |
-| `#FF00C1` | S — deeper | mix(c, dark, 0.42) | mix(c, cream, 0.18) | mix(c, dark, 0.65) |
-| `#FF00C2` | L — lighter | mix(c, cream, 0.45) | mix(c, cream, 0.62) | mix(c, dark, 0.25) |
+| `#FF00C0` | C — key | `c` | mix(c, dark, 0.6) | mix(c, dark, 0.45) |
+| `#FF00C1` | S — deeper | mix(c, dark, 0.42) | mix(c, dark, 0.75) | mix(c, dark, 0.65) |
+| `#FF00C2` | L — lighter | mix(c, cream, 0.45) | mix(c, dark, 0.4) | mix(c, dark, 0.25) |
 | `#FF00C3` | K — cream | `#F4EEE6` | `#FFF8EC` | mix(cream, dark, 0.35) |
-| `#FF00C4` | D — dark | `#141210` | `c` | `#141210` |
+| `#FF00C4` | D — dark | `#141210` | `#141210` | `#141210` |
 
 `mix(a, b, t)` is a straight per-channel RGB blend. cream = `#F4EEE6`, dark = `#141210`.
+
+Poster mode is "ink on colour": the drawing in deeper tones of the card's own colour, so its main shapes keep at least 3:1 contrast against the card in every moment colour (key 3.5–4.0:1, deeper 4.9–6.1:1, dark 7.6–10.9:1; cream highlights stay soft). It replaced an earlier tone-on-tone formula (lighter tints of `c`, with dark = `c`) that measured 1.1–2.3:1 and made dark details vanish.
 
 Masks and clip paths may use pure white (`#fff`) and black (`#000`); these are cut-out shapes, not painted colours. The converter must allow them inside `<mask>` and `<clipPath>` only.
 

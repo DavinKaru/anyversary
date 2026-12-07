@@ -7,6 +7,8 @@
 // The shared UI for Android and iOS (Compose Multiplatform): theme, type, navigation, screens.
 // Android's application module is androidApp (AGP 9 keeps app entry points out of multiplatform
 // modules); iOS links this module as the ComposeApp framework from iosApp/.
+import io.github.davinkaru.anyversary.build.ConvertIllustrationsTask
+
 plugins {
     alias(libs.plugins.kotlin.multiplatform)
     alias(libs.plugins.android.kotlin.multiplatform.library)
@@ -29,6 +31,9 @@ kotlin {
         androidResources {
             enable = true
         }
+
+        // Runs commonTest on the JVM, without a device.
+        withHostTest {}
     }
 
     listOf(iosArm64(), iosSimulatorArm64()).forEach { target ->
@@ -48,6 +53,9 @@ kotlin {
             implementation(libs.compose.components.resources)
             implementation(libs.kotlinx.coroutines.core)
         }
+        commonTest.dependencies {
+            implementation(libs.kotlin.test)
+        }
         androidMain.dependencies {
             implementation(libs.androidx.activity.compose)
             implementation(libs.kotlinx.coroutines.android)
@@ -55,6 +63,27 @@ kotlin {
     }
 }
 
+// The illustrations: art/motifs/*.svg converted into one compact data file the renderer reads.
+// Fails the build on art the renderer can't draw faithfully (see buildSrc's IllustrationConverter).
+val convertIllustrations = tasks.register<ConvertIllustrationsTask>("convertIllustrations") {
+    metadata.set(rootProject.layout.projectDirectory.file("art/motifs.json"))
+    drawings.set(rootProject.layout.projectDirectory.dir("art/motifs"))
+    output.set(layout.buildDirectory.file("generated/illustrations/illustrations.txt"))
+}
+
+// Shared resources = the hand-written ones in src/commonMain/composeResources plus the generated
+// illustration data (as files/illustrations.txt), assembled in one place for Compose resources.
+val generatedComposeResources = layout.buildDirectory.dir("generated/composeResources/commonMain")
+val assembleCommonComposeResources = tasks.register<Sync>("assembleCommonComposeResources") {
+    from("src/commonMain/composeResources")
+    from(convertIllustrations) { into("files") }
+    into(generatedComposeResources)
+}
+
 compose.resources {
     packageOfResClass = "io.github.davinkaru.anyversary.resources"
+    customDirectory(
+        sourceSetName = "commonMain",
+        directoryProvider = assembleCommonComposeResources.map { generatedComposeResources.get() },
+    )
 }

@@ -42,16 +42,21 @@ import kotlinx.coroutines.launch
  * It closes itself when a notification is tapped, so the app's own screen for that tap shows.
  */
 @Composable
-fun ReminderTestApp(tools: ReminderTestTools, onClose: () -> Unit) {
+fun ReminderTestApp(tools: ReminderTestTools, onClose: () -> Unit, startOnGallery: Boolean = false) {
     AnyversaryTheme {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
-            ReminderTestScreen(tools, onClose)
+            var gallery by remember { mutableStateOf(startOnGallery) }
+            if (gallery) {
+                IllustrationGallery(onBack = { gallery = false })
+            } else {
+                ReminderTestScreen(tools, onClose, onOpenGallery = { gallery = true })
+            }
         }
     }
 }
 
 @Composable
-private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit) {
+private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit, onOpenGallery: () -> Unit) {
     val scope = rememberCoroutineScope()
     var status by remember { mutableStateOf("Start with “Add test moments”.") }
 
@@ -79,6 +84,7 @@ private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit) {
     ) {
         TextButton(onClick = onClose) { Text("Close", style = MaterialTheme.typography.labelLarge) }
         Text("Reminder tests", style = MaterialTheme.typography.displaySmall)
+        Action("Illustration gallery", onOpenGallery)
         Text(
             "Debug builds only. Notifications use the real wording and open the real screens when tapped.",
             style = MaterialTheme.typography.bodyMedium,

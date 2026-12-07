@@ -1,6 +1,7 @@
-# Gradle
+# Gradle (build output of the root project and each module, not any folder named "build")
 .gradle/
-build/
+/build/
+/*/build/
 !gradle/wrapper/gradle-wrapper.jar
 .kotlin/
 

@@ -49,7 +49,9 @@ class ReminderTestActivity : ComponentActivity() {
             deliverInOneMinute = { postInOneMinute(it) },
             requestPermission = ::requestNotificationPermission,
         )
-        setContent { ReminderTestApp(tools, onClose = ::finish) }
+        // adb shell am start -n io.github.davinkaru.anyversary/.debug.ReminderTestActivity --ez gallery true
+        val startOnGallery = intent.getBooleanExtra(EXTRA_GALLERY, false)
+        setContent { ReminderTestApp(tools, onClose = ::finish, startOnGallery = startOnGallery) }
     }
 
     override fun onDestroy() {
@@ -76,5 +78,6 @@ class ReminderTestActivity : ComponentActivity() {
 
     private companion object {
         const val ONE_MINUTE_MILLIS = 60_000L
+        const val EXTRA_GALLERY = "gallery"
     }
 }

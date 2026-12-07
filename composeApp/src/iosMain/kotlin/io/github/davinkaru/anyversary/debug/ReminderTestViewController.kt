@@ -13,10 +13,11 @@ import platform.UIKit.UIViewController
 
 /**
  * The reminder test screen for iOS. Only `#if DEBUG` Swift code in `iosApp/iosApp/ContentView.swift`
- * opens it (shake the device, or Device › Shake in the simulator), so a release build never shows it.
+ * opens it (shake the device, or launch with -ReminderTests, or with -IllustrationGallery to open
+ * straight on the illustration gallery), so a release build never shows it.
  */
 @Suppress("FunctionName", "unused") // Called from Swift, in debug builds only.
-fun ReminderTestViewController(onClose: () -> Unit): UIViewController {
+fun ReminderTestViewController(onClose: () -> Unit, startOnGallery: Boolean): UIViewController {
     val notifications = IosNotifications()
     val tools = ReminderTestTools(
         services = IosServices.services,
@@ -24,5 +25,5 @@ fun ReminderTestViewController(onClose: () -> Unit): UIViewController {
         requestPermission = { notifications.requestPermission() },
         pendingNotifications = { notifications.pendingSummaries() },
     )
-    return ComposeUIViewController { ReminderTestApp(tools, onClose) }
+    return ComposeUIViewController { ReminderTestApp(tools, onClose, startOnGallery) }
 }

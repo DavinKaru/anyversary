@@ -20,7 +20,9 @@ struct ComposeView: UIViewControllerRepresentable {
 struct ContentView: View {
     #if DEBUG
     // Also opens at launch with the -ReminderTests argument, for simulators without a shake command.
-    @State private var showingReminderTests = ProcessInfo.processInfo.arguments.contains("-ReminderTests")
+    @State private var showingReminderTests = ProcessInfo.processInfo.arguments.contains("-ReminderTests") || ContentView.galleryAtLaunch
+    private static let galleryAtLaunch = ProcessInfo.processInfo.arguments.contains("-IllustrationGallery")
+    private var galleryAtLaunch: Bool { Self.galleryAtLaunch }
     #endif
 
     var body: some View {
@@ -30,7 +32,7 @@ struct ContentView: View {
                 showingReminderTests = true
             }
             .sheet(isPresented: $showingReminderTests) {
-                ReminderTestView { showingReminderTests = false }
+                ReminderTestView(startOnGallery: galleryAtLaunch) { showingReminderTests = false }
                     .ignoresSafeArea()
                     .preferredColorScheme(.dark)
             }
@@ -48,14 +50,16 @@ struct ContentView: View {
 
 #if DEBUG
 // Debug builds only: shake the device (or the simulator's shake command), or launch with the
-// -ReminderTests argument, to open the reminder test screen. None of this is in a release build.
+// -ReminderTests argument, to open the reminder test screen; -IllustrationGallery opens it on the
+// illustration gallery. None of this is in a release build.
 
 /// Hosts the shared reminder test screen from composeApp.
 struct ReminderTestView: UIViewControllerRepresentable {
+    let startOnGallery: Bool
     let onClose: () -> Void
 
     func makeUIViewController(context: Context) -> UIViewController {
-        ReminderTestViewControllerKt.ReminderTestViewController(onClose: onClose)
+        ReminderTestViewControllerKt.ReminderTestViewController(onClose: onClose, startOnGallery: startOnGallery)
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
