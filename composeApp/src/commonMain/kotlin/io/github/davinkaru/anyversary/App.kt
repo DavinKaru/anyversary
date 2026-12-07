@@ -14,6 +14,8 @@ import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
@@ -42,7 +44,13 @@ class AppServices(
     val moments: MomentRepository,
     val reminders: Reminders,
     val preferences: AppPreferences,
-)
+) {
+    /**
+     * Opens the reminder test screen. Set by debug builds only (Android's debug source set, iOS's
+     * `#if DEBUG` Swift), so a release build never has it and Settings shows no way in.
+     */
+    var openDebugTools: (() -> Unit)? by mutableStateOf(null)
+}
 
 /**
  * Reads what the first screen needs (the illustration data and the settings), so nothing flashes

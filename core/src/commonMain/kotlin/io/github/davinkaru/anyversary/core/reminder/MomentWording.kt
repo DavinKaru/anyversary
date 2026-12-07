@@ -93,6 +93,61 @@ object MomentWording {
         }
     }
 
+    /**
+     * The reveal after adding a moment, in three lines with the number in the middle: "It's been" /
+     * "448 days" / "since you started learning the piano." [days] is the count today. Screen
+     * readers read [RevealSentence.sentence], the three lines as one.
+     */
+    fun reveal(moment: Moment, days: Long): RevealSentence {
+        val owner = moment.owner
+        val count = count(CountingUnit.DAYS, days)
+        val subject = subject(owner)
+        val phrase = moment.phrase?.let { ownWords(owner, it) }
+        if (moment.kind == MomentKind.REMEMBRANCE) {
+            return RevealSentence("Remembering ${rememberedName(moment)}", count, "since ${date(moment)}.")
+        }
+        if (moment.datePrecision == DatePrecision.NO_YEAR) {
+            val whose = if (owner is Owner.Someone) possessive(owner.name) else "your"
+            return RevealSentence("We’ll celebrate $whose birthday on", "${moment.date.day} ${monthName(moment.date.month)}", "every year.")
+        }
+        if (days <= 0L) return RevealSentence("", "Today", "is where it begins.")
+        val since = "It’s been"
+        return when (moment.kind) {
+            MomentKind.BIRTHDAY -> RevealSentence(if (owner is Owner.Someone) "${owner.name} is" else "You are", count, "old.")
+            MomentKind.ANNIVERSARY -> {
+                val who = when (owner) {
+                    is Owner.Ours -> "You and ${owner.withName} have"
+                    is Owner.Someone -> "${owner.name} have"
+                    Owner.Mine -> "You have"
+                }
+                when (moment.anniversaryOf) {
+                    AnniversaryOccasion.WEDDING -> RevealSentence("$who been married for", count, "and counting.")
+                    AnniversaryOccasion.GETTING_TOGETHER -> RevealSentence("$who been together for", count, "and counting.")
+                    AnniversaryOccasion.ENGAGEMENT -> RevealSentence("$who been engaged for", count, "and counting.")
+                    AnniversaryOccasion.OTHER, null ->
+                        RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${moment.title}.")
+                }
+            }
+            MomentKind.STARTED -> RevealSentence(since, count, if (phrase != null) "since $subject started $phrase." else "since ${moment.title}.")
+            MomentKind.ACHIEVED, MomentKind.OTHER ->
+                RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${moment.title}.")
+            MomentKind.REMEMBRANCE -> error("Handled above.")
+        }
+    }
+
+    /** How far ahead [days] is: "today", "tomorrow", "in 12 days", "in 7 weeks", "in 3 months", "in 2 years". */
+    fun inTime(days: Long): String = when {
+        days <= 0L -> "today"
+        days == 1L -> "tomorrow"
+        days < 14 -> "in $days days"
+        days < 60 -> "in ${days / 7} weeks"
+        days < 730 -> (days / 30).let { if (it == 1L) "in a month" else "in $it months" }
+        else -> "in ${days / 365} years"
+    }
+
+    /** "Wednesday 27 January 2027". */
+    fun fullDate(date: LocalDate): String = "${dayName(date.dayOfWeek)} ${date.day} ${monthName(date.month)} ${date.year}"
+
     /** "1,000 days", "1 year", "100 full moons"; with [spellSmallNumbers], "six years". */
     fun count(unit: CountingUnit, value: Long, spellSmallNumbers: Boolean = false): String {
         val number = if (spellSmallNumbers && value in 1..9) SMALL_NUMBERS[value.toInt()] else number(value)
@@ -211,4 +266,13 @@ object MomentWording {
         "\\b(" + SECOND_PERSON.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")\\b",
         RegexOption.IGNORE_CASE,
     )
+}
+
+/**
+ * A sentence split around its number, as the reveal shows it: [lead] above, the big [number], then
+ * [rest]. [lead] may be empty.
+ */
+data class RevealSentence(val lead: String, val number: String, val rest: String) {
+    /** The three lines as one sentence, for screen readers. */
+    val sentence: String get() = listOf(lead, number, rest).filter { it.isNotEmpty() }.joinToString(" ")
 }

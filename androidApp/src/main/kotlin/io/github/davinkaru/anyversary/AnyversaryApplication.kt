@@ -10,6 +10,7 @@ import android.app.Application
 import io.github.davinkaru.anyversary.core.storage.AtomicFileMomentStore
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
 import io.github.davinkaru.anyversary.data.LockedMomentRepository
+import io.github.davinkaru.anyversary.debug.DebugEntry
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
 import io.github.davinkaru.anyversary.reminders.Reminders
 import io.github.davinkaru.anyversary.settings.AppPreferences
@@ -45,6 +46,8 @@ class AnyversaryApplication : Application() {
     override fun onCreate() {
         super.onCreate()
         notifications.createChannels()
+        // Debug builds only: "Developer tools" in Settings (release builds get null).
+        services.openDebugTools = DebugEntry.opener(this)
         // Keeps the daily alarm armed and in step with the moments.
         services.reminders.start(scope)
         // Read now, while the first screen is being set up, so no illustration flashes blank.

@@ -21,7 +21,6 @@
     <string name="moment_title">Moment</string>
     <string name="moment_placeholder">Everything about one moment, and every milestone it holds.</string>
     <string name="preview_celebration">Preview a celebration</string>
-    <string name="add_moment_placeholder">I started learning the piano on 14 September 2025.</string>
     <string name="celebration_title">Celebration</string>
     <string name="celebration_placeholder">A milestone has arrived. This is where it gets celebrated.</string>
     <string name="remembrance_day_placeholder">A day to remember %1$s. This is where it will be marked, quietly.</string>
@@ -58,4 +57,197 @@
     <string name="kind_achieved">Achieved</string>
     <string name="kind_remembrance">Remembrance</string>
     <string name="kind_other">Other</string>
+    <!-- Shared controls -->
+    <string name="action_back">Back</string>
+    <string name="action_close">Close</string>
+    <string name="action_continue">Continue</string>
+    <string name="step_of">Step %1$d of %2$d</string>
+    <string name="page_of">Page %1$d of %2$d</string>
+
+    <!-- 0 · Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_tagline">because moments are meaningful.</string>
+    <string name="onboarding_begin">Begin</string>
+    <string name="onboarding_next">Next</string>
+    <string name="onboarding_meaning_headline">Some moments happen once, but matter for a lifetime.</string>
+    <string name="onboarding_meaning_body">The morning you met. Your first run around the block. The night a house became home.</string>
+    <string name="onboarding_meaning_row1_title">The day we met</string>
+    <string name="onboarding_meaning_row1_detail">A spring afternoon</string>
+    <string name="onboarding_meaning_row2_title">My first run</string>
+    <string name="onboarding_meaning_row2_detail">A cold Monday morning</string>
+    <string name="onboarding_meaning_row3_title">Our first home</string>
+    <string name="onboarding_meaning_row3_detail">The night we got the keys</string>
+    <string name="onboarding_does_headline">Anyversary helps you hold on.</string>
+    <string name="onboarding_does_body">Keep the moments that matter in one place, and let them be remembered.</string>
+    <string name="onboarding_does_step1_title">Keep them close</string>
+    <string name="onboarding_does_step1_body">Every moment, together on one timeline.</string>
+    <string name="onboarding_does_step2_title">Notice the milestones</string>
+    <string name="onboarding_does_step2_body">1,000 days. 100 full moons. Ten years. We count, so you don’t have to.</string>
+    <string name="onboarding_does_step3_title">Pause on the day</string>
+    <string name="onboarding_does_step3_body">A gentle note when one arrives, so you can stop and feel it.</string>
+    <string name="onboarding_privacy_headline">Your moments stay yours.</string>
+    <string name="onboarding_privacy_body">What you keep here is personal, so it never leaves your phone.</string>
+    <string name="onboarding_privacy_internet_title">No internet access</string>
+    <string name="onboarding_privacy_internet_body">Anyversary can’t connect to the internet. No cloud, no servers, nothing sent anywhere.</string>
+    <string name="onboarding_privacy_accounts_title">No accounts</string>
+    <string name="onboarding_privacy_accounts_body">Nothing to sign up for or sign in to.</string>
+    <string name="onboarding_privacy_ads_title">No paywalls or ads</string>
+    <string name="onboarding_privacy_ads_body">Free and open source, so anyone can check how it works.</string>
+    <string name="onboarding_add_first">Add your first moment</string>
+    <string name="onboarding_look_around">Look around first</string>
+
+    <!-- 0b · Empty timeline -->
+    <string name="empty_today">Today · %1$s</string>
+    <string name="empty_headline">Your timeline starts here.</string>
+    <string name="empty_body">Add a moment you want to remember. A birthday, a beginning, a day you share, someone you miss.</string>
+    <string name="empty_chip_birthday">My birthday</string>
+    <string name="empty_chip_started">Something I started</string>
+    <string name="empty_chip_shared">A day we share</string>
+
+    <!-- 1.1 · What kind of moment is it? -->
+    <string name="setup_kind_headline">What kind of moment is it?</string>
+    <string name="setup_kind_subline">Pick the closest fit. You can change it later.</string>
+    <string name="setup_kind_birthday">Birthday</string>
+    <string name="setup_kind_birthday_sub">The day someone arrived</string>
+    <string name="setup_kind_anniversary">Anniversary</string>
+    <string name="setup_kind_anniversary_sub">A day you share</string>
+    <string name="setup_kind_started">Started something</string>
+    <string name="setup_kind_started_sub">A habit or a new chapter</string>
+    <string name="setup_kind_achieved">Achieved something</string>
+    <string name="setup_kind_achieved_sub">A first, a finish line</string>
+    <string name="setup_kind_remembrance">Remembrance</string>
+    <string name="setup_kind_remembrance_sub">Someone you carry</string>
+    <string name="setup_kind_other">Something else</string>
+    <string name="setup_kind_other_sub">Any moment that matters</string>
+
+    <!-- 1.2 · Who, what, when -->
+    <string name="setup_owner_birthday">Whose birthday is it?</string>
+    <string name="setup_owner_anniversary">Whose anniversary is it?</string>
+    <string name="setup_owner_started">Who started it?</string>
+    <string name="setup_owner_achieved">Who achieved it?</string>
+    <string name="setup_owner_other">Whose moment is it?</string>
+    <string name="setup_owner_mine">Mine</string>
+    <string name="setup_owner_someone">Someone else’s</string>
+    <string name="setup_owner_ours">Ours</string>
+    <string name="setup_owner_i_did">I did</string>
+    <string name="setup_owner_someone_else">Someone else</string>
+    <string name="setup_owner_we_did">We did</string>
+    <string name="setup_their_name">Their name</string>
+    <string name="setup_their_names">Their names</string>
+    <string name="setup_you_and">You and…</string>
+    <string name="setup_remembering">Who are you remembering?</string>
+    <string name="setup_occasion_question">What are you celebrating?</string>
+    <string name="setup_occasion_wedding">Our wedding</string>
+    <string name="setup_occasion_together">Getting together</string>
+    <string name="setup_occasion_engagement">Our engagement</string>
+    <string name="setup_occasion_other">Something else</string>
+    <string name="setup_phrase_started">What did you start?</string>
+    <string name="setup_phrase_achieved">What did you do?</string>
+    <string name="setup_phrase_other">What happened?</string>
+    <string name="setup_phrase_anniversary">What are you marking?</string>
+    <string name="setup_prefix_i_started">I started</string>
+    <string name="setup_prefix_we_started">We started</string>
+    <string name="setup_prefix_someone_started">%1$s started</string>
+    <string name="setup_prefix_they_started">They started</string>
+    <string name="setup_prefix_i">I</string>
+    <string name="setup_prefix_we">We</string>
+    <string name="setup_prefix_they">They</string>
+    <string name="setup_prefix_the_day_i">The day I</string>
+    <string name="setup_prefix_the_day_we">The day we</string>
+    <string name="setup_prefix_the_day_someone">The day %1$s</string>
+    <string name="setup_prefix_the_day_they">The day they</string>
+    <string name="setup_date_birthday_someone">When was %1$s born?</string>
+    <string name="setup_date_birthday_them">When were they born?</string>
+    <string name="setup_date_birthday_mine">When were you born?</string>
+    <string name="setup_date_wedding">When was the wedding?</string>
+    <string name="setup_date_together">When did you get together?</string>
+    <string name="setup_date_together_them">When did they get together?</string>
+    <string name="setup_date_engagement">When was the engagement?</string>
+    <string name="setup_date_anniversary_other">When was it?</string>
+    <string name="setup_date_started_mine">When did you start it?</string>
+    <string name="setup_date_started_them">When did they start it?</string>
+    <string name="setup_date_achieved_mine">When did you do it?</string>
+    <string name="setup_date_achieved_them">When did they do it?</string>
+    <string name="setup_date_remembrance">Which day would you like to remember?</string>
+    <string name="setup_date_other">When was it?</string>
+    <string name="setup_helper_birthday">We’ll celebrate every birthday, plus the round numbers in between.</string>
+    <string name="setup_helper_anniversary">We’ll mark every year, plus the round numbers in between.</string>
+    <string name="setup_helper_started">Only know the month? Pick it and we’ll count from the 1st.</string>
+    <string name="setup_helper_achieved">We’ll count from the day it happened.</string>
+    <string name="setup_helper_remembrance">Any day that matters to you, such as the day they passed or their birthday.</string>
+    <string name="setup_helper_other">We’ll pick an illustration from what you wrote. You can change it later.</string>
+    <string name="setup_date_day">Day</string>
+    <string name="setup_date_month">Month</string>
+    <string name="setup_date_year">Year</string>
+    <string name="setup_date_field">%1$s, %2$s</string>
+    <string name="setup_date_optional">%1$s (optional)</string>
+    <string name="setup_date_no_month">Month</string>
+    <string name="setup_date_day_hint">DD</string>
+    <string name="setup_date_year_hint">YYYY</string>
+    <string name="setup_illustration_label">Illustration: %1$s</string>
+    <string name="setup_illustration_later">You can change the illustration later.</string>
+    <string name="problem_name">Add their name.</string>
+    <string name="problem_with_name">Add the name of the person you share it with.</string>
+    <string name="problem_phrase">Finish the sentence.</string>
+    <string name="problem_occasion">Pick what you’re celebrating.</string>
+    <string name="problem_date">Add the date.</string>
+    <string name="problem_no_such_date">That date doesn’t exist. Check the day and month.</string>
+    <string name="problem_future">That day is still to come. Anyversary counts up from days that have happened.</string>
+
+    <!-- 1.3 · Remembrance quotes -->
+    <string name="setup_quote_headline">Would you like a quote on the day?</string>
+    <string name="setup_quote_body">A short quote about love and memory, from poets and writers of the past. Shown quietly beside %1$s name, nothing more.</string>
+    <string name="setup_quote_note">Every quote comes from a verified, public source. You can turn this off at any time.</string>
+    <string name="setup_quote_yes">Yes, include a quote</string>
+    <string name="setup_quote_no">No thank you, just the name and date</string>
+
+    <!-- 1.4 · Colour -->
+    <string name="setup_colour_headline">Pick a colour for it</string>
+    <string name="setup_colour_body">%1$s is the usual colour for %2$s. Change it if another feels more like this moment.</string>
+    <string name="setup_colour_kind_birthday">a birthday</string>
+    <string name="setup_colour_kind_anniversary">an anniversary</string>
+    <string name="setup_colour_kind_started">something you started</string>
+    <string name="setup_colour_kind_achieved">something you achieved</string>
+    <string name="setup_colour_kind_remembrance">a remembrance</string>
+    <string name="setup_colour_kind_other">a moment like this</string>
+    <string name="colour_amber">Amber</string>
+    <string name="colour_rose">Rose</string>
+    <string name="colour_sky">Sky</string>
+    <string name="colour_lilac">Lilac</string>
+    <string name="colour_sage">Sage</string>
+    <string name="colour_sand">Sand</string>
+    <string name="setup_colour_preview">Preview</string>
+
+    <!-- 1.5 · Heads-up -->
+    <string name="setup_headsup_headline">Would you like a heads-up?</string>
+    <string name="setup_headsup_subline">We’ll always remind you on the day. A heads-up gives you time to plan something.</string>
+    <string name="setup_headsup_none">No, just on the day</string>
+    <string name="setup_headsup_none_sub">Big milestones only, when they land</string>
+    <string name="setup_headsup_day">A day before</string>
+    <string name="setup_headsup_day_sub">The evening before, at the same time</string>
+    <string name="setup_headsup_week">A week before</string>
+    <string name="setup_headsup_week_sub">Time to plan, book or buy something</string>
+    <string name="setup_headsup_time">Reminders arrive at %1$s</string>
+    <string name="setup_headsup_change_time">Change time</string>
+    <string name="setup_headsup_earlier">Earlier</string>
+    <string name="setup_headsup_later">Later</string>
+    <string name="setup_headsup_permission">Next, your phone will ask whether Anyversary can send you reminders.</string>
+    <string name="setup_add">Add to my timeline</string>
+    <string name="setup_save_failed">Couldn’t save the moment. Nothing was changed. Please try again.</string>
+
+    <!-- 1.6 · Reveal -->
+    <string name="reveal_remembrance_note">We’ll mark the day quietly each year, and a few gentle milestones along the way.</string>
+    <string name="reveal_next_remembrance">Next remembrance day</string>
+    <string name="reveal_passed">You’ve already passed</string>
+    <string name="reveal_show_earlier">Show earlier milestones</string>
+    <string name="reveal_next_up">Next up</string>
+    <string name="reveal_see_timeline">See it on my timeline</string>
+
+    <!-- Perspective deck -->
+    <string name="deck_shuffle">Show another fact</string>
+    <string name="deck_how_we_know">How we know</string>
+    <string name="deck_back">Back to the fact</string>
+    <string name="deck_learn_more">Learn more on Wikipedia</string>
+    <string name="deck_learn_more_about">Learn more about %1$s on Wikipedia</string>
+    <string name="deck_link_failed">Nothing on this phone can open web links.</string>
 </resources>

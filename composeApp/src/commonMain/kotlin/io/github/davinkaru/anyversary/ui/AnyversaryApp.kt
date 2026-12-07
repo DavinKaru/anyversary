@@ -20,29 +20,46 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.rememberCoroutineScope
+import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.reminder.NotificationKind
 import androidx.compose.ui.Modifier
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
-import io.github.davinkaru.anyversary.ui.screens.AddMomentScreen
 import io.github.davinkaru.anyversary.ui.screens.CelebrationScreen
 import io.github.davinkaru.anyversary.ui.screens.HomeScreen
 import io.github.davinkaru.anyversary.ui.screens.MomentScreen
 import io.github.davinkaru.anyversary.ui.screens.SettingsScreen
+import io.github.davinkaru.anyversary.ui.screens.onboarding.OnboardingScreen
+import io.github.davinkaru.anyversary.ui.screens.setup.AddMomentFlow
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 
-/** The app's root: holds the back stack and shows the current [Screen]. */
+/**
+ * The app's root: holds the back stack and shows the current [Screen]. On first launch it opens on
+ * the welcome screens.
+ */
 @Composable
 fun AnyversaryApp() {
-    val navigator = rememberNavigator()
+    val services = LocalAppServices.current
+    val scope = rememberCoroutineScope()
+    // The settings have been read before the first screen (App waits for them).
+    val navigator = rememberNavigator(
+        start = if (services.preferences.settings.value.onboardingSeen) Screen.Timeline else Screen.Onboarding,
+    )
     val reducedMotion = LocalReducedMotion.current
+
+    // Back to the welcome screens whenever onboarding is reset (the debug builds' test screen).
+    val onboardingSeen = services.preferences.settings.collectAsState().value.onboardingSeen
+    LaunchedEffect(onboardingSeen) {
+        if (!onboardingSeen && navigator.current != Screen.Onboarding) navigator.resetTo(Screen.Onboarding)
+    }
 
     PlatformBackHandler(enabled = navigator.canGoBack) { navigator.back() }
 
     // A tapped notification opens its screen: the celebration (or remembrance day) on the day,
     // the moment itself for a heads-up. Placeholders until Phase 6.
-    val reminders = LocalAppServices.current.reminders
+    val reminders = services.reminders
     val tap by reminders.taps.collectAsState()
     LaunchedEffect(tap) {
         val opened = tap ?: return@LaunchedEffect
@@ -80,7 +97,18 @@ fun AnyversaryApp() {
                     onBack = { navigator.back() },
                     onPreviewCelebration = { navigator.navigate(Screen.Celebration(screen.id)) },
                 )
-                Screen.AddMoment -> AddMomentScreen(onBack = { navigator.back() })
+                Screen.Onboarding -> OnboardingScreen(
+                    onDone = { addFirst ->
+                        scope.launch { services.preferences.update { it.copy(onboardingSeen = true) } }
+                        navigator.resetTo(Screen.Timeline)
+                        if (addFirst) navigator.navigate(Screen.AddMoment())
+                    },
+                )
+                is Screen.AddMoment -> AddMomentFlow(
+                    initialKind = screen.kind,
+                    onClose = { navigator.back() },
+                    onFinished = { navigator.resetTo(Screen.Timeline) },
+                )
                 is Screen.Celebration -> CelebrationScreen(screen = screen, onBack = { navigator.back() })
                 Screen.Settings -> SettingsScreen(onBack = { navigator.back() })
             }

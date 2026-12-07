@@ -7,6 +7,7 @@
 package io.github.davinkaru.anyversary.ui.navigation
 
 import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
 
 /**
  * Every screen in the app. Navigation is plain state: a back stack of these, held by
@@ -22,8 +23,15 @@ sealed interface Screen {
     /** One moment, in detail. */
     data class Moment(val id: MomentId) : Screen
 
-    /** Adding a new moment. */
-    data object AddMoment : Screen
+    /** The welcome screens, on first launch only. */
+    data object Onboarding : Screen
+
+    /**
+     * Adding a new moment.
+     *
+     * @property kind the kind already chosen (a quick-start chip on the empty timeline), if any.
+     */
+    data class AddMoment(val kind: MomentKind? = null) : Screen
 
     /**
      * A milestone being celebrated, or a remembrance day.
@@ -44,7 +52,8 @@ internal fun Screen.toRoute(): String = when (this) {
     Screen.Timeline -> "timeline"
     Screen.Tiles -> "tiles"
     is Screen.Moment -> "moment/${id.value}"
-    Screen.AddMoment -> "add"
+    Screen.Onboarding -> "onboarding"
+    is Screen.AddMoment -> kind?.let { "add/${it.name.lowercase()}" } ?: "add"
     is Screen.Celebration -> momentId?.let { "celebration/${it.value}" } ?: "celebration"
     Screen.Settings -> "settings"
 }
@@ -53,7 +62,9 @@ internal fun Screen.toRoute(): String = when (this) {
 internal fun screenFromRoute(route: String): Screen = when {
     route == "tiles" -> Screen.Tiles
     route.startsWith("moment/") -> Screen.Moment(MomentId(route.removePrefix("moment/")))
-    route == "add" -> Screen.AddMoment
+    route == "onboarding" -> Screen.Onboarding
+    route == "add" -> Screen.AddMoment()
+    route.startsWith("add/") -> Screen.AddMoment(MomentKind.entries.firstOrNull { it.name.lowercase() == route.removePrefix("add/") })
     route == "celebration" -> Screen.Celebration()
     route.startsWith("celebration/") -> Screen.Celebration(MomentId(route.removePrefix("celebration/")))
     route == "settings" -> Screen.Settings

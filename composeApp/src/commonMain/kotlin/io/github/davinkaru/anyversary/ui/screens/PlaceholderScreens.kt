@@ -65,16 +65,6 @@ fun MomentScreen(screen: Screen.Moment, onBack: () -> Unit, onPreviewCelebration
     }
 }
 
-/** Adding a new moment. */
-@Composable
-fun AddMomentScreen(onBack: () -> Unit) {
-    PlaceholderScreen(
-        title = stringResource(Res.string.add_a_moment),
-        description = stringResource(Res.string.add_moment_placeholder),
-        onBack = onBack,
-    )
-}
-
 /**
  * A milestone being celebrated. The glow is still when the user has asked for reduced motion. A
  * remembrance day is quiet instead: no glow, no number, no "celebration".

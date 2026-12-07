@@ -90,6 +90,13 @@ fun SettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            // Debug builds only: the reminder test screen (and the gallery, the perspective preview
+            // and "Show onboarding again"). Release builds have no hook, so nothing shows.
+            LocalAppServices.current.openDebugTools?.let { open ->
+                OutlinedButton(onClick = open, modifier = Modifier.heightIn(min = 48.dp)) {
+                    Text("Developer tools (debug build)", style = MaterialTheme.typography.labelLarge)
+                }
+            }
         }
     }
 }

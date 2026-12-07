@@ -17,14 +17,20 @@ import io.github.davinkaru.anyversary.core.settings.MotionPreference
  * from the person's [motion] choice and the system reduced-motion setting.
  */
 @Composable
-fun AnyversaryTheme(motion: MotionPreference = MotionPreference.GENTLE, content: @Composable () -> Unit) {
+fun AnyversaryTheme(
+    motion: MotionPreference = MotionPreference.GENTLE,
+    higherContrast: Boolean = false,
+    content: @Composable () -> Unit,
+) {
     val playback = IllustrationPlayback.resolve(motion, rememberSystemReducedMotion())
+    val palette = if (higherContrast) HigherContrastPalette else StandardPalette
     CompositionLocalProvider(
         LocalIllustrationPlayback provides playback,
         LocalReducedMotion provides (playback == IllustrationPlayback.STILL),
+        LocalAppPalette provides palette,
     ) {
         MaterialTheme(
-            colorScheme = AnyversaryColorScheme,
+            colorScheme = colorSchemeFor(palette),
             typography = anyversaryTypography(),
             content = content,
         )

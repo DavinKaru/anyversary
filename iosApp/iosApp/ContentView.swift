@@ -28,6 +28,10 @@ struct ContentView: View {
     var body: some View {
         #if DEBUG
         app
+            .onAppear {
+                // Settings shows "Developer tools", which opens the same screen as a shake.
+                MainViewControllerKt.enableDebugTools { showingReminderTests = true }
+            }
             .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in
                 showingReminderTests = true
             }
@@ -49,8 +53,8 @@ struct ContentView: View {
 }
 
 #if DEBUG
-// Debug builds only: shake the device (or the simulator's shake command), or launch with the
-// -ReminderTests argument, to open the reminder test screen; -IllustrationGallery opens it on the
+// Debug builds only: Settings › Developer tools, a shake of the device (or the simulator's shake
+// command), or the -ReminderTests launch argument opens the reminder test screen; -IllustrationGallery opens it on the
 // illustration gallery. None of this is in a release build.
 
 /// Hosts the shared reminder test screen from composeApp.

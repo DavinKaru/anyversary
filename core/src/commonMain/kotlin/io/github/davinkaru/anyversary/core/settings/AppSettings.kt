@@ -27,9 +27,11 @@ enum class MotionPreference {
  * the rest of the settings screen's choices here.
  *
  * @property motion how much the illustrations move. Remembrance never moves, whatever this says.
+ * @property onboardingSeen whether the welcome screens have been shown (first launch only).
  */
 data class AppSettings(
     val motion: MotionPreference = MotionPreference.GENTLE,
+    val onboardingSeen: Boolean = false,
 )
 
 /** Reads and writes [AppSettings] as a small JSON file. A missing, damaged or unknown value reads as the default. */
@@ -41,7 +43,10 @@ object AppSettingsFile {
     }
 
     fun encode(settings: AppSettings): String =
-        json.encodeToString(AppSettingsV1.serializer(), AppSettingsV1(motion = motionName(settings.motion))) + "\n"
+        json.encodeToString(
+            AppSettingsV1.serializer(),
+            AppSettingsV1(motion = motionName(settings.motion), onboardingSeen = settings.onboardingSeen),
+        ) + "\n"
 
     fun decode(text: String?): AppSettings {
         if (text.isNullOrBlank()) return AppSettings()
@@ -54,6 +59,7 @@ object AppSettingsFile {
         }
         return AppSettings(
             motion = MotionPreference.entries.firstOrNull { motionName(it) == file.motion } ?: AppSettings().motion,
+            onboardingSeen = file.onboardingSeen,
         )
     }
 
@@ -70,4 +76,5 @@ private data class AppSettingsV1(
     val format: String = "anyversary-settings",
     val version: Int = 1,
     val motion: String = "gentle",
+    val onboardingSeen: Boolean = false,
 )

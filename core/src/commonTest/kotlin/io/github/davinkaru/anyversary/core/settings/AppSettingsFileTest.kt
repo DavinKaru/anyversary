@@ -26,6 +26,12 @@ class AppSettingsFileTest {
     }
 
     @Test
+    fun onboardingIsRemembered() {
+        assertEquals(false, AppSettings().onboardingSeen)
+        assertEquals(true, AppSettingsFile.decode(AppSettingsFile.encode(AppSettings(onboardingSeen = true))).onboardingSeen)
+    }
+
+    @Test
     fun theFileUsesStableNames() {
         val text = AppSettingsFile.encode(AppSettings(MotionPreference.FOLLOW_PHONE))
         assertTrue("\"motion\": \"follow_phone\"" in text, text)

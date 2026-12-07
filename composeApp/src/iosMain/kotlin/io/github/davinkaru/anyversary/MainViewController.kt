@@ -45,6 +45,15 @@ fun MainViewController(): UIViewController {
 @Suppress("unused") // Called from Swift.
 fun startAnyversary() = IosServices.start()
 
+/**
+ * Debug builds only, from `#if DEBUG` Swift: gives Settings a "Developer tools" button that runs
+ * [open] (presenting the reminder test screen). Release builds never call it, so no button shows.
+ */
+@Suppress("unused") // Called from Swift, in debug builds only.
+fun enableDebugTools(open: () -> Unit) {
+    IosServices.services.openDebugTools = open
+}
+
 /** The app-wide objects on iOS, built once. */
 internal object IosServices {
     private val scope = MainScope()

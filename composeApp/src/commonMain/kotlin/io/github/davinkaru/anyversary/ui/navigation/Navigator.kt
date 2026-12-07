@@ -39,6 +39,12 @@ class Navigator(initial: List<Screen>) {
         stack[stack.lastIndex] = tab
     }
 
+    /** Replaces the whole back stack with [screen], such as the timeline after onboarding. */
+    fun resetTo(screen: Screen) {
+        stack.clear()
+        stack.add(screen)
+    }
+
     /** Goes back one screen. Returns `false` if already at the root. */
     fun back(): Boolean {
         if (!canGoBack) return false
@@ -56,7 +62,7 @@ class Navigator(initial: List<Screen>) {
     }
 }
 
-/** Remembers a [Navigator] that starts on the timeline. */
+/** Remembers a [Navigator] that starts on [start] (the timeline, or onboarding on first launch). */
 @Composable
-fun rememberNavigator(): Navigator =
-    rememberSaveable(saver = Navigator.Saver) { Navigator(listOf(Screen.Timeline)) }
+fun rememberNavigator(start: Screen = Screen.Timeline): Navigator =
+    rememberSaveable(saver = Navigator.Saver) { Navigator(listOf(start)) }

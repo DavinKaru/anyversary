@@ -9,6 +9,7 @@
 package io.github.davinkaru.anyversary.reminders
 
 import io.github.davinkaru.anyversary.core.milestone.Milestone
+import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.ZoneTrackingMilestoneEngine
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
@@ -16,6 +17,7 @@ import io.github.davinkaru.anyversary.core.reminder.NotificationKind
 import io.github.davinkaru.anyversary.core.reminder.PlannedNotification
 import io.github.davinkaru.anyversary.core.reminder.ReminderPlanner
 import io.github.davinkaru.anyversary.core.reminder.ReminderState
+import io.github.davinkaru.anyversary.core.reminder.ReminderSettings
 import io.github.davinkaru.anyversary.core.reminder.ReminderStateFile
 import io.github.davinkaru.anyversary.core.storage.MomentStore
 import io.github.davinkaru.anyversary.core.storage.MomentsFileException
@@ -150,6 +152,31 @@ class Reminders(
 
     /** Today's date in the device's time zone. */
     internal fun today(): LocalDate = now().date
+
+    /** The milestone engine for the device's time zone, shared with the screens. */
+    val milestones: MilestoneEngine get() = engine.current()
+
+    /** The reminder settings (when reminders arrive). */
+    suspend fun settings(): ReminderSettings = withContext(io) { mutex.withLock { loadState().settings } }
+
+    /** Changes when reminders arrive, and plans them again. */
+    suspend fun setDeliveryTime(time: LocalTime) {
+        withContext(io) {
+            mutex.withLock {
+                val current = loadState()
+                saveState(current.copy(settings = current.settings.copy(deliveryTime = time)))
+            }
+        }
+        refresh()
+    }
+
+    /**
+     * Whether adding a moment now will be followed by the system asking for permission to notify
+     * (the first moment only), so the add flow can say so beforehand.
+     */
+    suspend fun willAskPermission(): Boolean = withContext(io) {
+        mutex.withLock { !loadState().permissionRequested && momentsOrEmpty().isEmpty() }
+    }
 
     /** After a reboot or a clock change: run today's check if its time has passed, then re-arm. */
     suspend fun catchUp() {

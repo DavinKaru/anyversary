@@ -44,6 +44,9 @@ object AnyversaryColours {
     /** The remembrance day screen's background. */
     val RemembranceBackground = Color(0xFF121112)
 
+    /** Warnings and things to fix: warm red text (also "Delete all moments"). */
+    val Warning = Color(0xFFF2A08F)
+
     /** The frosted header's glass tint, before its opacity (about 50% at the top, 85% at the tabs). */
     val HeaderGlass = Color(red = 33, green = 32, blue = 34)
 
@@ -73,30 +76,30 @@ fun MomentColour.toColor(): Color = Color(
  * primary is the cream of the app's buttons, not amber. Screens about one moment tint with its colour
  * themselves.
  */
-internal val AnyversaryColorScheme = darkColorScheme(
-    primary = AnyversaryColours.TextPrimary,
-    onPrimary = AnyversaryColours.Background,
-    primaryContainer = AnyversaryColours.Raised,
-    onPrimaryContainer = AnyversaryColours.TextPrimary,
-    secondary = AnyversaryColours.TextSecondary,
-    onSecondary = AnyversaryColours.Background,
-    secondaryContainer = AnyversaryColours.Raised,
-    onSecondaryContainer = AnyversaryColours.TextPrimary,
-    tertiary = AnyversaryColours.TextSecondary,
-    onTertiary = AnyversaryColours.Background,
-    background = AnyversaryColours.Background,
-    onBackground = AnyversaryColours.TextPrimary,
-    surface = AnyversaryColours.Background,
-    onSurface = AnyversaryColours.TextPrimary,
-    surfaceVariant = AnyversaryColours.Raised,
-    onSurfaceVariant = AnyversaryColours.TextSecondary,
-    surfaceContainerLowest = AnyversaryColours.Background,
-    surfaceContainerLow = AnyversaryColours.Raised,
-    surfaceContainer = AnyversaryColours.Raised,
-    surfaceContainerHigh = AnyversaryColours.Raised,
-    surfaceContainerHighest = AnyversaryColours.Hairline,
-    inverseSurface = AnyversaryColours.TextPrimary,
-    inverseOnSurface = AnyversaryColours.Background,
-    outline = AnyversaryColours.ControlEdge,
-    outlineVariant = AnyversaryColours.Hairline,
+internal fun colorSchemeFor(palette: AppPalette) = darkColorScheme(
+    primary = palette.text,
+    onPrimary = palette.background,
+    primaryContainer = palette.raised,
+    onPrimaryContainer = palette.text,
+    secondary = palette.textSecondary,
+    onSecondary = palette.background,
+    secondaryContainer = palette.raised,
+    onSecondaryContainer = palette.text,
+    tertiary = palette.textSecondary,
+    onTertiary = palette.background,
+    background = palette.background,
+    onBackground = palette.text,
+    surface = palette.background,
+    onSurface = palette.text,
+    surfaceVariant = palette.raised,
+    onSurfaceVariant = palette.textSecondary,
+    surfaceContainerLowest = palette.background,
+    surfaceContainerLow = palette.raised,
+    surfaceContainer = palette.raised,
+    surfaceContainerHigh = palette.raised,
+    surfaceContainerHighest = palette.hairline,
+    inverseSurface = palette.text,
+    inverseOnSurface = palette.background,
+    outline = palette.controlEdge,
+    outlineVariant = palette.hairline,
 )

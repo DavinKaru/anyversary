@@ -90,6 +90,12 @@ private fun ReminderTestScreen(tools: ReminderTestTools, onClose: () -> Unit, on
         Text("Reminder tests", style = MaterialTheme.typography.displaySmall)
         Action("Illustration gallery") { onOpen(Page.GALLERY) }
         Action("Perspective facts and quotes") { onOpen(Page.PERSPECTIVE) }
+        Action("Show onboarding again") {
+            run {
+                tools.preferences.update { it.copy(onboardingSeen = false) }
+                "Onboarding is reset. Close this screen: the app goes back to the welcome screens."
+            }
+        }
         Text(
             "Debug builds only. Notifications use the real wording and open the real screens when tapped.",
             style = MaterialTheme.typography.bodyMedium,

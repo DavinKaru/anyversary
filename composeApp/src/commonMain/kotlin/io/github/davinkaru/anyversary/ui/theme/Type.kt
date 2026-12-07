@@ -10,11 +10,13 @@ import androidx.compose.material3.Typography
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontFamily
+import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontVariation
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.fraunces
+import io.github.davinkaru.anyversary.resources.fraunces_italic
 import io.github.davinkaru.anyversary.resources.inter
 import org.jetbrains.compose.resources.Font
 
@@ -49,6 +51,22 @@ private fun inter(weight: FontWeight) = Font(
 fun frauncesDisplay(): FontFamily = FontFamily(
     fraunces(FontWeight.Normal, opticalSize = 96f),
     fraunces(FontWeight.SemiBold, opticalSize = 96f),
+)
+
+/** Fraunces Italic, for the "Anyversary" wordmark only (italic at title size reads busy). */
+@Composable
+fun frauncesItalic(): FontFamily = FontFamily(
+    Font(
+        resource = Res.font.fraunces_italic,
+        weight = FontWeight.Normal,
+        style = FontStyle.Italic,
+        variationSettings = FontVariation.Settings(
+            FontVariation.weight(FontWeight.Normal.weight),
+            FontVariation.Setting("opsz", 72f),
+            FontVariation.Setting("SOFT", 50f),
+            FontVariation.Setting("WONK", 0f),
+        ),
+    ),
 )
 
 /** Fraunces cut for title sizes. */

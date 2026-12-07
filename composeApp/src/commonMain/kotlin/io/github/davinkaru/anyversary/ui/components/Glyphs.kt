@@ -34,3 +34,140 @@ fun SettingsGlyph(color: Color, background: Color, modifier: Modifier = Modifier
         }
     }
 }
+
+/** A tick: chosen, or already passed. */
+@Composable
+fun CheckGlyph(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
+    Canvas(modifier) {
+        val stroke = size.minDimension * 0.12f
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.2f, size.height * 0.52f)
+            lineTo(size.width * 0.42f, size.height * 0.74f)
+            lineTo(size.width * 0.8f, size.height * 0.3f)
+        }
+        drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** A left-pointing chevron: back. */
+@Composable
+fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        val path = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.62f, size.height * 0.2f)
+            lineTo(size.width * 0.32f, size.height * 0.5f)
+            lineTo(size.width * 0.62f, size.height * 0.8f)
+        }
+        drawPath(path, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
+/** A cross: close. */
+@Composable
+fun CloseGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val stroke = 2.dp.toPx()
+        val a = size.minDimension * 0.25f
+        val b = size.minDimension * 0.75f
+        drawLine(color, Offset(a, a), Offset(b, b), stroke, StrokeCap.Round)
+        drawLine(color, Offset(b, a), Offset(a, b), stroke, StrokeCap.Round)
+    }
+}
+
+/** A box with an arrow leaving it: the link opens outside the app. */
+@Composable
+fun ExternalLinkGlyph(color: Color, modifier: Modifier = Modifier.size(16.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val box = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.45f, h * 0.2f)
+            lineTo(w * 0.2f, h * 0.2f)
+            lineTo(w * 0.2f, h * 0.8f)
+            lineTo(w * 0.8f, h * 0.8f)
+            lineTo(w * 0.8f, h * 0.55f)
+        }
+        drawPath(box, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+        drawLine(color, Offset(w * 0.5f, h * 0.5f), Offset(w * 0.85f, h * 0.15f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.6f, h * 0.15f), Offset(w * 0.85f, h * 0.15f), stroke, StrokeCap.Round)
+        drawLine(color, Offset(w * 0.85f, h * 0.15f), Offset(w * 0.85f, h * 0.4f), stroke, StrokeCap.Round)
+    }
+}
+
+/** Two crossing arrows: shuffle. */
+@Composable
+fun ShuffleGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.8.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val down = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.12f, h * 0.3f)
+            cubicTo(w * 0.45f, h * 0.3f, w * 0.5f, h * 0.7f, w * 0.85f, h * 0.7f)
+        }
+        val up = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.12f, h * 0.7f)
+            cubicTo(w * 0.45f, h * 0.7f, w * 0.5f, h * 0.3f, w * 0.85f, h * 0.3f)
+        }
+        drawPath(down, color, style = style)
+        drawPath(up, color, style = style)
+        listOf(h * 0.3f, h * 0.7f).forEach { y ->
+            drawLine(color, Offset(w * 0.85f, y), Offset(w * 0.72f, y - h * 0.12f), stroke, StrokeCap.Round)
+            drawLine(color, Offset(w * 0.85f, y), Offset(w * 0.72f, y + h * 0.12f), stroke, StrokeCap.Round)
+        }
+    }
+}
+
+/**
+ * A moment on the welcome screen's thread. With [glow], today's light: two soft see-through layers
+ * of its colour around the dot (the same treatment as the app icon's glow), not a blur.
+ */
+@Composable
+fun ThreadDot(color: Color, glow: Boolean, modifier: Modifier = Modifier.size(28.dp)) {
+    Canvas(modifier) {
+        val centre = Offset(size.width / 2, size.height / 2)
+        val outer = size.minDimension / 2
+        if (glow) {
+            drawCircle(color.copy(alpha = 0.14f), radius = outer, center = centre)
+            drawCircle(color.copy(alpha = 0.26f), radius = outer * 0.6f, center = centre)
+            drawCircle(color, radius = outer * 0.28f, center = centre)
+        } else {
+            drawCircle(color, radius = outer * 0.36f, center = centre)
+        }
+    }
+}
+
+/** A small line icon for the privacy rows: a crossed-out signal, a crossed-out person, or a tag. */
+@Composable
+fun PrivacyGlyph(kind: PrivacyGlyphKind, color: Color, modifier: Modifier = Modifier.size(24.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.8.dp.toPx()
+        val w = size.width
+        val h = size.height
+        val style = Stroke(stroke, cap = StrokeCap.Round)
+        when (kind) {
+            PrivacyGlyphKind.NO_INTERNET -> {
+                listOf(0.42f, 0.28f).forEach { r ->
+                    drawArc(color, 200f, 140f, false, Offset(w / 2 - w * r, h * 0.62f - h * r), androidx.compose.ui.geometry.Size(w * r * 2, h * r * 2), style = style)
+                }
+                drawCircle(color, radius = stroke, center = Offset(w / 2, h * 0.68f))
+            }
+            PrivacyGlyphKind.NO_ACCOUNT -> {
+                drawCircle(color, radius = w * 0.16f, center = Offset(w / 2, h * 0.34f), style = style)
+                drawArc(color, 180f, 180f, false, Offset(w * 0.22f, h * 0.6f), androidx.compose.ui.geometry.Size(w * 0.56f, h * 0.5f), style = style)
+            }
+            PrivacyGlyphKind.NO_ADS -> {
+                drawCircle(color, radius = w * 0.32f, center = Offset(w / 2, h / 2), style = style)
+                drawLine(color, Offset(w * 0.4f, h * 0.4f), Offset(w * 0.6f, h * 0.6f), stroke, StrokeCap.Round)
+            }
+        }
+        // Each is something the app doesn't do, so each is crossed out.
+        drawLine(color, Offset(w * 0.15f, h * 0.15f), Offset(w * 0.85f, h * 0.85f), stroke, StrokeCap.Round)
+    }
+}
+
+/** Which privacy row a [PrivacyGlyph] is for. */
+enum class PrivacyGlyphKind { NO_INTERNET, NO_ACCOUNT, NO_ADS }

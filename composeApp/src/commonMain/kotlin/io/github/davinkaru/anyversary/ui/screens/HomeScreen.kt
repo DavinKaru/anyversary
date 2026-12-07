@@ -39,6 +39,11 @@ import androidx.compose.runtime.Composable
 import org.jetbrains.compose.resources.pluralStringResource
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.rememberScrollState
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.Moment
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -56,7 +61,9 @@ import io.github.davinkaru.anyversary.resources.*
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.ui.components.SettingsGlyph
+import io.github.davinkaru.anyversary.ui.MomentsState
 import io.github.davinkaru.anyversary.ui.navigation.Screen
+import io.github.davinkaru.anyversary.ui.rememberMoments
 import io.github.davinkaru.anyversary.ui.theme.motionSpec
 import io.github.davinkaru.anyversary.ui.theme.toColor
 
@@ -67,8 +74,11 @@ fun HomeScreen(
     onSelectTab: (Screen) -> Unit,
     onNavigate: (Screen) -> Unit,
 ) {
-    val reminders = LocalAppServices.current.reminders
+    val services = LocalAppServices.current
+    val reminders = services.reminders
     val waiting by reminders.waitingCelebrations.collectAsState()
+    val moments by rememberMoments(services.moments)
+    val today = rememberToday { reminders.today() }
     val scope = rememberCoroutineScope()
 
     Scaffold(
@@ -81,7 +91,7 @@ fun HomeScreen(
             )
         },
         bottomBar = {
-            HomeBottomBar(onAddMoment = { onNavigate(Screen.AddMoment) })
+            HomeBottomBar(onAddMoment = { onNavigate(Screen.AddMoment()) })
         },
     ) { padding ->
         Crossfade(
@@ -91,14 +101,17 @@ fun HomeScreen(
         ) { tab ->
             when (tab) {
                 Screen.Tiles -> TilesPlaceholder(padding)
-                else -> TimelinePlaceholder(
+                else -> if ((moments as? MomentsState.Loaded)?.moments?.isEmpty() == true) {
+                    EmptyTimeline(today, padding, onAdd = { kind -> onNavigate(Screen.AddMoment(kind)) })
+                } else TimelinePlaceholder(
                     padding = padding,
+                    moments = (moments as? MomentsState.Loaded)?.moments.orEmpty(),
+                    onOpenMoment = { id -> onNavigate(Screen.Moment(id)) },
                     waiting = waiting.size,
                     onOpenWaiting = {
                         onNavigate(Screen.Celebration())
                         scope.launch { reminders.markCelebrationsSeen() }
                     },
-                    onOpenSample = { onNavigate(Screen.Moment(SampleMoments.piano.id)) },
                 )
             }
         }
@@ -188,20 +201,25 @@ private fun HomeBottomBar(onAddMoment: () -> Unit) {
     }
 }
 
+/**
+ * Until the timeline is built (Phase 6b): the moments added so far, oldest first, each opening its
+ * moment screen, plus any celebrations waiting.
+ */
 @Composable
 private fun TimelinePlaceholder(
     padding: PaddingValues,
+    moments: List<Moment>,
+    onOpenMoment: (MomentId) -> Unit,
     waiting: Int,
     onOpenWaiting: () -> Unit,
-    onOpenSample: () -> Unit,
 ) {
-    val sample = SampleMoments.piano
     Column(
         modifier = Modifier
             .fillMaxSize()
             .padding(padding)
+            .verticalScroll(rememberScrollState())
             .padding(horizontal = 20.dp, vertical = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
+        verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Text(
             text = stringResource(Res.string.timeline_placeholder),
@@ -223,27 +241,29 @@ private fun TimelinePlaceholder(
                 )
             }
         }
-        Surface(
-            onClick = onOpenSample,
-            shape = RoundedCornerShape(20.dp),
-            color = MaterialTheme.colorScheme.surfaceContainer,
-            border = BorderStroke(1.dp, MaterialTheme.colorScheme.outline),
-        ) {
-            Row(Modifier.padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
-                Box(
-                    Modifier
-                        .size(12.dp)
-                        .clip(CircleShape)
-                        .background(sample.colour.toColor()),
-                )
-                Spacer(Modifier.width(16.dp))
-                Column {
-                    Text(
-                        text = stringResource(Res.string.sample_moment),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        moments.sortedBy { it.date }.forEach { moment ->
+            Surface(
+                onClick = { onOpenMoment(moment.id) },
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.surfaceContainer,
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
+            ) {
+                Row(Modifier.fillMaxWidth().padding(18.dp), verticalAlignment = Alignment.CenterVertically) {
+                    Box(
+                        Modifier
+                            .size(12.dp)
+                            .clip(CircleShape)
+                            .background(moment.colour.toColor()),
                     )
-                    Text(text = sample.title, style = MaterialTheme.typography.titleLarge)
+                    Spacer(Modifier.width(16.dp))
+                    Column {
+                        Text(text = moment.title, style = MaterialTheme.typography.titleLarge)
+                        Text(
+                            text = MomentWording.whenItHappened(moment) ?: stringResource(moment.kind.label),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
                 }
             }
         }

@@ -1,0 +1,736 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens.setup
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ColumnScope
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.selectable
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.foundation.clickable
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedTextField
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
+import androidx.compose.ui.text.input.KeyboardCapitalization
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.illustration.IllustrationCatalog
+import io.github.davinkaru.anyversary.core.illustration.IllustrationMatcher
+import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.MomentColour
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.perspective.RemembranceQuotes
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.core.setup.DraftProblem
+import io.github.davinkaru.anyversary.core.setup.MomentDraft
+import io.github.davinkaru.anyversary.core.setup.OwnerChoice
+import io.github.davinkaru.anyversary.resources.*
+import io.github.davinkaru.anyversary.ui.components.ChoiceChip
+import io.github.davinkaru.anyversary.ui.components.CheckGlyph
+import io.github.davinkaru.anyversary.ui.components.DateField
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import io.github.davinkaru.anyversary.ui.components.PrimaryButton
+import io.github.davinkaru.anyversary.ui.components.QuietButton
+import io.github.davinkaru.anyversary.ui.components.SecondaryButton
+import io.github.davinkaru.anyversary.ui.components.fieldColours
+import io.github.davinkaru.anyversary.ui.components.focusRing
+import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import io.github.davinkaru.anyversary.ui.theme.numberStyle
+import io.github.davinkaru.anyversary.ui.theme.palette
+import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.datetime.LocalTime
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.StringResource
+import org.jetbrains.compose.resources.stringResource
+
+/** A step's frame: a scrolling body, and its buttons pinned at the bottom. */
+@Composable
+private fun StepPage(
+    headline: String,
+    subline: String? = null,
+    buttons: @Composable ColumnScope.() -> Unit,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+        ) {
+            Text(
+                headline,
+                style = MaterialTheme.typography.headlineMedium,
+                color = palette.text,
+                modifier = Modifier.semantics { heading() },
+            )
+            if (subline != null) {
+                Spacer(Modifier.height(8.dp))
+                Text(subline, style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+            }
+            Spacer(Modifier.height(24.dp))
+            content()
+        }
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
+    }
+}
+
+/** A question above its answers, as a small heading. */
+@Composable
+private fun Question(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.titleMedium,
+        color = palette.text,
+        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp).semantics { heading() },
+    )
+}
+
+/** Something to fix, in warm red, read out as soon as it appears. */
+@Composable
+private fun Problem(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium,
+        color = palette.warning,
+        modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+    )
+}
+
+// 1.1 · What kind of moment is it?
+
+private class KindOption(val kind: MomentKind, val title: StringResource, val subtitle: StringResource)
+
+private val KindOptions = listOf(
+    KindOption(MomentKind.BIRTHDAY, Res.string.setup_kind_birthday, Res.string.setup_kind_birthday_sub),
+    KindOption(MomentKind.ANNIVERSARY, Res.string.setup_kind_anniversary, Res.string.setup_kind_anniversary_sub),
+    KindOption(MomentKind.STARTED, Res.string.setup_kind_started, Res.string.setup_kind_started_sub),
+    KindOption(MomentKind.ACHIEVED, Res.string.setup_kind_achieved, Res.string.setup_kind_achieved_sub),
+    KindOption(MomentKind.REMEMBRANCE, Res.string.setup_kind_remembrance, Res.string.setup_kind_remembrance_sub),
+    KindOption(MomentKind.OTHER, Res.string.setup_kind_other, Res.string.setup_kind_other_sub),
+)
+
+@Composable
+internal fun KindStep(onPick: (MomentKind) -> Unit) {
+    StepPage(
+        headline = stringResource(Res.string.setup_kind_headline),
+        subline = stringResource(Res.string.setup_kind_subline),
+        buttons = {},
+    ) {
+        // Two across; one across when the text is large, so cards grow rather than clip.
+        val perRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            KindOptions.chunked(perRow).forEach { row ->
+                // Cards in a row share one height, and every row is at least as tall as the tallest
+                // card at the usual text size, so the grid reads as even tiles.
+                Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { option -> KindCard(option, Modifier.weight(1f).fillMaxHeight().heightIn(min = 184.dp)) { onPick(option.kind) } }
+                    if (row.size < perRow) Spacer(Modifier.weight(1f))
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun KindCard(option: KindOption, modifier: Modifier, onClick: () -> Unit) {
+    val colour = option.kind.defaultColour.toColor()
+    val title = stringResource(option.title)
+    val subtitle = stringResource(option.subtitle)
+    Column(
+        modifier
+            .focusRing(20.dp)
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.tintedSurface(colour, 0.16f))
+            .clickable(role = Role.Button, onClick = onClick)
+            .semantics(mergeDescendants = true) { contentDescription = "$title. $subtitle" }
+            .padding(14.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        // The illustration sits above the words, never under them. The sprig never moves.
+        Illustration(
+            id = option.kind.defaultIllustrationId,
+            colour = colour,
+            still = option.kind == MomentKind.REMEMBRANCE,
+            modifier = Modifier.size(64.dp),
+        )
+        Column(Modifier.padding(top = 8.dp)) {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textOnTint)
+        }
+    }
+}
+
+// 1.2 · Who, what, when
+
+@OptIn(ExperimentalLayoutApi::class)
+@Composable
+internal fun DetailsStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onContinue: () -> Unit) {
+    val services = LocalAppServices.current
+    val today = remember { services.reminders.today() }
+    val matcher = remember { IllustrationMatcher() }
+    var attempted by rememberSaveable { mutableStateOf(false) }
+    val colour = draft.colour.toColor()
+    val problems = if (attempted) draft.problems(today) else emptyList()
+
+    // The illustration follows what the person types; a remembrance is always the still sprig.
+    val matched = remember(draft.kind, draft.matchText()) {
+        if (draft.kind == MomentKind.REMEMBRANCE) draft.kind.defaultIllustrationId else matcher.best(draft.kind, draft.matchText()).id
+    }
+    LaunchedEffect(matched) { if (draft.illustrationId != matched) onChange(draft.copy(illustrationId = matched)) }
+
+    StepPage(
+        headline = stringResource(KindOptions.first { it.kind == draft.kind }.title),
+        buttons = {
+            PrimaryButton(stringResource(Res.string.action_continue), colour = colour, onClick = {
+                attempted = true
+                if (draft.problems(today).isEmpty()) onContinue()
+            })
+        },
+    ) {
+        KindChip(draft, matched, colour)
+
+        // Whose moment is it?
+        val owners = MomentDraft.ownerOptions(draft.kind)
+        if (owners.isNotEmpty()) {
+            Question(stringResource(ownerQuestion(draft.kind)))
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                owners.forEach { owner ->
+                    ChoiceChip(
+                        text = stringResource(ownerLabel(draft.kind, owner)),
+                        selected = draft.owner == owner,
+                        onClick = { onChange(draft.copy(owner = owner)) },
+                        colour = colour,
+                    )
+                }
+            }
+        }
+
+        if (draft.kind == MomentKind.REMEMBRANCE) Question(stringResource(Res.string.setup_remembering))
+        if (draft.asksName) {
+            val label = stringResource(if (draft.kind == MomentKind.ANNIVERSARY) Res.string.setup_their_names else Res.string.setup_their_name)
+            Spacer(Modifier.height(12.dp))
+            TextInput(label, draft.name) { onChange(draft.copy(name = it)) }
+            if (DraftProblem.NEEDS_NAME in problems) Problem(stringResource(Res.string.problem_name))
+        }
+        if (draft.asksWithName) {
+            Spacer(Modifier.height(12.dp))
+            TextInput(stringResource(Res.string.setup_you_and), draft.withName) { onChange(draft.copy(withName = it)) }
+            if (DraftProblem.NEEDS_WITH_NAME in problems) Problem(stringResource(Res.string.problem_with_name))
+        }
+
+        if (draft.kind == MomentKind.ANNIVERSARY) {
+            Question(stringResource(Res.string.setup_occasion_question))
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                listOf(
+                    AnniversaryOccasion.WEDDING to Res.string.setup_occasion_wedding,
+                    AnniversaryOccasion.GETTING_TOGETHER to Res.string.setup_occasion_together,
+                    AnniversaryOccasion.ENGAGEMENT to Res.string.setup_occasion_engagement,
+                    AnniversaryOccasion.OTHER to Res.string.setup_occasion_other,
+                ).forEach { (occasion, label) ->
+                    ChoiceChip(stringResource(label), draft.occasion == occasion, onClick = { onChange(draft.copy(occasion = occasion)) }, colour = colour)
+                }
+            }
+            if (DraftProblem.NEEDS_OCCASION in problems) Problem(stringResource(Res.string.problem_occasion))
+        }
+
+        if (draft.asksPhrase) {
+            Question(stringResource(phraseQuestion(draft.kind)))
+            TextInput(
+                label = null,
+                value = draft.phrase,
+                prefix = phrasePrefix(draft),
+                accessibleLabel = stringResource(phraseQuestion(draft.kind)),
+                capitalise = false,
+            ) { onChange(draft.copy(phrase = it)) }
+            if (DraftProblem.NEEDS_PHRASE in problems) Problem(stringResource(Res.string.problem_phrase))
+        }
+
+        val question = dateQuestion(draft)
+        Question(question)
+        DateField(
+            question = question,
+            day = draft.day,
+            month = draft.month,
+            year = draft.year,
+            onChange = { d, m, y -> onChange(draft.copy(day = d, month = m, year = y)) },
+            dayOptional = draft.dayIsOptional,
+        )
+        when {
+            DraftProblem.NEEDS_DATE in problems -> Problem(stringResource(Res.string.problem_date))
+            DraftProblem.NO_SUCH_DATE in problems -> Problem(stringResource(Res.string.problem_no_such_date))
+            DraftProblem.IN_THE_FUTURE in problems -> Problem(stringResource(Res.string.problem_future))
+        }
+        Spacer(Modifier.height(8.dp))
+        Text(stringResource(dateHelper(draft.kind)), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+    }
+}
+
+/** The kind, with the illustration that matches what the person has written so far. */
+@Composable
+private fun KindChip(draft: MomentDraft, illustrationId: String, colour: Color) {
+    val name = IllustrationCatalog.all.firstOrNull { it.id == illustrationId }?.name ?: illustrationId
+    val illustrationLabel = stringResource(Res.string.setup_illustration_label, name)
+    Row(
+        Modifier
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.tintedSurface(colour, 0.18f))
+            .semantics(mergeDescendants = true) { contentDescription = illustrationLabel; liveRegion = LiveRegionMode.Polite }
+            .padding(end = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Illustration(illustrationId, colour, Modifier.size(56.dp), still = draft.kind == MomentKind.REMEMBRANCE)
+        Spacer(Modifier.width(6.dp))
+        Column {
+            Text(stringResource(KindOptions.first { it.kind == draft.kind }.title), style = MaterialTheme.typography.titleSmall, color = palette.text)
+            Text(stringResource(Res.string.setup_illustration_later), style = MaterialTheme.typography.bodySmall, color = palette.textOnTint)
+        }
+    }
+}
+
+@Composable
+private fun TextInput(
+    label: String?,
+    value: String,
+    prefix: String? = null,
+    accessibleLabel: String? = null,
+    capitalise: Boolean = true,
+    onValue: (String) -> Unit,
+) {
+    OutlinedTextField(
+        value = value,
+        onValueChange = onValue,
+        label = if (label != null) {
+            { Text(label) }
+        } else {
+            null
+        },
+        prefix = if (prefix != null) {
+            { Text("$prefix ", color = palette.textOnTint) }
+        } else {
+            null
+        },
+        singleLine = true,
+        keyboardOptions = KeyboardOptions(
+            capitalization = if (capitalise) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+            imeAction = ImeAction.Next,
+        ),
+        textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.text),
+        colors = fieldColours(),
+        modifier = Modifier.fillMaxWidth().then(
+            if (accessibleLabel != null) Modifier.semantics { contentDescription = accessibleLabel } else Modifier,
+        ),
+    )
+}
+
+private fun ownerQuestion(kind: MomentKind) = when (kind) {
+    MomentKind.BIRTHDAY -> Res.string.setup_owner_birthday
+    MomentKind.ANNIVERSARY -> Res.string.setup_owner_anniversary
+    MomentKind.STARTED -> Res.string.setup_owner_started
+    MomentKind.ACHIEVED -> Res.string.setup_owner_achieved
+    else -> Res.string.setup_owner_other
+}
+
+private fun ownerLabel(kind: MomentKind, owner: OwnerChoice): StringResource {
+    val doing = kind == MomentKind.STARTED || kind == MomentKind.ACHIEVED
+    return when (owner) {
+        OwnerChoice.MINE -> if (doing) Res.string.setup_owner_i_did else Res.string.setup_owner_mine
+        OwnerChoice.SOMEONE -> if (doing) Res.string.setup_owner_someone_else else Res.string.setup_owner_someone
+        OwnerChoice.OURS -> if (doing) Res.string.setup_owner_we_did else Res.string.setup_owner_ours
+    }
+}
+
+private fun phraseQuestion(kind: MomentKind) = when (kind) {
+    MomentKind.STARTED -> Res.string.setup_phrase_started
+    MomentKind.ACHIEVED -> Res.string.setup_phrase_achieved
+    MomentKind.ANNIVERSARY -> Res.string.setup_phrase_anniversary
+    else -> Res.string.setup_phrase_other
+}
+
+/** The fixed start of the sentence the person finishes: "I started", "Sam started", "The day we". */
+@Composable
+private fun phrasePrefix(draft: MomentDraft): String {
+    val name = draft.name.trim()
+    return when (draft.kind) {
+        MomentKind.STARTED -> when (draft.ownerChoice) {
+            OwnerChoice.OURS -> stringResource(Res.string.setup_prefix_we_started)
+            OwnerChoice.SOMEONE -> if (name.isEmpty()) stringResource(Res.string.setup_prefix_they_started) else stringResource(Res.string.setup_prefix_someone_started, name)
+            else -> stringResource(Res.string.setup_prefix_i_started)
+        }
+        MomentKind.ACHIEVED -> when (draft.ownerChoice) {
+            OwnerChoice.OURS -> stringResource(Res.string.setup_prefix_we)
+            OwnerChoice.SOMEONE -> name.ifEmpty { stringResource(Res.string.setup_prefix_they) }
+            else -> stringResource(Res.string.setup_prefix_i)
+        }
+        else -> when (draft.ownerChoice) {
+            OwnerChoice.OURS -> stringResource(Res.string.setup_prefix_the_day_we)
+            OwnerChoice.SOMEONE -> if (name.isEmpty()) stringResource(Res.string.setup_prefix_the_day_they) else stringResource(Res.string.setup_prefix_the_day_someone, name)
+            else -> stringResource(Res.string.setup_prefix_the_day_i)
+        }
+    }
+}
+
+/** The date question, which is also the accessible label of the date field. */
+@Composable
+private fun dateQuestion(draft: MomentDraft): String {
+    val name = draft.name.trim()
+    val someone = draft.ownerChoice == OwnerChoice.SOMEONE
+    return when (draft.kind) {
+        MomentKind.BIRTHDAY -> when {
+            !someone -> stringResource(Res.string.setup_date_birthday_mine)
+            name.isEmpty() -> stringResource(Res.string.setup_date_birthday_them)
+            else -> stringResource(Res.string.setup_date_birthday_someone, name)
+        }
+        MomentKind.ANNIVERSARY -> stringResource(
+            when (draft.occasion) {
+                AnniversaryOccasion.WEDDING -> Res.string.setup_date_wedding
+                AnniversaryOccasion.GETTING_TOGETHER -> if (someone) Res.string.setup_date_together_them else Res.string.setup_date_together
+                AnniversaryOccasion.ENGAGEMENT -> Res.string.setup_date_engagement
+                else -> Res.string.setup_date_anniversary_other
+            },
+        )
+        MomentKind.STARTED -> stringResource(if (someone) Res.string.setup_date_started_them else Res.string.setup_date_started_mine)
+        MomentKind.ACHIEVED -> stringResource(if (someone) Res.string.setup_date_achieved_them else Res.string.setup_date_achieved_mine)
+        MomentKind.REMEMBRANCE -> stringResource(Res.string.setup_date_remembrance)
+        MomentKind.OTHER -> stringResource(Res.string.setup_date_other)
+    }
+}
+
+private fun dateHelper(kind: MomentKind) = when (kind) {
+    MomentKind.BIRTHDAY -> Res.string.setup_helper_birthday
+    MomentKind.ANNIVERSARY -> Res.string.setup_helper_anniversary
+    MomentKind.STARTED -> Res.string.setup_helper_started
+    MomentKind.ACHIEVED -> Res.string.setup_helper_achieved
+    MomentKind.REMEMBRANCE -> Res.string.setup_helper_remembrance
+    MomentKind.OTHER -> Res.string.setup_helper_other
+}
+
+// 1.3 · Remembrance only: a quote on the day?
+
+@Composable
+internal fun QuoteStep(draft: MomentDraft, onAnswer: (Boolean) -> Unit) {
+    val example = remember {
+        RemembranceQuotes.bundled.quotes.let { quotes -> quotes.firstOrNull { it.attribution.startsWith("Thomas Campbell") } ?: quotes.firstOrNull() }
+    }
+    val sand = draft.colour.toColor()
+    Box(Modifier.fillMaxSize()) {
+        StepPage(
+            headline = stringResource(Res.string.setup_quote_headline),
+            subline = stringResource(Res.string.setup_quote_body, MomentWording.possessive(draft.name.trim())),
+            buttons = {
+                SecondaryButton(stringResource(Res.string.setup_quote_yes), onClick = { onAnswer(true) }, edge = palette.text)
+                SecondaryButton(stringResource(Res.string.setup_quote_no), onClick = { onAnswer(false) }, edge = palette.text)
+            },
+        ) {
+            if (example != null) {
+                Column(
+                    Modifier
+                        .fillMaxWidth()
+                        .clip(RoundedCornerShape(20.dp))
+                        .background(palette.raised)
+                        .semantics(mergeDescendants = true) { }
+                        .padding(20.dp),
+                ) {
+                    Text(
+                        example.lines.joinToString("\n"),
+                        style = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 28.sp),
+                        color = palette.text,
+                    )
+                    Spacer(Modifier.height(10.dp))
+                    Text("— ${example.attribution}", style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+            Text(stringResource(Res.string.setup_quote_note), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+            // A large still sprig at low opacity, below the words, bleeding off the right edge.
+            Box(Modifier.fillMaxWidth().height(200.dp)) {
+                Illustration(
+                    id = MomentKind.REMEMBRANCE.defaultIllustrationId,
+                    colour = sand,
+                    still = true,
+                    modifier = Modifier.align(Alignment.CenterEnd).offset(x = 70.dp).size(220.dp).alpha(0.2f),
+                )
+            }
+        }
+    }
+}
+
+// 1.4 · Pick a colour for it
+
+private val ColourNames = mapOf(
+    MomentColour.AMBER to Res.string.colour_amber,
+    MomentColour.ROSE to Res.string.colour_rose,
+    MomentColour.SKY to Res.string.colour_sky,
+    MomentColour.LILAC to Res.string.colour_lilac,
+    MomentColour.SAGE to Res.string.colour_sage,
+    MomentColour.SAND to Res.string.colour_sand,
+)
+
+private fun kindPhrase(kind: MomentKind) = when (kind) {
+    MomentKind.BIRTHDAY -> Res.string.setup_colour_kind_birthday
+    MomentKind.ANNIVERSARY -> Res.string.setup_colour_kind_anniversary
+    MomentKind.STARTED -> Res.string.setup_colour_kind_started
+    MomentKind.ACHIEVED -> Res.string.setup_colour_kind_achieved
+    MomentKind.REMEMBRANCE -> Res.string.setup_colour_kind_remembrance
+    MomentKind.OTHER -> Res.string.setup_colour_kind_other
+}
+
+@Composable
+internal fun ColourStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onContinue: () -> Unit) {
+    val services = LocalAppServices.current
+    val colour = draft.colour.toColor()
+    StepPage(
+        headline = stringResource(Res.string.setup_colour_headline),
+        subline = stringResource(
+            Res.string.setup_colour_body,
+            stringResource(ColourNames.getValue(draft.kind.defaultColour)),
+            stringResource(kindPhrase(draft.kind)),
+        ),
+        buttons = { PrimaryButton(stringResource(Res.string.action_continue), onClick = onContinue, colour = colour) },
+    ) {
+        val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            MomentColour.entries.chunked(perRow).forEach { row ->
+                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                    row.forEach { option -> Swatch(option, option == draft.colour, Modifier.weight(1f)) { onChange(draft.copy(colour = option)) } }
+                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
+                }
+            }
+        }
+        Spacer(Modifier.height(28.dp))
+        ColourPreview(draft, colour, services)
+    }
+}
+
+@Composable
+private fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+    val name = stringResource(ColourNames.getValue(colour))
+    Column(
+        modifier
+            .focusRing(16.dp)
+            .clip(RoundedCornerShape(16.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .semantics { contentDescription = name }
+            .padding(vertical = 6.dp),
+        horizontalAlignment = Alignment.CenterHorizontally,
+    ) {
+        Box(
+            Modifier
+                .size(68.dp)
+                .then(if (selected) Modifier.border(2.dp, palette.text, CircleShape) else Modifier)
+                .padding(if (selected) 5.dp else 0.dp)
+                .clip(CircleShape)
+                .background(colour.toColor()),
+            contentAlignment = Alignment.Center,
+        ) {
+            // A tick as well as the ring, so the choice never rests on colour alone.
+            if (selected) CheckGlyph(palette.background, Modifier.size(26.dp))
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(name, style = MaterialTheme.typography.labelLarge, color = palette.text)
+    }
+}
+
+/** A mini tile and a celebration chip in the chosen colour, from the real milestone engine. */
+@Composable
+private fun ColourPreview(draft: MomentDraft, colour: Color, services: io.github.davinkaru.anyversary.AppServices) {
+    val today = remember { services.reminders.today() }
+    val moment = remember(draft) { runCatching { draft.toMoment(MomentId("preview"), today) }.getOrNull() } ?: return
+    val engine = services.reminders.milestones
+    val days = remember(moment) { engine.countAt(moment, CountingUnit.DAYS, today) }
+    val next = remember(moment) { engine.nextMilestone(moment, today) }
+    val number = days?.let { MomentWording.count(CountingUnit.DAYS, it) } ?: MomentWording.reveal(moment, 0).number
+    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { }) {
+        Column(
+            Modifier
+                .weight(1f)
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.tintedSurface(colour, 0.16f))
+                .padding(14.dp),
+        ) {
+            Text(moment.title, style = MaterialTheme.typography.titleSmall, color = palette.text)
+            Text(number, style = numberStyle().copy(fontSize = 28.sp, lineHeight = 34.sp), color = colour)
+        }
+        if (next != null) {
+            Box(
+                Modifier.clip(CircleShape).background(colour).padding(horizontal = 16.dp, vertical = 10.dp),
+            ) {
+                Text(
+                    next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(next.moment, next),
+                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
+                    color = palette.background,
+                )
+            }
+        }
+    }
+}
+
+// 1.5 · Would you like a heads-up?
+
+@Composable
+internal fun HeadsUpStep(
+    draft: MomentDraft,
+    onChange: (MomentDraft) -> Unit,
+    saving: Boolean,
+    saveFailed: Boolean,
+    onAdd: () -> Unit,
+) {
+    val services = LocalAppServices.current
+    val scope = rememberCoroutineScope()
+    val colour = draft.colour.toColor()
+    var time by remember { mutableStateOf<LocalTime?>(null) }
+    var willAsk by remember { mutableStateOf(false) }
+    var changingTime by rememberSaveable { mutableStateOf(false) }
+    LaunchedEffect(Unit) {
+        time = services.reminders.settings().deliveryTime
+        willAsk = services.reminders.willAskPermission()
+    }
+
+    StepPage(
+        headline = stringResource(Res.string.setup_headsup_headline),
+        subline = stringResource(Res.string.setup_headsup_subline),
+        buttons = {
+            if (willAsk) {
+                Text(
+                    stringResource(Res.string.setup_headsup_permission),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.textOnTint,
+                )
+            }
+            if (saveFailed) Problem(stringResource(Res.string.setup_save_failed))
+            PrimaryButton(stringResource(Res.string.setup_add), onClick = onAdd, colour = colour, modifier = Modifier.alpha(if (saving) 0.6f else 1f))
+        },
+    ) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            listOf(
+                Triple(HeadsUp.NONE, Res.string.setup_headsup_none, Res.string.setup_headsup_none_sub),
+                Triple(HeadsUp.DAY_BEFORE, Res.string.setup_headsup_day, Res.string.setup_headsup_day_sub),
+                Triple(HeadsUp.WEEK_BEFORE, Res.string.setup_headsup_week, Res.string.setup_headsup_week_sub),
+            ).forEach { (choice, title, subtitle) ->
+                RadioCard(
+                    title = stringResource(title),
+                    subtitle = stringResource(subtitle),
+                    selected = draft.headsUpOrDefault == choice,
+                    colour = colour,
+                ) { onChange(draft.copy(headsUp = choice)) }
+            }
+        }
+        val shown = time
+        if (shown != null) {
+            Spacer(Modifier.height(20.dp))
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Text(
+                    stringResource(Res.string.setup_headsup_time, clockTime(shown)),
+                    style = MaterialTheme.typography.bodyLarge,
+                    color = palette.text,
+                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+                QuietButton(stringResource(Res.string.setup_headsup_change_time), onClick = { changingTime = !changingTime })
+            }
+            if (changingTime) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                    listOf(-30 to Res.string.setup_headsup_earlier, 30 to Res.string.setup_headsup_later).forEach { (minutes, label) ->
+                        SecondaryButton(stringResource(label), modifier = Modifier.weight(1f), onClick = {
+                            val moved = shifted(shown, minutes)
+                            time = moved
+                            scope.launch { services.reminders.setDeliveryTime(moved) }
+                        })
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, onClick: () -> Unit) {
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = MinTouchTarget)
+            .focusRing(18.dp)
+            .clip(RoundedCornerShape(18.dp))
+            .background(if (selected) palette.tintedSurface(colour, 0.22f) else palette.raised)
+            .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.controlEdge, RoundedCornerShape(18.dp))
+            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .padding(16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Box(
+            Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) colour else palette.controlEdge, CircleShape).clearAndSetSemantics { },
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(colour))
+        }
+        Spacer(Modifier.width(14.dp))
+        Column {
+            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text)
+            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+        }
+    }
+}
+
+/** "9:00 am", "6:30 pm". */
+internal fun clockTime(time: LocalTime): String {
+    val hour = time.hour % 12
+    val minute = time.minute.toString().padStart(2, '0')
+    return "${if (hour == 0) 12 else hour}:$minute ${if (time.hour < 12) "am" else "pm"}"
+}
+
+/** [time] moved by [minutes], wrapping round midnight. */
+internal fun shifted(time: LocalTime, minutes: Int): LocalTime {
+    val total = ((time.hour * 60 + time.minute + minutes) % (24 * 60) + 24 * 60) % (24 * 60)
+    return LocalTime(total / 60, total % 60)
+}

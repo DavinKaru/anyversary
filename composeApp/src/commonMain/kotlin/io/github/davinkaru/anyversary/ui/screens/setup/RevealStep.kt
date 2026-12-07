@@ -1,0 +1,185 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens.setup
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
+import androidx.compose.runtime.remember
+import io.github.davinkaru.anyversary.resources.reveal_show_earlier
+import io.github.davinkaru.anyversary.ui.components.QuietButton
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.milestone.Milestone
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.perspective.PerspectiveFacts
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.reveal_next_remembrance
+import io.github.davinkaru.anyversary.resources.reveal_next_up
+import io.github.davinkaru.anyversary.resources.reveal_passed
+import io.github.davinkaru.anyversary.resources.reveal_remembrance_note
+import io.github.davinkaru.anyversary.resources.reveal_see_timeline
+import io.github.davinkaru.anyversary.ui.components.CheckGlyph
+import io.github.davinkaru.anyversary.ui.components.PerspectiveDeck
+import io.github.davinkaru.anyversary.ui.components.PrimaryButton
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import io.github.davinkaru.anyversary.ui.theme.numberStyle
+import io.github.davinkaru.anyversary.ui.theme.palette
+import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.daysUntil
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The reveal after adding a moment: its sentence with the number in the middle, read as one; then,
+ * for most moments, the perspective deck, the milestones already passed (oldest first) and the
+ * next one. A remembrance gets a quiet note and its next remembrance day instead.
+ */
+@Composable
+internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit) {
+    val services = LocalAppServices.current
+    val moment by produceState<Moment?>(null, momentId) { value = services.moments.get(momentId) }
+    val shown = moment ?: return
+    val today = remember { services.reminders.today() }
+    val engine = services.reminders.milestones
+    val colour = shown.colour.toColor()
+    val remembrance = shown.kind == MomentKind.REMEMBRANCE
+
+    Column(Modifier.fillMaxSize()) {
+        Column(
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
+        ) {
+            val days = remember(shown) { engine.countAt(shown, CountingUnit.DAYS, today) ?: 0L }
+            val sentence = remember(shown, days) { MomentWording.reveal(shown, days) }
+            Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = sentence.sentence; heading() }) {
+                if (sentence.lead.isNotEmpty()) {
+                    Text(sentence.lead, style = TextStyle(fontFamily = frauncesText(), fontSize = 24.sp, lineHeight = 32.sp), color = palette.text)
+                }
+                Text(
+                    sentence.number,
+                    style = numberStyle().copy(fontSize = 64.sp, lineHeight = 72.sp),
+                    // A remembrance's number is never in a bright colour.
+                    color = if (remembrance) palette.text else colour,
+                )
+                Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 24.sp, lineHeight = 32.sp), color = palette.text)
+            }
+
+            if (remembrance) {
+                Text(stringResource(Res.string.reveal_remembrance_note), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+                engine.nextMilestone(shown, today, CountingUnit.YEARS)?.let { next ->
+                    NextCard(stringResource(Res.string.reveal_next_remembrance), next, today, palette.raised)
+                }
+            } else {
+                val deck = remember(shown) { PerspectiveFacts().deck(shown, today) }
+                PerspectiveDeck(deck, colour)
+                // Newest first: the three most recent, then the rest on request.
+                val passed = remember(shown) { engine.passedMilestones(shown, today).sortedByDescending { it.date } }
+                if (passed.isNotEmpty()) {
+                    var showAll by remember(shown) { mutableStateOf(false) }
+                    Column {
+                        Text(
+                            stringResource(Res.string.reveal_passed),
+                            style = MaterialTheme.typography.titleMedium,
+                            color = palette.text,
+                            modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp),
+                        )
+                        val visible = if (showAll) passed else passed.take(RECENT_PASSED)
+                        visible.forEach { milestone -> PassedRow(milestone, colour) }
+                        if (!showAll && passed.size > RECENT_PASSED) {
+                            QuietButton(stringResource(Res.string.reveal_show_earlier), onClick = { showAll = true })
+                        }
+                    }
+                }
+                engine.nextMilestone(shown, today)?.let { next ->
+                    NextCard(stringResource(Res.string.reveal_next_up), next, today, palette.tintedSurface(colour, 0.16f))
+                }
+            }
+        }
+        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp)) {
+            PrimaryButton(
+                stringResource(Res.string.reveal_see_timeline),
+                onClick = onSeeTimeline,
+                colour = if (remembrance) palette.text else colour,
+            )
+        }
+    }
+}
+
+/** How many passed milestones the reveal shows before "Show earlier milestones". */
+private const val RECENT_PASSED = 3
+
+@Composable
+private fun PassedRow(milestone: Milestone, colour: Color) {
+    Row(
+        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { },
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        CheckGlyph(colour, Modifier.size(20.dp).clearAndSetSemantics { })
+        Spacer(Modifier.width(12.dp))
+        Text(
+            MomentWording.count(milestone.unit, milestone.value ?: 0L),
+            style = MaterialTheme.typography.bodyLarge,
+            color = palette.text,
+            modifier = Modifier.weight(1f),
+        )
+        Text(MomentWording.date(milestone.date), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+    }
+}
+
+/** "Next up: 500 days, in 7 weeks · Wednesday 27 January 2027". */
+@Composable
+private fun NextCard(title: String, next: Milestone, today: LocalDate, surface: Color) {
+    // A birthday without a year has no count: its milestone is just "Sam’s birthday".
+    val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(next.moment, next)
+    val line = "$what, ${MomentWording.inTime(today.daysUntil(next.date).toLong())} · " +
+        MomentWording.fullDate(next.date)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(surface)
+            .semantics(mergeDescendants = true) { }
+            .padding(18.dp),
+    ) {
+        Text(title, style = MaterialTheme.typography.labelLarge, color = palette.textOnTint)
+        Spacer(Modifier.height(4.dp))
+        Text(line, style = MaterialTheme.typography.titleMedium, color = palette.text)
+    }
+}
