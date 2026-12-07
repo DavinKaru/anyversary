@@ -2,4 +2,12 @@
 <resources>
     <!-- The launcher label. All other copy is shared, in composeApp/src/commonMain/composeResources. -->
     <string name="app_name">Anyversary</string>
+
+    <!-- Notification channels, shown in the system notification settings. -->
+    <string name="channel_milestones">Milestones</string>
+    <string name="channel_milestones_description">On the day a big milestone arrives.</string>
+    <string name="channel_heads_up">Heads-ups</string>
+    <string name="channel_heads_up_description">A day or a week before a big milestone, for moments where you asked for one.</string>
+    <string name="channel_remembrance">Remembrance days</string>
+    <string name="channel_remembrance_description">A quiet note on the days you remember someone.</string>
 </resources>

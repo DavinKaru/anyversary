@@ -30,13 +30,21 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.graphicsLayer
 import org.jetbrains.compose.resources.stringResource
 import androidx.compose.ui.unit.dp
 import io.github.davinkaru.anyversary.resources.*
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.core.storage.MomentsFileException
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.numberStyle
@@ -45,7 +53,7 @@ import io.github.davinkaru.anyversary.ui.theme.toColor
 /** One moment in detail. */
 @Composable
 fun MomentScreen(screen: Screen.Moment, onBack: () -> Unit, onPreviewCelebration: () -> Unit) {
-    val moment = SampleMoments.byId(screen.id)
+    val moment = rememberMoment(screen.id)
     PlaceholderScreen(
         title = moment?.title ?: stringResource(Res.string.moment_title),
         description = stringResource(Res.string.moment_placeholder),
@@ -67,11 +75,23 @@ fun AddMomentScreen(onBack: () -> Unit) {
     )
 }
 
-/** A milestone being celebrated. The glow is still when the user has asked for reduced motion. */
+/**
+ * A milestone being celebrated. The glow is still when the user has asked for reduced motion. A
+ * remembrance day is quiet instead: no glow, no number, no "celebration".
+ */
 @Composable
-fun CelebrationScreen(onBack: () -> Unit) {
+fun CelebrationScreen(screen: Screen.Celebration, onBack: () -> Unit) {
+    val moment = screen.momentId?.let { rememberMoment(it) }
+    if (moment?.kind == MomentKind.REMEMBRANCE) {
+        PlaceholderScreen(
+            title = moment.title,
+            description = stringResource(Res.string.remembrance_day_placeholder, MomentWording.rememberedName(moment)),
+            onBack = onBack,
+        )
+        return
+    }
     PlaceholderScreen(
-        title = stringResource(Res.string.celebration_title),
+        title = moment?.title ?: stringResource(Res.string.celebration_title),
         description = stringResource(Res.string.celebration_placeholder),
         onBack = onBack,
     ) {
@@ -104,6 +124,20 @@ private fun CelebrationGlow() {
             scaleY = pulse.value
         },
     )
+}
+
+/** The saved moment with [id] (or a sample one), once it has loaded; null if there's none. */
+@Composable
+private fun rememberMoment(id: MomentId): Moment? {
+    val moments = LocalAppServices.current.moments
+    val moment by produceState(initialValue = SampleMoments.byId(id), id) {
+        value = try {
+            moments.get(id)
+        } catch (e: MomentsFileException) {
+            null
+        } ?: SampleMoments.byId(id)
+    }
+    return moment
 }
 
 /** A themed stand-in for a screen still to be built: its name in Fraunces and one line of copy. */

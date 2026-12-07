@@ -36,6 +36,11 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import org.jetbrains.compose.resources.pluralStringResource
+import kotlinx.coroutines.launch
+import io.github.davinkaru.anyversary.LocalAppServices
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -62,6 +67,10 @@ fun HomeScreen(
     onSelectTab: (Screen) -> Unit,
     onNavigate: (Screen) -> Unit,
 ) {
+    val reminders = LocalAppServices.current.reminders
+    val waiting by reminders.waitingCelebrations.collectAsState()
+    val scope = rememberCoroutineScope()
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -84,6 +93,11 @@ fun HomeScreen(
                 Screen.Tiles -> TilesPlaceholder(padding)
                 else -> TimelinePlaceholder(
                     padding = padding,
+                    waiting = waiting.size,
+                    onOpenWaiting = {
+                        onNavigate(Screen.Celebration())
+                        scope.launch { reminders.markCelebrationsSeen() }
+                    },
                     onOpenSample = { onNavigate(Screen.Moment(SampleMoments.piano.id)) },
                 )
             }
@@ -175,7 +189,12 @@ private fun HomeBottomBar(onAddMoment: () -> Unit) {
 }
 
 @Composable
-private fun TimelinePlaceholder(padding: PaddingValues, onOpenSample: () -> Unit) {
+private fun TimelinePlaceholder(
+    padding: PaddingValues,
+    waiting: Int,
+    onOpenWaiting: () -> Unit,
+    onOpenSample: () -> Unit,
+) {
     val sample = SampleMoments.piano
     Column(
         modifier = Modifier
@@ -189,6 +208,21 @@ private fun TimelinePlaceholder(padding: PaddingValues, onOpenSample: () -> Unit
             style = MaterialTheme.typography.bodyLarge,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
+        // Milestones that arrived while the app was closed (placeholder until Phase 6).
+        if (waiting > 0) {
+            Surface(
+                onClick = onOpenWaiting,
+                shape = RoundedCornerShape(20.dp),
+                color = MaterialTheme.colorScheme.primary,
+                contentColor = MaterialTheme.colorScheme.onPrimary,
+            ) {
+                Text(
+                    text = pluralStringResource(Res.plurals.milestones_waiting, waiting, waiting),
+                    style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.padding(20.dp),
+                )
+            }
+        }
         Surface(
             onClick = onOpenSample,
             shape = RoundedCornerShape(20.dp),

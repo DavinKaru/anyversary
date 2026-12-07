@@ -1,0 +1,169 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.core.reminder
+
+import io.github.davinkaru.anyversary.core.milestone.Milestone
+import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
+import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.moment.Owner
+import kotlinx.datetime.LocalDate
+import kotlin.test.Test
+import kotlin.test.assertEquals
+import kotlin.test.assertNull
+import kotlin.test.assertTrue
+
+class MomentWordingTest {
+
+    private fun moment(
+        kind: MomentKind,
+        owner: Owner = Owner.Mine,
+        phrase: String? = null,
+        title: String = "A moment",
+        date: LocalDate = LocalDate(2024, 3, 11),
+        precision: DatePrecision = DatePrecision.DAY,
+        occasion: AnniversaryOccasion? = null,
+    ) = Moment(
+        id = MomentId("m"),
+        title = title,
+        phrase = phrase,
+        date = date,
+        datePrecision = precision,
+        kind = kind,
+        owner = owner,
+        countingIn = setOf(CountingUnit.DAYS, CountingUnit.YEARS),
+        headsUp = HeadsUp.NONE,
+        anniversaryOf = occasion,
+    )
+
+    private fun line(moment: Moment, unit: CountingUnit, value: Long?, spell: Boolean = false) =
+        MomentWording.milestoneLine(moment, Milestone(moment, moment.date, unit, value, MilestoneSize.BIG), spell)
+
+    @Test
+    fun `started - the docs example`() {
+        val running = moment(MomentKind.STARTED, phrase = "running")
+        assertEquals("1,000 days of running", line(running, CountingUnit.DAYS, 1000))
+        assertEquals("You started on 11 March 2024", MomentWording.whenItHappened(running))
+    }
+
+    @Test
+    fun `someone else's start is named inside the sentence - not guessed`() {
+        val sam = moment(MomentKind.STARTED, owner = Owner.Someone("Sam"), phrase = "learning to swim")
+        assertEquals("100 days since Sam started learning to swim", line(sam, CountingUnit.DAYS, 100))
+        assertEquals("Sam started on 11 March 2024", MomentWording.whenItHappened(sam))
+    }
+
+    @Test
+    fun `birthdays turn an age or a count`() {
+        val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(1999, 8, 2))
+        assertEquals("Sam turns 10,000 days old", line(sam, CountingUnit.DAYS, 10_000))
+        assertEquals("Sam turns 27", line(sam, CountingUnit.YEARS, 27))
+        assertEquals("Sam was born on 2 August 1999", MomentWording.whenItHappened(sam))
+
+        val mine = moment(MomentKind.BIRTHDAY, date = LocalDate(1996, 8, 2))
+        assertEquals("You turn 30", line(mine, CountingUnit.YEARS, 30))
+        assertEquals("You were born on 2 August 1996", MomentWording.whenItHappened(mine))
+    }
+
+    @Test
+    fun `a birthday without a year has no age`() {
+        val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(2000, 8, 2), precision = DatePrecision.NO_YEAR)
+        assertEquals("Sam’s birthday", line(sam, CountingUnit.YEARS, null))
+        assertNull(MomentWording.whenItHappened(sam))
+        val mine = moment(MomentKind.BIRTHDAY, date = LocalDate(2000, 8, 2), precision = DatePrecision.NO_YEAR)
+        assertEquals("Your birthday", line(mine, CountingUnit.YEARS, null))
+    }
+
+    @Test
+    fun `anniversaries follow the occasion`() {
+        val wedding = moment(MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"), occasion = AnniversaryOccasion.WEDDING, date = LocalDate(2020, 12, 12))
+        assertEquals("6 years married", line(wedding, CountingUnit.YEARS, 6))
+        assertEquals("You & Alex got married on 12 December 2020", MomentWording.whenItHappened(wedding))
+        assertEquals("Six years married", line(wedding, CountingUnit.YEARS, 6, spell = true))
+
+        val together = wedding.copy(anniversaryOf = AnniversaryOccasion.GETTING_TOGETHER)
+        assertEquals("10 years together", line(together, CountingUnit.YEARS, 10))
+
+        val parents = moment(MomentKind.ANNIVERSARY, owner = Owner.Someone("Mum and Dad"), occasion = AnniversaryOccasion.WEDDING)
+        assertEquals("30 years since Mum and Dad got married", line(parents, CountingUnit.YEARS, 30))
+        assertEquals("5 years since Mum and Dad got together", line(parents.copy(anniversaryOf = AnniversaryOccasion.GETTING_TOGETHER), CountingUnit.YEARS, 5))
+        assertEquals("1 year since Mum and Dad got engaged", line(parents.copy(anniversaryOf = AnniversaryOccasion.ENGAGEMENT), CountingUnit.YEARS, 1))
+    }
+
+    @Test
+    fun `no line puts a name in front as a prefix`() {
+        val sam = Owner.Someone("Sam")
+        val lines = listOf(
+            line(moment(MomentKind.STARTED, owner = sam, phrase = "running"), CountingUnit.DAYS, 1000),
+            line(moment(MomentKind.ACHIEVED, owner = sam, phrase = "graduated"), CountingUnit.YEARS, 5),
+            line(moment(MomentKind.OTHER, owner = sam, phrase = "moved to Perth"), CountingUnit.YEARS, 3),
+            line(moment(MomentKind.ANNIVERSARY, owner = sam, occasion = AnniversaryOccasion.WEDDING), CountingUnit.YEARS, 6),
+            line(moment(MomentKind.BIRTHDAY, owner = sam), CountingUnit.YEARS, 27),
+        )
+        lines.forEach { assertTrue(":" !in it, it) }
+    }
+
+    @Test
+    fun `mid-sentence lines start in lower case unless they start with a name`() {
+        val birthday = moment(MomentKind.BIRTHDAY, date = LocalDate(2019, 8, 2))
+        val milestone = Milestone(birthday, birthday.date, CountingUnit.YEARS, 7, MilestoneSize.BIG)
+        assertEquals("you turn seven", MomentWording.milestoneLineMidSentence(birthday, milestone, spellSmallNumbers = true))
+        val sam = birthday.copy(owner = Owner.Someone("Sam"))
+        assertEquals("Sam turns seven", MomentWording.milestoneLineMidSentence(sam, milestone.copy(moment = sam), spellSmallNumbers = true))
+    }
+
+    @Test
+    fun `possessives use a typographic apostrophe`() {
+        assertEquals("Nana’s", MomentWording.possessive("Nana"))
+        assertEquals("James’", MomentWording.possessive("James"))
+    }
+
+    @Test
+    fun `first person turns into second person for your own and shared moments`() {
+        val marathon = moment(MomentKind.ACHIEVED, phrase = "ran my first marathon", date = LocalDate(2026, 2, 3))
+        assertEquals("1 year since you ran your first marathon", line(marathon, CountingUnit.YEARS, 1))
+        assertEquals("You ran your first marathon on 3 February 2026", MomentWording.whenItHappened(marathon))
+
+        // docs/SCREENS.md § 1.6: "since you & Alex got the keys to your first home".
+        val keys = moment(MomentKind.OTHER, owner = Owner.Ours("Alex"), phrase = "got the keys to our first home")
+        assertEquals("2,900 days since you & Alex got the keys to your first home", line(keys, CountingUnit.DAYS, 2900))
+
+        assertEquals("You moved into your first home and you're happy", MomentWording.ownWords(Owner.Mine, "We moved into our first home and I'm happy"))
+        assertEquals("moved into their first home", MomentWording.ownWords(Owner.Someone("Sam"), "moved into their first home"))
+    }
+
+    @Test
+    fun `remembrance is quiet and uses the name`() {
+        val nana = moment(MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"), title = "Remembering Nana", date = LocalDate(2015, 12, 6))
+        assertEquals("11 years since Nana", line(nana, CountingUnit.YEARS, 11))
+        assertEquals("Nana", MomentWording.rememberedName(nana))
+    }
+
+    @Test
+    fun `month-only dates say the month`() {
+        val started = moment(MomentKind.STARTED, phrase = "running", date = LocalDate(2024, 3, 1), precision = DatePrecision.MONTH)
+        assertEquals("You started in March 2024", MomentWording.whenItHappened(started))
+    }
+
+    @Test
+    fun `numbers - units and dates`() {
+        assertEquals("10,000", MomentWording.number(10_000))
+        assertEquals("999", MomentWording.number(999))
+        assertEquals("1,234,567", MomentWording.number(1_234_567))
+        assertEquals("1 full moon", MomentWording.count(CountingUnit.FULL_MOONS, 1))
+        assertEquals("100 full moons", MomentWording.count(CountingUnit.FULL_MOONS, 100))
+        assertEquals("six years", MomentWording.count(CountingUnit.YEARS, 6, spellSmallNumbers = true))
+        assertEquals("10 years", MomentWording.count(CountingUnit.YEARS, 10, spellSmallNumbers = true))
+        assertEquals("11 March 2024", MomentWording.date(LocalDate(2024, 3, 11)))
+        assertEquals("Saturday 12 December", MomentWording.dayOfYear(LocalDate(2026, 12, 12)))
+    }
+}

@@ -25,8 +25,12 @@ sealed interface Screen {
     /** Adding a new moment. */
     data object AddMoment : Screen
 
-    /** A milestone being celebrated. */
-    data object Celebration : Screen
+    /**
+     * A milestone being celebrated, or a remembrance day.
+     *
+     * @property momentId the moment it's for, when known (a tapped notification).
+     */
+    data class Celebration(val momentId: MomentId? = null) : Screen
 
     /** Settings. */
     data object Settings : Screen
@@ -41,7 +45,7 @@ internal fun Screen.toRoute(): String = when (this) {
     Screen.Tiles -> "tiles"
     is Screen.Moment -> "moment/${id.value}"
     Screen.AddMoment -> "add"
-    Screen.Celebration -> "celebration"
+    is Screen.Celebration -> momentId?.let { "celebration/${it.value}" } ?: "celebration"
     Screen.Settings -> "settings"
 }
 
@@ -50,7 +54,8 @@ internal fun screenFromRoute(route: String): Screen = when {
     route == "tiles" -> Screen.Tiles
     route.startsWith("moment/") -> Screen.Moment(MomentId(route.removePrefix("moment/")))
     route == "add" -> Screen.AddMoment
-    route == "celebration" -> Screen.Celebration
+    route == "celebration" -> Screen.Celebration()
+    route.startsWith("celebration/") -> Screen.Celebration(MomentId(route.removePrefix("celebration/")))
     route == "settings" -> Screen.Settings
     else -> Screen.Timeline
 }

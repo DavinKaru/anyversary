@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Debug builds only. -->
+<resources>
+    <string name="reminder_tests">Anyversary tests</string>
+</resources>

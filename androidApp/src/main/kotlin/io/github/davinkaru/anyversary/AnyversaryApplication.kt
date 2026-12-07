@@ -10,17 +10,40 @@ import android.app.Application
 import io.github.davinkaru.anyversary.core.storage.AtomicFileMomentStore
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
 import io.github.davinkaru.anyversary.data.LockedMomentRepository
+import io.github.davinkaru.anyversary.reminders.AndroidNotifications
+import io.github.davinkaru.anyversary.reminders.Reminders
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import java.io.File
 
 /** Builds the app-wide [AppServices] once. Plain construction, no dependency-injection framework. */
 class AnyversaryApplication : Application() {
 
+    /** Lives as long as the app process: reminder work started from receivers runs here. */
+    val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    val notifications: AndroidNotifications by lazy { AndroidNotifications(this) }
+
     val services: AppServices by lazy {
+        val moments = LockedMomentRepository(
+            StoredMomentRepository(AtomicFileMomentStore(File(filesDir, MOMENTS_FILE_NAME))),
+        )
         AppServices(
-            moments = LockedMomentRepository(
-                StoredMomentRepository(AtomicFileMomentStore(File(filesDir, MOMENTS_FILE_NAME))),
+            moments = moments,
+            reminders = Reminders(
+                moments = moments,
+                state = AtomicFileMomentStore(File(filesDir, Reminders.STATE_FILE_NAME)),
+                platform = notifications,
             ),
         )
+    }
+
+    override fun onCreate() {
+        super.onCreate()
+        notifications.createChannels()
+        // Keeps the daily alarm armed and in step with the moments.
+        services.reminders.start(scope)
     }
 
     companion object {

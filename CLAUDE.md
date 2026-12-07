@@ -11,6 +11,7 @@ Read these before changing anything. They win over this file and over the existi
 - [`docs/MOTIF-LIBRARY.md`](docs/MOTIF-LIBRARY.md): illustration categories, tags and matching rules.
 - [`art/README.md`](art/README.md): palette slots, fixed colours and motion rules for the illustrations in `art/motifs/` (metadata in `art/motifs.json`, motion reference in `art/motion.css`).
 - [`docs/MOMENTS-FILE.md`](docs/MOMENTS-FILE.md): the moments file format.
+- [`docs/NOTIFICATION-WORDING.md`](docs/NOTIFICATION-WORDING.md): every notification template with examples. Generated from the code; `NotificationWordingSheetTest` fails when it's out of date and writes the fresh sheet to `core/build/`.
 - [`docs/claude-code/PHASES.md`](docs/claude-code/PHASES.md): the build phases, one prompt each, with STOP gates.
 - `data/`: seed facts with sources, remembrance quotes and the illustration matching test set.
 
@@ -33,12 +34,15 @@ Say **moments**, never "events" or "entries": in UI copy, code identifiers, comm
     - `core.moment`: `Moment` and its parts, and the `MomentRepository` interface (suspend functions plus a listener).
     - `core.milestone` and `core.counting`: the milestone engine and its pluggable ways of counting.
     - `core.storage`: the moments file (`MomentsFile`, its shape in `MomentsFileFormat.kt`, on kotlinx-serialization) and `StoredMomentRepository` over any `MomentStore`.
+    - `core.reminder`: which notifications to show and when (`ReminderPlanner`), their wording (`MomentWording`) and the saved reminder state.
   - `androidMain`: `AtomicFileMomentStore`. `iosMain`: `FileMomentStore`.
   - Tests: `commonTest` (`kotlin.test`, runs on the JVM and the iOS simulator), `androidHostTest` (JVM-only checks against repository files), `iosTest` (the iOS file store).
 - `composeApp/`: Kotlin Multiplatform library with the shared UI (Compose Multiplatform), built as the `ComposeApp` framework for iOS.
   - `commonMain`:
     - `App.kt`: `App(services)` and `AppServices`, which each platform builds once (no DI framework).
     - `data`: `LockedMomentRepository` (one call at a time, off the main thread) and the file-picker seam.
+    - `reminders`: `Reminders`, which keeps each platform's notifications in step with the moments, and the `NotificationPlatform` seam.
+    - `debug`: the reminder test screen (`ReminderTestTools`, `ReminderTestApp`). Debug builds only: opened from `androidApp/src/debug` ("Anyversary tests" launcher icon) and from `#if DEBUG` Swift on iOS (shake).
     - `ui/theme`: palette, Fraunces (display and numbers) and Inter (body), `LocalReducedMotion`.
     - `ui/navigation`: a sealed `Screen` type and a `Navigator` back stack held in Compose state (no navigation library).
     - `ui/screens`: Home (Timeline and Tiles tabs), Moment, Add a moment, Celebration, Settings.
@@ -59,7 +63,7 @@ Shared code talks to the platform only through these. Add a new seam the same wa
 | Reduced motion | `rememberSystemReducedMotion()` | animator duration scale | Reduce Motion |
 | System back | `PlatformBackHandler` | back button and gesture | none (screens have a Back button) |
 | Export / import | `rememberMomentsFilePicker()` | Storage Access Framework | not built yet (buttons hidden) |
-| Notifications | to come in Phase 3, as an `AppServices` property | | |
+| Notifications | `NotificationPlatform` (composeApp), driven by `Reminders` | one inexact daily `AlarmManager` check, re-armed by `RearmReceiver` | rolling window of up to 60 scheduled `UNUserNotificationCenter` requests |
 | Share sheet, haptics | to come in Phase 6d, as `AppServices` properties | | |
 
 ## Commands

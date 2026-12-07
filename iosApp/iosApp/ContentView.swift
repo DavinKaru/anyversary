@@ -18,9 +18,60 @@ struct ComposeView: UIViewControllerRepresentable {
 }
 
 struct ContentView: View {
+    #if DEBUG
+    // Also opens at launch with the -ReminderTests argument, for simulators without a shake command.
+    @State private var showingReminderTests = ProcessInfo.processInfo.arguments.contains("-ReminderTests")
+    #endif
+
     var body: some View {
+        #if DEBUG
+        app
+            .onReceive(NotificationCenter.default.publisher(for: .deviceDidShake)) { _ in
+                showingReminderTests = true
+            }
+            .sheet(isPresented: $showingReminderTests) {
+                ReminderTestView { showingReminderTests = false }
+                    .ignoresSafeArea()
+                    .preferredColorScheme(.dark)
+            }
+        #else
+        app
+        #endif
+    }
+
+    private var app: some View {
         ComposeView()
             .ignoresSafeArea() // Compose draws edge to edge and handles the safe areas itself.
             .preferredColorScheme(.dark)
     }
 }
+
+#if DEBUG
+// Debug builds only: shake the device (or the simulator's shake command), or launch with the
+// -ReminderTests argument, to open the reminder test screen. None of this is in a release build.
+
+/// Hosts the shared reminder test screen from composeApp.
+struct ReminderTestView: UIViewControllerRepresentable {
+    let onClose: () -> Void
+
+    func makeUIViewController(context: Context) -> UIViewController {
+        ReminderTestViewControllerKt.ReminderTestViewController(onClose: onClose)
+    }
+
+    func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
+}
+
+extension Notification.Name {
+    static let deviceDidShake = Notification.Name("io.github.davinkaru.anyversary.deviceDidShake")
+}
+
+extension UIWindow {
+    // Shakes reach the window when nothing else handles them.
+    open override func motionEnded(_ motion: UIEvent.EventSubtype, with event: UIEvent?) {
+        if motion == .motionShake {
+            NotificationCenter.default.post(name: .deviceDidShake, object: nil)
+        }
+        super.motionEnded(motion, with: event)
+    }
+}
+#endif

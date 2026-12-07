@@ -1,0 +1,214 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.core.reminder
+
+import io.github.davinkaru.anyversary.core.milestone.Milestone
+import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentKind
+import io.github.davinkaru.anyversary.core.moment.Owner
+import kotlinx.datetime.DayOfWeek
+import kotlinx.datetime.LocalDate
+import kotlinx.datetime.Month
+
+/**
+ * Builds the words for a moment's milestones (docs/DECISIONS.md § 2, docs/SCREENS.md § 4.1).
+ *
+ * The person's own words sit in a fixed slot of a sentence frame ("I started ___", "I ___",
+ * "The day we ___"), so first person can be safely turned into second person (I → you, my → your,
+ * we → you, our → your). Pronouns are never guessed: someone else's moments use their name.
+ *
+ * English only for now; translations will move this into resources.
+ */
+object MomentWording {
+
+    /**
+     * The milestone as the moment's sentence, the one the timeline shows and notifications use as
+     * their title: "6 years married", "Sam turns 10,000 days old", "1,000 days of running",
+     * "11 years since Nana". Someone else's name sits inside the sentence, never as a prefix.
+     * Present tense ("Sam turns 27"); the timeline's past tense comes with it in Phase 6b.
+     */
+    fun milestoneLine(moment: Moment, milestone: Milestone, spellSmallNumbers: Boolean = false): String =
+        sentence(moment, milestone, spellSmallNumbers).capitaliseFirst()
+
+    /**
+     * [milestoneLine] as it reads mid-sentence, after "Tomorrow: ": "you turn 27",
+     * "six years married". Names stay capitalised.
+     */
+    fun milestoneLineMidSentence(moment: Moment, milestone: Milestone, spellSmallNumbers: Boolean = false): String =
+        sentence(moment, milestone, spellSmallNumbers)
+
+    private fun sentence(moment: Moment, milestone: Milestone, spell: Boolean): String {
+        val count = milestone.value?.let { count(milestone.unit, it, spell) }
+        val phrase = moment.phrase?.let { ownWords(moment.owner, it) }
+        val owner = moment.owner
+        val someone = (owner as? Owner.Someone)?.name
+        return when (moment.kind) {
+            MomentKind.REMEMBRANCE -> "$count since ${rememberedName(moment)}"
+            MomentKind.BIRTHDAY -> birthdayLine(moment, milestone, spell)
+            MomentKind.ANNIVERSARY -> when (moment.anniversaryOf) {
+                AnniversaryOccasion.WEDDING -> if (someone != null) "$count since $someone got married" else "$count married"
+                AnniversaryOccasion.GETTING_TOGETHER -> if (someone != null) "$count since $someone got together" else "$count together"
+                AnniversaryOccasion.ENGAGEMENT -> if (someone != null) "$count since $someone got engaged" else "$count engaged"
+                AnniversaryOccasion.OTHER, null ->
+                    if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${moment.title}"
+            }
+            MomentKind.STARTED -> when {
+                phrase == null -> "$count since ${moment.title}"
+                someone != null -> "$count since $someone started $phrase"
+                else -> "$count of $phrase"
+            }
+            MomentKind.ACHIEVED, MomentKind.OTHER ->
+                if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${moment.title}"
+        }
+    }
+
+    /**
+     * When the moment happened, as a sentence ending before the full stop: "You started on
+     * 11 March 2024", "Sam was born on 2 August 1999", "You & Alex got married on 12 December 2020".
+     * `null` when there's nothing to say (a birthday without a year).
+     */
+    fun whenItHappened(moment: Moment): String? {
+        if (moment.datePrecision == DatePrecision.NO_YEAR) return null
+        val subject = subject(moment.owner).capitaliseFirst()
+        val on = onDate(moment)
+        val phrase = moment.phrase?.let { ownWords(moment.owner, it) }
+        return when (moment.kind) {
+            MomentKind.STARTED -> "$subject started $on"
+            MomentKind.BIRTHDAY -> "$subject ${if (moment.owner is Owner.Someone) "was" else "were"} born $on"
+            MomentKind.ANNIVERSARY -> when (moment.anniversaryOf) {
+                AnniversaryOccasion.WEDDING -> "$subject got married $on"
+                AnniversaryOccasion.GETTING_TOGETHER -> "$subject got together $on"
+                AnniversaryOccasion.ENGAGEMENT -> "$subject got engaged $on"
+                AnniversaryOccasion.OTHER, null -> if (phrase != null) "$subject $phrase $on" else "${moment.title}, ${date(moment)}"
+            }
+            MomentKind.ACHIEVED, MomentKind.OTHER -> if (phrase != null) "$subject $phrase $on" else "${moment.title}, ${date(moment)}"
+            MomentKind.REMEMBRANCE -> "Remembering ${rememberedName(moment)} since ${date(moment)}"
+        }
+    }
+
+    /** "1,000 days", "1 year", "100 full moons"; with [spellSmallNumbers], "six years". */
+    fun count(unit: CountingUnit, value: Long, spellSmallNumbers: Boolean = false): String {
+        val number = if (spellSmallNumbers && value in 1..9) SMALL_NUMBERS[value.toInt()] else number(value)
+        val (one, many) = when (unit) {
+            CountingUnit.DAYS -> "day" to "days"
+            CountingUnit.WEEKS -> "week" to "weeks"
+            CountingUnit.MONTHS -> "month" to "months"
+            CountingUnit.YEARS -> "year" to "years"
+            CountingUnit.FULL_MOONS -> "full moon" to "full moons"
+        }
+        return "$number ${if (value == 1L) one else many}"
+    }
+
+    /** A whole number with thousands separators: 10,000. */
+    fun number(value: Long): String {
+        val digits = kotlin.math.abs(value).toString()
+        val grouped = digits.reversed().chunked(3).joinToString(",").reversed()
+        return if (value < 0) "-$grouped" else grouped
+    }
+
+    /** "11 March 2024". */
+    fun date(date: LocalDate): String = "${date.day} ${monthName(date.month)} ${date.year}"
+
+    /** "Saturday 12 December". */
+    fun dayOfYear(date: LocalDate): String = "${dayName(date.dayOfWeek)} ${date.day} ${monthName(date.month)}"
+
+    /**
+     * The person's own words, turned from first to second person for their own and shared moments
+     * ("ran my first marathon" → "ran your first marathon"). Someone else's moments are written about
+     * them already, so they are left as they are.
+     */
+    fun ownWords(owner: Owner, phrase: String): String {
+        val trimmed = phrase.trim()
+        if (owner is Owner.Someone) return trimmed
+        return FIRST_PERSON.replace(trimmed) { match ->
+            val word = match.value
+            val swapped = SECOND_PERSON.getValue(word.lowercase())
+            // "I", "I'm" and so on are always capitalised, so their capital says nothing about the
+            // start of a sentence; "My", "We" and "Our" are only capitalised at the start of one.
+            if (word.first().isUpperCase() && word.first() != 'I') swapped.capitaliseFirst() else swapped
+        }
+    }
+
+    private fun birthdayLine(moment: Moment, milestone: Milestone, spell: Boolean): String {
+        val owner = moment.owner
+        val value = milestone.value
+        if (moment.datePrecision == DatePrecision.NO_YEAR || value == null) {
+            return if (owner is Owner.Someone) "${possessive(owner.name)} birthday" else "your birthday"
+        }
+        val turns = "${subject(owner)} ${if (owner is Owner.Someone) "turns" else "turn"}"
+        return if (milestone.unit == CountingUnit.YEARS) {
+            "$turns ${if (spell && value in 1..9) SMALL_NUMBERS[value.toInt()] else number(value)}"
+        } else {
+            "$turns ${count(milestone.unit, value, spell)} old"
+        }
+    }
+
+    private fun subject(owner: Owner): String = when (owner) {
+        Owner.Mine -> "you"
+        is Owner.Someone -> owner.name
+        is Owner.Ours -> "you & ${owner.withName}"
+    }
+
+    /** The name of the person a remembrance is for ("Nana"); never a pronoun. */
+    fun rememberedName(moment: Moment): String =
+        (moment.owner as? Owner.Someone)?.name ?: moment.title
+
+    /** "Sam’s", "Nana’s"; "James’" for a name ending in s. Typographic apostrophe throughout. */
+    fun possessive(name: String): String = if (name.endsWith("s")) "$name’" else "$name’s"
+
+    private fun onDate(moment: Moment): String =
+        if (moment.datePrecision == DatePrecision.MONTH) "in ${monthName(moment.date.month)} ${moment.date.year}" else "on ${date(moment.date)}"
+
+    private fun date(moment: Moment): String =
+        if (moment.datePrecision == DatePrecision.MONTH) "${monthName(moment.date.month)} ${moment.date.year}" else date(moment.date)
+
+    private fun monthName(month: Month): String = when (month) {
+        Month.JANUARY -> "January"
+        Month.FEBRUARY -> "February"
+        Month.MARCH -> "March"
+        Month.APRIL -> "April"
+        Month.MAY -> "May"
+        Month.JUNE -> "June"
+        Month.JULY -> "July"
+        Month.AUGUST -> "August"
+        Month.SEPTEMBER -> "September"
+        Month.OCTOBER -> "October"
+        Month.NOVEMBER -> "November"
+        Month.DECEMBER -> "December"
+    }
+
+    private fun dayName(day: DayOfWeek): String = when (day) {
+        DayOfWeek.MONDAY -> "Monday"
+        DayOfWeek.TUESDAY -> "Tuesday"
+        DayOfWeek.WEDNESDAY -> "Wednesday"
+        DayOfWeek.THURSDAY -> "Thursday"
+        DayOfWeek.FRIDAY -> "Friday"
+        DayOfWeek.SATURDAY -> "Saturday"
+        DayOfWeek.SUNDAY -> "Sunday"
+    }
+
+    private fun String.capitaliseFirst(): String =
+        if (isEmpty()) this else first().uppercaseChar() + substring(1)
+
+    private val SMALL_NUMBERS = listOf("zero", "one", "two", "three", "four", "five", "six", "seven", "eight", "nine")
+
+    private val SECOND_PERSON = mapOf(
+        "i" to "you", "me" to "you", "my" to "your", "mine" to "yours", "myself" to "yourself",
+        "we" to "you", "us" to "you", "our" to "your", "ours" to "yours", "ourselves" to "yourselves",
+        "i'm" to "you're", "i've" to "you've", "i'd" to "you'd", "i'll" to "you'll",
+        "we're" to "you're", "we've" to "you've", "we'd" to "you'd", "we'll" to "you'll",
+        "i’m" to "you’re", "i’ve" to "you’ve", "we’re" to "you’re", "we’ve" to "you’ve",
+    )
+
+    private val FIRST_PERSON = Regex(
+        "\\b(" + SECOND_PERSON.keys.sortedByDescending { it.length }.joinToString("|") { Regex.escape(it) } + ")\\b",
+        RegexOption.IGNORE_CASE,
+    )
+}

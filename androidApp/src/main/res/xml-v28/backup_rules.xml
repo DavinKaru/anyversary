@@ -5,4 +5,8 @@
         domain="file"
         path="moments.json"
         requireFlags="deviceToDeviceTransfer" />
+    <include
+        domain="file"
+        path="reminders.json"
+        requireFlags="deviceToDeviceTransfer" />
 </full-backup-content>

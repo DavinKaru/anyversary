@@ -6,6 +6,11 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android"
     xmlns:tools="http://schemas.android.com/tools">
 
+    <!-- Milestone notifications (asked for once, right after the first moment is added). -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
+    <!-- Re-arms the daily check after a reboot. No exact-alarm permission: the check is inexact. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
+
     <!--
       Backup: moments go to a new phone in a direct phone-to-phone transfer, never to cloud backup.
       Android 12+ reads dataExtractionRules; Android 9-11 reads xml-v28/backup_rules; Android 8
@@ -26,12 +31,30 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <!-- The daily check at the delivery time (see reminders/ReminderReceivers.kt). -->
+        <receiver
+            android:name=".reminders.DailyCheckReceiver"
+            android:exported="false" />
+
+        <!-- Re-arms the daily check when alarms are lost or the clock or time zone changes. -->
+        <receiver
+            android:name=".reminders.RearmReceiver"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="android.intent.action.BOOT_COMPLETED" />
+                <action android:name="android.intent.action.MY_PACKAGE_REPLACED" />
+                <action android:name="android.intent.action.TIME_SET" />
+                <action android:name="android.intent.action.TIMEZONE_CHANGED" />
+            </intent-filter>
+        </receiver>
     </application>
 
 </manifest>

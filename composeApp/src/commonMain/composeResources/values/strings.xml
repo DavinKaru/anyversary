@@ -13,6 +13,10 @@
     <!-- Placeholders -->
     <string name="timeline_placeholder">Your moments, and the milestones hiding in them, will gather here.</string>
     <string name="sample_moment">Sample moment</string>
+    <plurals name="milestones_waiting">
+        <item quantity="one">A milestone arrived while you were away.</item>
+        <item quantity="other">%d milestones arrived while you were away.</item>
+    </plurals>
     <string name="tiles_placeholder">Every moment, at a glance, in its own colour.</string>
     <string name="moment_title">Moment</string>
     <string name="moment_placeholder">Everything about one moment, and every milestone it holds.</string>
@@ -20,6 +24,7 @@
     <string name="add_moment_placeholder">I started learning the piano on 14 September 2025.</string>
     <string name="celebration_title">Celebration</string>
     <string name="celebration_placeholder">A milestone has arrived. This is where it gets celebrated.</string>
+    <string name="remembrance_day_placeholder">A day to remember %1$s. This is where it will be marked, quietly.</string>
     <string name="settings_placeholder">Everything you add stays on this device.</string>
     <string name="settings_motion_reduced">Animations: reduced, following your system setting.</string>
     <string name="settings_motion_full">Animations: on, following your system setting.</string>

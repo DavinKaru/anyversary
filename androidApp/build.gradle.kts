@@ -60,6 +60,7 @@ android {
 dependencies {
     implementation(project(":core"))
     implementation(project(":composeApp"))
+    implementation(libs.kotlinx.coroutines.android)
     implementation(libs.compose.runtime)
     implementation(libs.androidx.activity.compose)
 }

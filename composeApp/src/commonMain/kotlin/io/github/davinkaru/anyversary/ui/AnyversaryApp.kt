@@ -17,6 +17,11 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.reminder.NotificationKind
 import androidx.compose.ui.Modifier
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
@@ -34,6 +39,21 @@ fun AnyversaryApp() {
     val reducedMotion = LocalReducedMotion.current
 
     PlatformBackHandler(enabled = navigator.canGoBack) { navigator.back() }
+
+    // A tapped notification opens its screen: the celebration (or remembrance day) on the day,
+    // the moment itself for a heads-up. Placeholders until Phase 6.
+    val reminders = LocalAppServices.current.reminders
+    val tap by reminders.taps.collectAsState()
+    LaunchedEffect(tap) {
+        val opened = tap ?: return@LaunchedEffect
+        navigator.navigate(
+            when (opened.kind) {
+                NotificationKind.HEADS_UP -> Screen.Moment(opened.momentId)
+                NotificationKind.CELEBRATION, NotificationKind.REMEMBRANCE -> Screen.Celebration(opened.momentId)
+            },
+        )
+        reminders.tapHandled()
+    }
 
     Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
         AnimatedContent(
@@ -58,10 +78,10 @@ fun AnyversaryApp() {
                 is Screen.Moment -> MomentScreen(
                     screen = screen,
                     onBack = { navigator.back() },
-                    onPreviewCelebration = { navigator.navigate(Screen.Celebration) },
+                    onPreviewCelebration = { navigator.navigate(Screen.Celebration(screen.id)) },
                 )
                 Screen.AddMoment -> AddMomentScreen(onBack = { navigator.back() })
-                Screen.Celebration -> CelebrationScreen(onBack = { navigator.back() })
+                is Screen.Celebration -> CelebrationScreen(screen = screen, onBack = { navigator.back() })
                 Screen.Settings -> SettingsScreen(onBack = { navigator.back() })
             }
         }
