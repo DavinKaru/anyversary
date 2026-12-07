@@ -2,7 +2,7 @@
 
 Anyversary keeps every moment in one JSON file on the phone (`moments.json` in the app's private storage). An export is the same file, saved wherever the person chooses. Import reads it back.
 
-The reader and writer are `core/src/main/kotlin/.../core/storage/MomentsFile.kt`, using kotlinx-serialization; the file's shape is the serializable classes in `MomentsFileFormat.kt` next to it. A golden copy of version 1 lives at `core/src/test/resources/moments/v1.json`, and the tests make sure it always loads.
+Anyversary keeps it in the app's private files folder on Android and in Application Support on iOS. The reader and writer are `core/src/commonMain/kotlin/.../core/storage/MomentsFile.kt`, using kotlinx-serialization; the file's shape is the serializable classes in `MomentsFileFormat.kt` next to it. A golden copy of version 1 lives in `core/src/commonTest/kotlin/.../core/storage/GoldenMomentsFiles.kt`, and the tests make sure it always loads, on Android and iOS.
 
 ## Version 1
 

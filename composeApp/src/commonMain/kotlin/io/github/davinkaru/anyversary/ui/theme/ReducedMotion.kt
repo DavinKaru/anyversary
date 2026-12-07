@@ -1,0 +1,29 @@
+package io.github.davinkaru.anyversary.ui.theme
+
+import androidx.compose.animation.core.FiniteAnimationSpec
+import androidx.compose.animation.core.snap
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.compositionLocalOf
+
+/**
+ * `true` when the person has asked their phone for less motion: Android's "Remove animations",
+ * or iOS's "Reduce Motion".
+ *
+ * Every animation in the app reads this (directly, or through [motionSpec]) and either skips
+ * the motion or swaps it for a still alternative. Provided by [AnyversaryTheme].
+ */
+val LocalReducedMotion = compositionLocalOf { false }
+
+/**
+ * Returns [spec] normally, or an instant [snap] when the person has asked for reduced motion.
+ */
+@Composable
+fun <T> motionSpec(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
+    if (LocalReducedMotion.current) snap() else spec
+
+/**
+ * Platform seam: follows the system reduced-motion setting, updating live if the person changes it
+ * while the app is open. Android: animator duration scale of 0. iOS: Reduce Motion.
+ */
+@Composable
+internal expect fun rememberSystemReducedMotion(): Boolean

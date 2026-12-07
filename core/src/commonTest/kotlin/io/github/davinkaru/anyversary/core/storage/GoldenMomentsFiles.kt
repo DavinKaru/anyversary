@@ -1,0 +1,98 @@
+package io.github.davinkaru.anyversary.core.storage
+
+/**
+ * The golden copy of version 1 of the moments file, byte for byte. Kept in code rather than as a
+ * resource file so the test runs the same way on every platform. Never edit it: a format change
+ * needs a new version, a migration and a new golden file (docs/MOMENTS-FILE.md).
+ */
+internal const val GOLDEN_MOMENTS_FILE_V1: String = """{
+  "format": "anyversary-moments",
+  "version": 1,
+  "moments": [
+    {
+      "id": "piano",
+      "title": "Learning the piano",
+      "phrase": "learning the piano",
+      "date": "2025-09-14",
+      "datePrecision": "day",
+      "kind": "started",
+      "owner": {
+        "type": "mine"
+      },
+      "colour": "amber",
+      "illustration": "keys",
+      "countingIn": [
+        "days",
+        "years"
+      ],
+      "headsUp": "none",
+      "anniversaryOf": null,
+      "remembranceQuotes": false
+    },
+    {
+      "id": "sam",
+      "title": "Sam’s birthday",
+      "phrase": null,
+      "date": "2000-08-02",
+      "datePrecision": "no_year",
+      "kind": "birthday",
+      "owner": {
+        "type": "someone",
+        "name": "Sam"
+      },
+      "colour": "rose",
+      "illustration": "cake",
+      "countingIn": [
+        "years"
+      ],
+      "headsUp": "week_before",
+      "anniversaryOf": null,
+      "remembranceQuotes": false
+    },
+    {
+      "id": "wedding",
+      "title": "Our wedding",
+      "phrase": null,
+      "date": "2020-12-12",
+      "datePrecision": "day",
+      "kind": "anniversary",
+      "owner": {
+        "type": "ours",
+        "with": "Alex"
+      },
+      "colour": "lilac",
+      "illustration": "rings",
+      "countingIn": [
+        "days",
+        "weeks",
+        "months",
+        "years",
+        "full_moons"
+      ],
+      "headsUp": "day_before",
+      "anniversaryOf": "wedding",
+      "remembranceQuotes": false
+    },
+    {
+      "id": "nana",
+      "title": "Remembering Nana",
+      "phrase": null,
+      "date": "2015-12-01",
+      "datePrecision": "month",
+      "kind": "remembrance",
+      "owner": {
+        "type": "someone",
+        "name": "Nana"
+      },
+      "colour": "sand",
+      "illustration": null,
+      "countingIn": [
+        "years"
+      ],
+      "headsUp": "none",
+      "anniversaryOf": null,
+      "remembranceQuotes": true
+    }
+  ]
+}
+"""

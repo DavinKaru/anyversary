@@ -170,12 +170,12 @@ Draft categories and Wave 1: [motif library](https://claude.ai/artifact/TGZxSoJE
 
 ## 14. Technical decisions
 
-- Kotlin + Jetpack Compose. Domain logic in a pure-Kotlin `core` module, ready to become Kotlin Multiplatform for iOS later.
-- Minimal dependencies: AndroidX/Compose plus `kotlinx-datetime`, `kotlinx-serialization-json` and `kotlinx-coroutines` only. Coroutines is declared in `app` (it was already there through Compose); `core` takes it on in Phase 2.5 for Kotlin Multiplatform. No network permission, no analytics, no account.
+- **Android and iOS together** with Kotlin Multiplatform and Compose Multiplatform (decided 7 December 2026, Phase 2.5). The engine, storage, facts, illustrations and all UI are shared. Modules: `core` (domain), `composeApp` (shared UI, the iOS framework), `androidApp` (Android entry point; AGP 9 doesn't allow an Android application inside a multiplatform module), `iosApp` (Xcode project). Platform code sits behind small seams: interfaces or `expect`/`actual`. Minimum iOS 15: Compose Multiplatform 1.13 supports iOS 14, but Xcode 27 only builds for iOS 15 and up.
+- Minimal dependencies: Kotlin Multiplatform, Compose Multiplatform (with its resources library), the AndroidX the Android entry point needs, `kotlinx-datetime`, `kotlinx-serialization-json` and `kotlinx-coroutines` only. No network permission or entitlement, no analytics, no account.
 - FOSS, GPL-3.0-or-later, F-Droid friendly. App ID `io.github.davinkaru.anyversary`. minSdk 26.
-- Fonts bundled from google/fonts with OFL licences.
-- **Saving moments:** one version-stamped JSON file on the phone, written atomically (Android's `AtomicFile`). The file is read and written with kotlinx-serialization in `core` (not org.json), so it is unit-tested and shared with iOS; only the file access itself is platform code, behind a `MomentStore` interface. Export and import use the same file through Android's file picker. Format: `docs/MOMENTS-FILE.md`.
-- **Backup:** moments never go to cloud backup. They do move in a direct phone-to-phone transfer (Android 9 and later); Android 8 can't tell the two apart, so it backs up nothing. The export file is the person's own backup.
+- Fonts bundled from google/fonts with OFL licences, as Compose Multiplatform resources.
+- **Saving moments:** one version-stamped JSON file on the phone, written atomically (Android's `AtomicFile`). The file is read and written with kotlinx-serialization in `core` (not org.json), so it is unit-tested and shared with iOS; only the file access itself is platform code, behind a `MomentStore` interface. Export and import use the same file through the system file picker (Android now; iOS later). Format: `docs/MOMENTS-FILE.md`.
+- **Backup:** moments never go to cloud backup. On Android they do move in a direct phone-to-phone transfer (Android 9 and later); Android 8 can't tell the two apart, so it backs up nothing. On iOS the file is excluded from backups altogether (iCloud and computer backups use the same flag, so there's no phone-to-phone-only option). The export file is the person's own backup.
 
 ## 15. Working with Claude Code
 

@@ -22,5 +22,8 @@ dependencyResolutionManagement {
 
 rootProject.name = "anyversary"
 
-include(":app")
+// core: shared domain (Kotlin Multiplatform). composeApp: shared UI (Compose Multiplatform).
+// androidApp: the Android entry point. iosApp/ is the Xcode project, outside Gradle.
 include(":core")
+include(":composeApp")
+include(":androidApp")

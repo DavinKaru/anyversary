@@ -6,13 +6,13 @@ Paste **one phase at a time** into Claude Code, in order. Each prompt is standal
 
 ## Rules for every phase (included in each prompt)
 
-> **Ground rules.** You are working in the Anyversary Android repository (Kotlin, Jetpack Compose; a pure-Kotlin `core` module and an `app` module). Read `CLAUDE.md`, `docs/DECISIONS.md` and `docs/SCREENS.md` before changing anything; they are the source of truth for product, copy and design. The product language is **moments**, never "events" or "entries".
-> - On-device only: no internet permission, no network calls, no analytics, no accounts.
-> - No new dependencies beyond AndroidX/Compose and `kotlinx-datetime`. If you think one is needed, **stop and ask**.
-> - `core` must stay free of Android imports.
+> **Ground rules.** You are working in the Anyversary repository: a Kotlin Multiplatform app for Android and iOS (after Phase 2.5: a shared `core` module, a Compose Multiplatform `composeApp` module, and an `iosApp` Xcode project). Read `CLAUDE.md`, `docs/DECISIONS.md` and `docs/SCREENS.md` before changing anything; they are the source of truth. The product language is **moments**, never "events" or "entries".
+> - On-device only: no internet permission or entitlement, no network calls, no analytics, no accounts.
+> - Approved dependencies only: Kotlin Multiplatform, Compose Multiplatform (including its resources library), AndroidX needed by the Android entry point, `kotlinx-datetime`, `kotlinx-serialization`. Anything else: **stop and ask**.
+> - Shared code (`commonMain`) must not use JVM-, Android- or Apple-only APIs. Platform code goes in `androidMain` / `iosMain` behind small interfaces or `expect`/`actual`.
 > - Work only on this phase's scope. Do not start the next phase.
-> - **STOP gate 1:** when the work builds and all tests pass, show me a summary, the file list, and anything you were unsure about. Wait for my approval.
-> - **STOP gate 2:** after approval, make one local commit with the message given. **Never run `git push`, never create or change remotes, never open a pull request** — even if a remote exists. I push myself.
+> - **STOP gate 1:** when everything builds and all tests pass on both platforms, show a summary, the file list, the full dependency list if it changed, and anything you were unsure about. Wait for approval.
+> - **STOP gate 2:** after approval, make one local commit with the message given (or give me the commands if your sandbox can't write to `.git`). **Never run `git push`, never create or change remotes, never open a pull request.**
 
 ---
 
@@ -61,6 +61,31 @@ STOP gate 1, then commit: `feat(core): milestone engine with 1-2-5 cadence, patt
 4. Tests for serialisation round-trips and migration from version 1.
 
 STOP gate 1, then commit: `feat: save moments on device with export and import`.
+
+---
+
+## Phase 2.5 — Go multiplatform
+
+**Ground rules:** as above (some modules below don't exist yet; you're creating them).
+
+Context: the app was scaffolded Android-only (`app` + pure-Kotlin `core`). We're launching on Android and iOS together using Kotlin Multiplatform and Compose Multiplatform, sharing the engine, storage, facts, illustrations and all UI.
+
+1. `core` → Kotlin Multiplatform library. Targets: Android, `iosArm64`, `iosSimulatorArm64`. Move code to `commonMain`, tests to `commonTest` using `kotlin.test`. Fix anything that was JVM-only. All existing tests must still pass, on JVM/Android and on the iOS simulator target.
+2. UI → `composeApp` (Compose Multiplatform). Move the theme, typography, tokens, placeholder screens and state-based navigation into `commonMain`. Android entry point (`MainActivity`) in `androidMain`. Delete the old `app` module once everything has moved. Keep the application ID `io.github.davinkaru.anyversary`.
+3. Fonts: move Fraunces and Inter into Compose Multiplatform resources; keep the OFL licence files.
+4. `iosApp`: an Xcode project that hosts the shared UI (`ComposeUIViewController`), bundle ID `io.github.davinkaru.anyversary`, minimum iOS version the latest stable Compose Multiplatform supports (state which). No signing or provisioning setup; no network entitlements.
+5. Platform seams (interfaces in common, implementations per platform):
+   - `MomentStore` (file read/write with atomic replace): Android app files dir; iOS Application Support.
+   - Reduced motion: Android's animator duration scale / "Remove animations"; iOS "Reduce Motion".
+   - Leave notifications, share sheet and haptics for later phases, but note where they'll plug in.
+6. Storage from Phase 2: keep the JSON model and encoding in `core` with `kotlinx-serialization`; only file access is platform-specific.
+7. CI: keep the Android job; add a macOS job that builds the iOS framework and runs the iOS simulator tests. No signing.
+8. Docs: update `CLAUDE.md` (module layout, platform-seam rule) and replace `docs/claude-code/PHASES.md` with this file.
+9. Remove the time-machine button from the home shell while you're there (it was removed from the design; see `docs/DECISIONS.md` §3); the bottom bar is one full-width "Add a moment" button.
+
+Verify: `./gradlew check` green; tell me exactly how to open and run `iosApp` on the simulator so I can confirm it launches on my Mac. Do not change the licence.
+
+STOP gate 1, then commit: `build: move to Kotlin Multiplatform and Compose Multiplatform (Android + iOS)`.
 
 ---
 

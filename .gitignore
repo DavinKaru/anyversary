@@ -35,3 +35,9 @@ Thumbs.db
 # Claude Code local state
 .claude/settings.local.json
 .claude/.cc-writes/
+
+# Xcode
+xcuserdata/
+*.xcuserstate
+iosApp/build/
+DerivedData/
