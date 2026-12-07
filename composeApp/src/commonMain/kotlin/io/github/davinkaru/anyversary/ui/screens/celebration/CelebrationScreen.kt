@@ -141,7 +141,7 @@ fun CelebrationScreen(screen: Screen.Celebration, onBack: () -> Unit, onShare: (
     val milestone = shown[index.coerceIn(0, shown.lastIndex)]
     val moment = loaded.firstOrNull { it.id == milestone.moment.id } ?: milestone.moment
     val last = index >= shown.lastIndex
-    val onDone = { if (last) onBack() else index++ }
+    val onDone: () -> Unit = { if (last) onBack() else index++ }
 
     if (moment.kind == MomentKind.REMEMBRANCE) {
         RemembranceDay(moment, milestone, today, onClose = onDone)

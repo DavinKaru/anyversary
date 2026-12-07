@@ -343,17 +343,6 @@ class DefaultMilestoneEngineTest {
         // USNO full moons from 7 October 2025 to 24 November 2026.
         assertEquals(15L, engine.countAt(piano, FULL_MOONS, today))
     }
-}
-
-/** Whether a weeks milestone turns up in a moment's first ten years. */
-private object MilestoneUnitChecks {
-    fun weeksIn(engine: MilestoneEngine, moment: Moment): Boolean {
-        val tenYears = object : ClosedRange<LocalDate> {
-            override val start = moment.date
-            override val endInclusive = moment.date.plus(10, DateTimeUnit.YEAR)
-        }
-        return engine.milestonesIn(moment, tenYears).any { m -> m.counts.any { it.unit == WEEKS } }
-    }
 
     @Test
     fun `months by full moons count real full moons - not calendar months`() {
@@ -377,5 +366,16 @@ private object MilestoneUnitChecks {
         assertEquals(setOf(DAYS, FULL_MOONS), moons.units)
         assertEquals(setOf(DAYS), moons.withMonths(false).units)
         assertEquals(setOf(DAYS, FULL_MOONS), MilestoneRules.cleanUnits(setOf(DAYS, CountingUnit.MONTHS, FULL_MOONS, YEARS)))
+    }
+}
+
+/** Whether a weeks milestone turns up in a moment's first ten years. */
+private object MilestoneUnitChecks {
+    fun weeksIn(engine: MilestoneEngine, moment: Moment): Boolean {
+        val tenYears = object : ClosedRange<LocalDate> {
+            override val start = moment.date
+            override val endInclusive = moment.date.plus(10, DateTimeUnit.YEAR)
+        }
+        return engine.milestonesIn(moment, tenYears).any { m -> m.counts.any { it.unit == WEEKS } }
     }
 }
