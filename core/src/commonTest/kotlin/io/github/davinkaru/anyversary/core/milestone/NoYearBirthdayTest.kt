@@ -28,7 +28,7 @@ class NoYearBirthdayTest {
     private val engine = DefaultMilestoneEngine(TimeZone.UTC)
     private val today = LocalDate(2026, 12, 6)
 
-    /** The year is a placeholder (2000). Every way of counting is on, to show they're all ignored. */
+    /** The year is a placeholder (2000). Every unit is on (months by full moons, since months count one way only), to show they're all ignored. */
     private fun birthday(month: Int, day: Int) = Moment(
         id = MomentId("sam"),
         title = "Sam’s birthday",
@@ -37,7 +37,7 @@ class NoYearBirthdayTest {
         datePrecision = DatePrecision.NO_YEAR,
         kind = MomentKind.BIRTHDAY,
         owner = Owner.Someone("Sam"),
-        countingIn = CountingUnit.entries.toSet(),
+        countingIn = CountingUnit.entries.toSet() - CountingUnit.MONTHS,
         headsUp = HeadsUp.WEEK_BEFORE,
     )
 

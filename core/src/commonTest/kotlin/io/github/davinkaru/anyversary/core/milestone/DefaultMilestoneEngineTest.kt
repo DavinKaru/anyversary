@@ -313,25 +313,28 @@ class DefaultMilestoneEngineTest {
     @Test
     fun `100 years of milestones in every unit are ordered - unique by date and quick`() {
         // 29 February also exercises month clamping and leap-day anniversaries all the way through.
+        // Months are counted one way at a time, so run once with calendar months and once with full moons.
         val engine = DefaultMilestoneEngine(TimeZone.of("Europe/London"))
-        val lifetime = moment(LocalDate(2000, 2, 29), counting = CountingUnit.entries.toSet())
-        val range = span(lifetime.date, lifetime.date.plus(100, DateTimeUnit.YEAR))
+        for (units in listOf(CountingUnit.entries.toSet() - FULL_MOONS, CountingUnit.entries.toSet() - CountingUnit.MONTHS)) {
+            val lifetime = moment(LocalDate(2000, 2, 29), counting = units)
+            val range = span(lifetime.date, lifetime.date.plus(100, DateTimeUnit.YEAR))
 
-        engine.milestonesIn(lifetime, range) // warm up the JIT so the timing measures the engine
-        lateinit var milestones: List<Milestone>
-        val elapsed = measureTime { milestones = engine.milestonesIn(lifetime, range) }
+            engine.milestonesIn(lifetime, range) // warm up the JIT so the timing measures the engine
+            lateinit var milestones: List<Milestone>
+            val elapsed = measureTime { milestones = engine.milestonesIn(lifetime, range) }
 
-        // Well under a second everywhere; debug Kotlin/Native builds on the iOS simulator are slower than the JVM.
-        assertTrue(elapsed < 500.milliseconds, "took $elapsed")
-        // About 170 counts: 100 anniversaries plus the 1-2-5 series and patterns in the other units.
-        assertTrue(milestones.size > 150, "only ${milestones.size} milestones")
-        milestones.zipWithNext().forEach { (a, b) ->
-            assertTrue(a.date < b.date, "${a.date} then ${b.date}") // sorted, and no date twice
+            // Well under a second everywhere; debug Kotlin/Native builds on the iOS simulator are slower than the JVM.
+            assertTrue(elapsed < 500.milliseconds, "took $elapsed")
+            // About 170 counts: 100 anniversaries plus the 1-2-5 series and patterns in the other units.
+            assertTrue(milestones.size > 150, "only ${milestones.size} milestones")
+            milestones.zipWithNext().forEach { (a, b) ->
+                assertTrue(a.date < b.date, "${a.date} then ${b.date}") // sorted, and no date twice
+            }
+            assertEquals(milestones.size, milestones.map { it.date }.toSet().size)
+            assertTrue(milestones.all { it.date > lifetime.date && it.date <= range.endInclusive })
+            assertEquals(100, milestones.flatMap { it.counts }.count { it.unit == YEARS })
+            assertTrue(units.all { unit -> milestones.any { m -> m.counts.any { it.unit == unit } } }, "$units")
         }
-        assertEquals(milestones.size, milestones.map { it.date }.toSet().size)
-        assertTrue(milestones.all { it.date > lifetime.date && it.date <= range.endInclusive })
-        assertEquals(100, milestones.flatMap { it.counts }.count { it.unit == YEARS })
-        assertTrue(CountingUnit.entries.all { unit -> milestones.any { m -> m.counts.any { it.unit == unit } } })
     }
 
     @Test

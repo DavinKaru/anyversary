@@ -127,6 +127,6 @@ class StoredMomentRepositoryTest {
     fun `what is saved is a version-stamped moments file`() = suspendTest {
         repository.add(moment("a"))
         assertEquals(listOf(moment("a")), MomentsFile.decode(store.text!!))
-        assertTrue(store.text!!.contains("\"version\": 2"))
+        assertTrue(store.text!!.contains("\"version\": ${MomentsFile.CURRENT_VERSION}"))
     }
 }
