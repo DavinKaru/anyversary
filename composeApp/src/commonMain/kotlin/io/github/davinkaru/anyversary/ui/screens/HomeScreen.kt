@@ -6,8 +6,10 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
-import androidx.compose.animation.Crossfade
-import androidx.compose.animation.core.tween
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -77,7 +79,6 @@ import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.rememberMoments
 import io.github.davinkaru.anyversary.ui.theme.frauncesDisplay
 import io.github.davinkaru.anyversary.ui.theme.frauncesItalic
-import io.github.davinkaru.anyversary.ui.theme.motionSpec
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
@@ -110,6 +111,20 @@ fun HomeScreen(
     val timeline = remember(loaded, today, settings.milestones) { loaded?.let { HomeTimeline.build(it, engine, today) } }
     val tiles = remember(loaded, today, settings.milestones) { loaded?.let { HomeTiles.build(it, engine, today) } }
 
+    // The pager follows the tab chosen (a tap slides to it, at once when nothing may move), and a
+    // swipe that settles on the other page chooses that tab.
+    val reducedMotion = LocalReducedMotion.current
+    val pager = rememberPagerState(initialPage = selectedTab.page) { 2 }
+    LaunchedEffect(selectedTab) {
+        if (pager.currentPage != selectedTab.page) {
+            if (reducedMotion) pager.scrollToPage(selectedTab.page) else pager.animateScrollToPage(selectedTab.page)
+        }
+    }
+    LaunchedEffect(pager.settledPage) {
+        val settled = if (pager.settledPage == TILES_PAGE) Screen.Tiles else Screen.Timeline
+        if (settled != selectedTab) onSelectTab(settled)
+    }
+
     Box(Modifier.fillMaxSize().background(palette.background)) {
         // Room for the bars, so the first and last things on the page can scroll clear of them.
         val padding = with(density) {
@@ -121,7 +136,15 @@ fun HomeScreen(
                 .onSizeChanged { bars.pageHeight = it.height.toFloat() }
                 .frostedBackdrop(bars),
         ) {
-            Crossfade(targetState = selectedTab.isTiles, animationSpec = motionSpec(tween(200)), label = "tab") { onTiles ->
+            // Timeline and Tiles side by side: a tab tap slides to the other, and a swipe moves between them.
+            HorizontalPager(
+                state = pager,
+                // With nothing added yet there's only the empty timeline, so there's nowhere to swipe.
+                userScrollEnabled = !loaded.isNullOrEmpty(),
+                beyondViewportPageCount = 1,
+                modifier = Modifier.fillMaxSize(),
+            ) { pageIndex ->
+                val onTiles = pageIndex == TILES_PAGE
                 when {
                     loaded == null -> Unit
                     loaded.isEmpty() -> EmptyTimeline(today, padding, onAdd = { kind -> onNavigate(Screen.AddMoment(kind)) })
@@ -151,7 +174,8 @@ fun HomeScreen(
             }
         }
         HomeHeader(
-            selectedTab = selectedTab,
+            // The tab lights up as soon as a swipe heads for it.
+            selectedTab = if (pager.targetPage == TILES_PAGE) Screen.Tiles else Screen.Timeline,
             today = MomentWording.headerDate(today),
             onSelectTab = onSelectTab,
             onSettings = { onNavigate(Screen.Settings) },
@@ -166,7 +190,10 @@ fun HomeScreen(
     }
 }
 
+/** Which page of home's pager a tab is: the timeline first, then the tiles. */
+private const val TILES_PAGE = 1
 private val Screen.isTiles: Boolean get() = this == Screen.Tiles
+private val Screen.page: Int get() = if (this == Screen.Tiles) TILES_PAGE else 0
 
 /**
  * The frosted header: the wordmark and settings, then the two tabs and today's date. The glass
