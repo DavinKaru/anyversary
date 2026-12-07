@@ -9,14 +9,20 @@ package io.github.davinkaru.anyversary.ui.theme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import io.github.davinkaru.anyversary.core.settings.MotionPreference
 
 /**
  * Anyversary's theme: dark only for now, Material 3 as a base with the app's own palette and
- * type, plus [LocalReducedMotion] for the system reduced-motion setting.
+ * type, plus the motion locals: [LocalIllustrationPlayback] and [LocalReducedMotion], worked out
+ * from the person's [motion] choice and the system reduced-motion setting.
  */
 @Composable
-fun AnyversaryTheme(content: @Composable () -> Unit) {
-    CompositionLocalProvider(LocalReducedMotion provides rememberSystemReducedMotion()) {
+fun AnyversaryTheme(motion: MotionPreference = MotionPreference.GENTLE, content: @Composable () -> Unit) {
+    val playback = IllustrationPlayback.resolve(motion, rememberSystemReducedMotion())
+    CompositionLocalProvider(
+        LocalIllustrationPlayback provides playback,
+        LocalReducedMotion provides (playback == IllustrationPlayback.STILL),
+    ) {
         MaterialTheme(
             colorScheme = AnyversaryColorScheme,
             typography = anyversaryTypography(),

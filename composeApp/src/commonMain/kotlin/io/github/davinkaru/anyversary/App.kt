@@ -6,13 +6,25 @@
 
 package io.github.davinkaru.anyversary
 
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
+import androidx.compose.ui.Modifier
+import kotlinx.coroutines.CancellationException
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
 import io.github.davinkaru.anyversary.reminders.Reminders
+import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.ui.AnyversaryApp
+import io.github.davinkaru.anyversary.ui.illustration.illustrationsLoaded
+import io.github.davinkaru.anyversary.ui.illustration.preloadIllustrations
+import io.github.davinkaru.anyversary.ui.theme.AnyversaryColours
 import io.github.davinkaru.anyversary.ui.theme.AnyversaryTheme
 
 /**
@@ -24,25 +36,58 @@ import io.github.davinkaru.anyversary.ui.theme.AnyversaryTheme
  *
  * @property moments every saved moment, on this device only.
  * @property reminders milestone notifications, heads-ups and celebrations waiting to be seen.
+ * @property preferences the person's app-wide settings (motion so far; the rest in Phase 6e).
  */
 class AppServices(
     val moments: MomentRepository,
     val reminders: Reminders,
+    val preferences: AppPreferences,
 )
+
+/**
+ * Reads what the first screen needs (the illustration data and the settings), so nothing flashes
+ * blank. Each platform calls it as the app process starts. A failure here is left for the first
+ * screen, which reads them again and reports it.
+ */
+suspend fun AppServices.preloadForFirstScreen() {
+    try {
+        preloadIllustrations()
+        preferences.load()
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // Read again, and reported, by App.
+    }
+}
 
 /** The [AppServices] for the running app. */
 val LocalAppServices = staticCompositionLocalOf<AppServices> {
     error("No AppServices: wrap the UI in App(services).")
 }
 
-/** The whole app, shared by Android and iOS. */
+/**
+ * The whole app, shared by Android and iOS. The first screen waits until the illustration data and
+ * the settings have been read (each platform starts both as the app launches, so this is usually
+ * already done), so no illustration flashes blank and motion starts as the person chose.
+ */
 @Composable
 fun App(services: AppServices) {
     // Celebrations that arrived while the app was closed wait for the next open.
     LaunchedEffect(services) { services.reminders.checkWaitingCelebrations() }
+    val ready by produceState(initialValue = illustrationsLoaded() && services.preferences.isLoaded, services) {
+        preloadIllustrations()
+        services.preferences.load()
+        value = true
+    }
+    val settings by services.preferences.settings.collectAsState()
     CompositionLocalProvider(LocalAppServices provides services) {
-        AnyversaryTheme {
-            AnyversaryApp()
+        AnyversaryTheme(motion = settings.motion) {
+            if (ready) {
+                AnyversaryApp()
+            } else {
+                // The app's own background while the data is read, a moment at most.
+                Box(Modifier.fillMaxSize().background(AnyversaryColours.Background))
+            }
         }
     }
 }

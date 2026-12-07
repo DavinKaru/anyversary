@@ -13,6 +13,7 @@ import io.github.davinkaru.anyversary.data.LockedMomentRepository
 import io.github.davinkaru.anyversary.reminders.IosNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTapDelegate
 import io.github.davinkaru.anyversary.reminders.Reminders
+import io.github.davinkaru.anyversary.settings.AppPreferences
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -58,6 +59,7 @@ internal object IosServices {
                 state = FileMomentStore(fileUrl(Reminders.STATE_FILE_NAME)),
                 platform = IosNotifications(),
             ),
+            preferences = AppPreferences(FileMomentStore(fileUrl(AppPreferences.FILE_NAME))),
         )
     }
 
@@ -71,6 +73,8 @@ internal object IosServices {
 
         // On launch and whenever the moments change.
         services.reminders.start(scope)
+        // Read now, while the first screen is being set up, so no illustration flashes blank.
+        scope.launch { services.preloadForFirstScreen() }
 
         val notifications = NSNotificationCenter.defaultCenter
         notifications.addObserverForName(UIApplicationWillEnterForegroundNotification, `object` = null, queue = NSOperationQueue.mainQueue) { _ ->

@@ -12,9 +12,11 @@ import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
 import io.github.davinkaru.anyversary.data.LockedMomentRepository
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
 import io.github.davinkaru.anyversary.reminders.Reminders
+import io.github.davinkaru.anyversary.settings.AppPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import java.io.File
 
 /** Builds the app-wide [AppServices] once. Plain construction, no dependency-injection framework. */
@@ -36,6 +38,7 @@ class AnyversaryApplication : Application() {
                 state = AtomicFileMomentStore(File(filesDir, Reminders.STATE_FILE_NAME)),
                 platform = notifications,
             ),
+            preferences = AppPreferences(AtomicFileMomentStore(File(filesDir, AppPreferences.FILE_NAME))),
         )
     }
 
@@ -44,6 +47,8 @@ class AnyversaryApplication : Application() {
         notifications.createChannels()
         // Keeps the daily alarm armed and in step with the moments.
         services.reminders.start(scope)
+        // Read now, while the first screen is being set up, so no illustration flashes blank.
+        scope.launch { services.preloadForFirstScreen() }
     }
 
     companion object {

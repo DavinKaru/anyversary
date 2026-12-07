@@ -7,6 +7,7 @@
 package io.github.davinkaru.anyversary.ui.illustration
 
 import androidx.compose.ui.graphics.Color
+import io.github.davinkaru.anyversary.ui.theme.AnyversaryColours
 
 /** How an illustration is coloured from its moment's colour (art/README.md, "Palette slots"). */
 enum class IllustrationMode {
@@ -42,8 +43,12 @@ class IllustrationPalette(
     val dark: Color,
 ) {
     companion object {
-        val Cream = Color(0xFFF4EEE6)
-        val Dark = Color(0xFF141210)
+        /** The app's text colour ([AnyversaryColours.TextPrimary]). */
+        val Cream = AnyversaryColours.TextPrimary
+
+        /** The app's background ([AnyversaryColours.Background]). */
+        val Dark = AnyversaryColours.Background
+
         private val PosterCream = Color(0xFFFFF8EC)
 
         fun of(c: Color, mode: IllustrationMode = IllustrationMode.NORMAL): IllustrationPalette = when (mode) {

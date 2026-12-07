@@ -7,6 +7,7 @@
 package io.github.davinkaru.anyversary.debug
 
 import io.github.davinkaru.anyversary.AppServices
+import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
@@ -36,6 +37,9 @@ class ReminderTestTools(
     private val requestPermission: suspend () -> Boolean,
     private val pendingNotifications: (suspend () -> List<String>)? = null,
 ) {
+    /** The app's settings, so the debug screens can try the motion choices. */
+    val preferences: AppPreferences get() = services.preferences
+
     /** The reminders, for following notification taps. */
     val reminders get() = services.reminders
 

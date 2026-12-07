@@ -43,11 +43,13 @@ import kotlinx.coroutines.launch
  */
 @Composable
 fun ReminderTestApp(tools: ReminderTestTools, onClose: () -> Unit, startOnGallery: Boolean = false) {
-    AnyversaryTheme {
+    LaunchedEffect(tools) { tools.preferences.load() }
+    val settings by tools.preferences.settings.collectAsState()
+    AnyversaryTheme(motion = settings.motion) {
         Surface(modifier = Modifier.fillMaxSize(), color = MaterialTheme.colorScheme.background) {
             var page by remember { mutableStateOf(if (startOnGallery) Page.GALLERY else Page.TESTS) }
             when (page) {
-                Page.GALLERY -> IllustrationGallery(onBack = { page = Page.TESTS })
+                Page.GALLERY -> IllustrationGallery(tools.preferences, onBack = { page = Page.TESTS })
                 Page.PERSPECTIVE -> PerspectivePreview(onBack = { page = Page.TESTS })
                 Page.TESTS -> ReminderTestScreen(tools, onClose, onOpen = { page = it })
             }

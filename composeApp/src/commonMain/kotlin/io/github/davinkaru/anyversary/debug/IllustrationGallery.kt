@@ -34,7 +34,9 @@ import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -43,21 +45,30 @@ import androidx.compose.ui.unit.dp
 import io.github.davinkaru.anyversary.core.illustration.IllustrationCatalog
 import io.github.davinkaru.anyversary.core.illustration.IllustrationUse
 import io.github.davinkaru.anyversary.core.moment.MomentColour
+import io.github.davinkaru.anyversary.core.settings.MotionPreference
+import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
 import io.github.davinkaru.anyversary.ui.illustration.IllustrationPalette
 import io.github.davinkaru.anyversary.ui.theme.AnyversaryColours
+import io.github.davinkaru.anyversary.ui.theme.IllustrationPlayback
+import io.github.davinkaru.anyversary.ui.theme.LocalIllustrationPlayback
 import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.coroutines.launch
 
 /**
  * Debug builds only (opened from the reminder test screen): every illustration, by category, in a
- * chosen moment colour and mode, moving or still. For checking the converter and renderer by eye.
+ * chosen moment colour and mode. The motion chips change the app's real motion setting (Follow my
+ * phone / Gentle / Still), so Gentle's two plays and tap-to-replay can be checked on a device. For
+ * checking the converter and renderer by eye.
  */
 @Composable
-internal fun IllustrationGallery(onBack: () -> Unit) {
+internal fun IllustrationGallery(preferences: AppPreferences, onBack: () -> Unit) {
     var colour by remember { mutableStateOf(MomentColour.AMBER) }
     var mode by remember { mutableStateOf(IllustrationMode.NORMAL) }
-    var still by remember { mutableStateOf(false) }
+    val motion = preferences.settings.collectAsState().value.motion
+    val playback = LocalIllustrationPlayback.current
+    val scope = rememberCoroutineScope()
     // Compact: all 64 on one screen, eight across, for a quick look (and one screenshot).
     var compact by remember { mutableStateOf(true) }
     val c = colour.toColor()
@@ -71,7 +82,8 @@ internal fun IllustrationGallery(onBack: () -> Unit) {
         TextButton(onClick = onBack) { Text("Back", style = MaterialTheme.typography.labelLarge) }
         Text("Illustrations", style = MaterialTheme.typography.headlineMedium)
         Text(
-            "${IllustrationCatalog.all.size} illustrations. Quiet ones never move; reduced motion freezes the rest.",
+            "${IllustrationCatalog.all.size} illustrations. Quiet ones never move. Now: ${playback.name.lowercase()}" +
+                if (playback == IllustrationPlayback.STILL && motion != MotionPreference.STILL) " (the phone asks for reduced motion)." else ". Gentle: tap one to replay.",
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -90,7 +102,13 @@ internal fun IllustrationGallery(onBack: () -> Unit) {
             IllustrationMode.entries.forEach { option ->
                 FilterChip(selected = option == mode, onClick = { mode = option }, label = { Text(option.name.lowercase()) })
             }
-            FilterChip(selected = still, onClick = { still = !still }, label = { Text("still") })
+            MotionPreference.entries.forEach { option ->
+                FilterChip(
+                    selected = option == motion,
+                    onClick = { scope.launch { preferences.update { it.copy(motion = option) } } },
+                    label = { Text(option.name.lowercase().replace('_', ' ')) },
+                )
+            }
             FilterChip(selected = compact, onClick = { compact = !compact }, label = { Text("compact") })
         }
 
@@ -107,7 +125,6 @@ internal fun IllustrationGallery(onBack: () -> Unit) {
                             id = illustration.id,
                             colour = c,
                             mode = mode,
-                            still = still,
                             modifier = Modifier.fillMaxSize().padding(2.dp),
                             contentDescription = illustration.name,
                         )
@@ -137,7 +154,6 @@ internal fun IllustrationGallery(onBack: () -> Unit) {
                                 id = illustration.id,
                                 colour = c,
                                 mode = mode,
-                                still = still,
                                 modifier = Modifier.fillMaxSize().padding(8.dp),
                                 contentDescription = illustration.name,
                             )

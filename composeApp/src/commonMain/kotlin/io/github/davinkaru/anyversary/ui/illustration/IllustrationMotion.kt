@@ -117,9 +117,12 @@ internal class Motion(
     val pivotX: Float,
     val pivotY: Float,
 ) {
+    /** How long one cycle of this part takes. */
+    val cycleSeconds: Float get() = if (duration > 0f) duration else primitive.seconds
+
     /** Where in its cycle the part is at [seconds]: 0 to 1. The delay is a phase offset. */
     fun progress(seconds: Float): Float {
-        val length = if (duration > 0f) duration else primitive.seconds
+        val length = cycleSeconds
         var p = ((seconds - delay) / length) % 1f
         if (p < 0f) p += 1f
         return if (reverse) 1f - p else p
@@ -134,6 +137,52 @@ internal class Pose(
     val scaleX: Float,
     val scaleY: Float,
     val alpha: Float,
+)
+
+/**
+ * Gentle motion: an illustration plays its motion a set number of times when it appears (twice),
+ * then rests on its still frame; a tap replays it once. The motion eases in from the still frame
+ * and settles back into it, so a part never jumps between its moving and resting poses.
+ */
+internal object GentlePlayback {
+    /** Plays when an illustration appears. */
+    const val PLAYS_ON_APPEAR = 2
+
+    /** Plays after a tap. */
+    const val PLAYS_ON_TAP = 1
+
+    /** How long the motion takes to ease in from rest, and to settle back. */
+    const val EASE_SECONDS = 0.6f
+
+    /** How long [plays] cycles of [drawing] last: its longest moving part sets the pace. */
+    fun seconds(drawing: Drawing, plays: Int): Float = drawing.cycleSeconds * plays
+
+    /**
+     * How much of the motion shows at [elapsed] seconds into a play of [total] seconds: 0 is the
+     * still frame, 1 full motion. Eases in over the first [EASE_SECONDS], out over the last.
+     */
+    fun weight(elapsed: Float, total: Float): Float {
+        if (elapsed <= 0f || elapsed >= total) return 0f
+        val ease = minOf(EASE_SECONDS, total / 2)
+        val edge = minOf(elapsed, total - elapsed) / ease
+        return smooth(edge.coerceAtMost(1f))
+    }
+
+    /** Smoothstep: slow at both ends, like the designs' ease-in-out. */
+    private fun smooth(x: Float) = x * x * (3 - 2 * x)
+}
+
+/**
+ * [pose] blended with the still frame: [weight] 1 is the full pose, 0 the part at rest (no
+ * transform, and its still opacity).
+ */
+internal fun Pose.towardsRest(weight: Float, stillAlpha: Float): Pose = if (weight >= 1f) this else Pose(
+    translateX = translateX * weight,
+    translateY = translateY * weight,
+    rotate = rotate * weight,
+    scaleX = 1f + (scaleX - 1f) * weight,
+    scaleY = 1f + (scaleY - 1f) * weight,
+    alpha = stillAlpha + (alpha - stillAlpha) * weight,
 )
 
 internal fun Motion.pose(seconds: Float): Pose {

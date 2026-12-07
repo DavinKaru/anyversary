@@ -54,7 +54,15 @@ internal class Shape(
 internal class Drawing(val id: String, val width: Float, val height: Float, val parts: List<Part>) {
     val animated: Boolean = parts.any { it.moves() }
 
+    /** The longest cycle of any moving part, in seconds; 0 for a drawing that doesn't move. */
+    val cycleSeconds: Float = parts.maxOfOrNull { it.longestCycle() } ?: 0f
+
     private fun Part.moves(): Boolean = motion != null || (this is Group && parts.any { it.moves() })
+
+    private fun Part.longestCycle(): Float = maxOf(
+        motion?.cycleSeconds ?: 0f,
+        (this as? Group)?.parts?.maxOfOrNull { it.longestCycle() } ?: 0f,
+    )
 }
 
 /**
