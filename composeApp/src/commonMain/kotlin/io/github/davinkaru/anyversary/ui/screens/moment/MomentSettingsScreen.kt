@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
+import io.github.davinkaru.anyversary.ui.components.floodBackground
+import io.github.davinkaru.anyversary.ui.components.ColourFlood
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.navigation.pageSlide
 import androidx.compose.animation.AnimatedContent
@@ -196,17 +199,20 @@ fun MomentSettingsScreen(
     val background = if (moment.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(colour)
 
     val reducedMotion = LocalReducedMotion.current
+    // Picking a colour floods the page from the swatch tapped.
+    val flood = rememberColourFlood(background)
     // A part of the settings slides in over the list and slides away again, as the app's own pages do.
     AnimatedContent(
         targetState = page,
         transitionSpec = { pageSlide(forward = targetState != SettingsPage.MAIN, still = reducedMotion) },
-        modifier = Modifier.fillMaxSize().background(background),
+        modifier = Modifier.fillMaxSize().floodBackground(flood),
         label = "settings page",
     ) { shown ->
-    Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
+    Column(Modifier.fillMaxSize().floodBackground(flood).safeDrawingPadding()) {
         when (shown) {
             SettingsPage.MAIN -> MainPage(
                 moment = moment,
+                flood = flood,
                 saveFailed = saveFailed,
                 onBack = ::leave,
                 onSave = {
@@ -332,6 +338,7 @@ private fun SubPage(onBack: () -> Unit, content: @Composable () -> Unit) {
 @Composable
 private fun MainPage(
     moment: Moment,
+    flood: ColourFlood,
     saveFailed: Boolean,
     onBack: () -> Unit,
     onSave: () -> Unit,
@@ -392,7 +399,7 @@ private fun MainPage(
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             MomentColour.entries.chunked(perRow).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { option -> Swatch(option, option == moment.colour, Modifier.weight(1f)) { onChange(moment.copy(colour = option)) } }
+                    row.forEach { option -> Swatch(option, option == moment.colour, Modifier.weight(1f), flood) { onChange(moment.copy(colour = option)) } }
                     repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }

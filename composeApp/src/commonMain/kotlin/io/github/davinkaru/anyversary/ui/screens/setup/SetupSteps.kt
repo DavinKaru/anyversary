@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.components.ColourFlood
+import androidx.compose.ui.layout.positionInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -535,7 +540,7 @@ private fun kindPhrase(kind: MomentKind) = when (kind) {
 }
 
 @Composable
-internal fun ColourStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onContinue: () -> Unit) {
+internal fun ColourStep(draft: MomentDraft, flood: ColourFlood?, onChange: (MomentDraft) -> Unit, onContinue: () -> Unit) {
     val services = LocalAppServices.current
     val colour = draft.colour.toColor()
     StepPage(
@@ -551,7 +556,7 @@ internal fun ColourStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onC
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
             MomentColour.entries.chunked(perRow).forEach { row ->
                 Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { option -> Swatch(option, option == draft.colour, Modifier.weight(1f)) { onChange(draft.copy(colour = option)) } }
+                    row.forEach { option -> Swatch(option, option == draft.colour, Modifier.weight(1f), flood) { onChange(draft.copy(colour = option)) } }
                     repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
                 }
             }
@@ -562,13 +567,18 @@ internal fun ColourStep(draft: MomentDraft, onChange: (MomentDraft) -> Unit, onC
 }
 
 @Composable
-internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
+internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, flood: ColourFlood? = null, onClick: () -> Unit) {
     val name = stringResource(ColourNames.getValue(colour))
+    // The circle's centre on screen, where the page's new colour floods from.
+    val centre = remember { mutableStateOf(Offset.Unspecified) }
     Column(
         modifier
             .focusRing(16.dp)
             .clip(RoundedCornerShape(16.dp))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .selectable(selected = selected, role = Role.RadioButton) {
+                if (flood != null && centre.value.isSpecified) flood.from = centre.value
+                onClick()
+            }
             .semantics { contentDescription = name }
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
@@ -576,6 +586,7 @@ internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier,
         Box(
             Modifier
                 .size(68.dp)
+                .onGloballyPositioned { centre.value = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
                 .then(if (selected) Modifier.border(2.dp, palette.text, CircleShape) else Modifier)
                 .padding(if (selected) 5.dp else 0.dp)
                 .clip(CircleShape)

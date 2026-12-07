@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
+import io.github.davinkaru.anyversary.ui.components.floodBackground
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -13,7 +15,6 @@ import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -102,7 +103,10 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
         else -> palette.background
     }
 
-    Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
+    // Picking a colour floods the page from the swatch; any other change of background is immediate.
+    val flood = rememberColourFlood(background)
+
+    Column(Modifier.fillMaxSize().floodBackground(flood).safeDrawingPadding()) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step == SetupStep.REVEAL) {
                 Spacer(Modifier.weight(1f))
@@ -142,7 +146,7 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
                     )
                     shown == SetupStep.DETAILS -> DetailsStep(current, onChange = { draft = it }, onContinue = ::next)
                     shown == SetupStep.QUOTE -> QuoteStep(current, onAnswer = { draft = current.copy(quotes = it); next() })
-                    shown == SetupStep.COLOUR -> ColourStep(current, onChange = { draft = it }, onContinue = ::next)
+                    shown == SetupStep.COLOUR -> ColourStep(current, flood, onChange = { draft = it }, onContinue = ::next)
                     shown == SetupStep.HEADS_UP -> HeadsUpStep(
                         draft = current,
                         onChange = { draft = it },
