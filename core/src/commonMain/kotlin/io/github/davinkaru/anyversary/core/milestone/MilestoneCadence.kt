@@ -9,49 +9,70 @@ package io.github.davinkaru.anyversary.core.milestone
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 
 /**
- * Which counts are milestones, and how big each one is.
+ * Which counts are milestones, and how big each one is, under a moment's [MilestoneRules].
  *
- * - **1-2-5 series** in every unit: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1,000 …
- * - **Every yearly anniversary**: every count in [CountingUnit.YEARS].
- * - **Patterns** of four or more digits: repeated digits (1,111; 2,222; 11,111) and counting
- *   runs from 1 (1,234; 12,345; 123,456). All nines (9,999; 99,999) are not patterns, because
- *   the next round number lands the following day. Palindromes such as 1,001 or 1,221 are not
- *   milestones.
+ * Always counted:
+ * - **The 1-2-5 series** in every unit: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1,000 …
+ * - **Every anniversary**: every count in [CountingUnit.YEARS].
  *
- * **Size:** [MilestoneSize.BIG] for powers of ten from 100, every anniversary and every pattern;
- * [MilestoneSize.SMALL] for everything else.
+ * When switched on:
+ * - **Round numbers** (on by default): every further 1,000 days after 1,000 (3,000; 4,000; 6,000 …),
+ *   and every further 100 weeks, months or full moons after 100 (300, 400, 600 …).
+ * - **Repeating numbers**: repeated digits, four or more (1,111; 7,777; 11,111). Never all nines
+ *   (9,999), because the round number arrives the next day.
+ * - **Sequences**: counting runs from 1, four or more digits (1,234; 12,345).
+ *
+ * Palindromes (1,001) are never milestones.
+ *
+ * **Size:** [MilestoneSize.BIG] for powers of ten from 100, every anniversary, and repeating numbers
+ * and sequences (only ever counted when switched on); [MilestoneSize.SMALL] for everything else,
+ * the extra round numbers included: they show on the timeline but never notify.
  */
 object MilestoneCadence {
 
-    /** Patterns need at least this many digits, so 111 or 123 are not patterns. */
+    /** Repeating numbers and sequences need at least this many digits, so 111 or 123 are not. */
     const val MIN_PATTERN_DIGITS: Int = 4
 
-    /** Whether reaching [count] in [unit] is a milestone. */
-    fun isMilestone(unit: CountingUnit, count: Long): Boolean =
-        count >= 1 && (unit == CountingUnit.YEARS || isOneTwoFive(count) || isPattern(count))
+    /** Whether reaching [count] in [unit] is a milestone under [rules]. */
+    fun isMilestone(unit: CountingUnit, count: Long, rules: MilestoneRules = MilestoneRules.DEFAULTS): Boolean =
+        count >= 1 && (
+            unit == CountingUnit.YEARS ||
+                isOneTwoFive(count) ||
+                (rules.roundNumbers && isRound(unit, count)) ||
+                (rules.repeating && isRepeating(count)) ||
+                (rules.sequences && isSequence(count))
+            )
 
     /** How big a milestone [count] in [unit] is. Only meaningful when [isMilestone] is true. */
     fun sizeOf(unit: CountingUnit, count: Long): MilestoneSize =
-        if (unit == CountingUnit.YEARS || isPowerOfTenFrom100(count) || isPattern(count)) {
+        if (unit == CountingUnit.YEARS || isPowerOfTenFrom100(count) || isRepeating(count) || isSequence(count)) {
             MilestoneSize.BIG
         } else {
             MilestoneSize.SMALL
         }
 
     /** The smallest milestone count in [unit] that is greater than [count]. */
-    fun nextAfter(unit: CountingUnit, count: Long): Long {
+    fun nextAfter(unit: CountingUnit, count: Long, rules: MilestoneRules = MilestoneRules.DEFAULTS): Long {
         val from = maxOf(count, 0)
         if (unit == CountingUnit.YEARS) return from + 1
-        return minOf(nextOneTwoFive(from), nextPattern(from))
+        return listOfNotNull(
+            nextOneTwoFive(from),
+            if (rules.roundNumbers) nextRound(unit, from) else null,
+            if (rules.repeating) repeatingNumbers().first { it > from } else null,
+            if (rules.sequences) sequences().first { it > from } else null,
+        ).min()
     }
 
     /** The largest milestone count in [unit] that is at most [count], or `null` if there is none. */
-    fun previousAtOrBefore(unit: CountingUnit, count: Long): Long? {
+    fun previousAtOrBefore(unit: CountingUnit, count: Long, rules: MilestoneRules = MilestoneRules.DEFAULTS): Long? {
         if (count < 1) return null
         if (unit == CountingUnit.YEARS) return count
-        val oneTwoFive = previousOneTwoFive(count)
-        val pattern = previousPattern(count)
-        return listOfNotNull(oneTwoFive, pattern).maxOrNull()
+        return listOfNotNull(
+            previousOneTwoFive(count),
+            if (rules.roundNumbers) previousRound(unit, count) else null,
+            if (rules.repeating) repeatingNumbers().takeWhile { it <= count }.lastOrNull() else null,
+            if (rules.sequences) sequences().takeWhile { it <= count }.lastOrNull() else null,
+        ).maxOrNull()
     }
 
     /** 1, 2, 5, 10, 20, 50, 100 … */
@@ -70,17 +91,40 @@ object MilestoneCadence {
         return n == 1L
     }
 
-    /** Repeated digits (1,111) or a counting run from 1 (1,234), with at least four digits. */
-    fun isPattern(count: Long): Boolean {
+    /** The step between round numbers: 1,000 days, or 100 weeks, months or full moons. */
+    fun roundStep(unit: CountingUnit): Long = if (unit == CountingUnit.DAYS) 1_000 else 100
+
+    /** A round number: a multiple of the [roundStep] beyond the first (3,000 days; 300 weeks). */
+    fun isRound(unit: CountingUnit, count: Long): Boolean {
+        if (unit == CountingUnit.YEARS) return false
+        val step = roundStep(unit)
+        return count > step && count % step == 0L
+    }
+
+    /** Repeated digits, at least four, never all nines: 1,111; 7,777; 11,111. */
+    fun isRepeating(count: Long): Boolean {
         val digits = count.toString()
-        if (count < 1 || digits.length < MIN_PATTERN_DIGITS) return false
-        // All nines (9,999) are left out: the round number arrives the very next day and leads.
-        val repeated = digits.all { it == digits[0] } && digits[0] != '9'
-        val run = digits == COUNTING_RUN.take(digits.length)
-        return repeated || run
+        return count >= 1 && digits.length >= MIN_PATTERN_DIGITS && digits.all { it == digits[0] } && digits[0] != '9'
+    }
+
+    /** A counting run from 1, at least four digits: 1,234; 12,345. */
+    fun isSequence(count: Long): Boolean {
+        val digits = count.toString()
+        return count >= 1 && digits.length >= MIN_PATTERN_DIGITS && digits == COUNTING_RUN.take(digits.length)
     }
 
     private const val COUNTING_RUN = "123456789"
+
+    private fun nextRound(unit: CountingUnit, after: Long): Long {
+        val step = roundStep(unit)
+        return maxOf((after / step + 1) * step, 2 * step)
+    }
+
+    private fun previousRound(unit: CountingUnit, atOrBefore: Long): Long? {
+        val step = roundStep(unit)
+        val candidate = atOrBefore / step * step
+        return candidate.takeIf { it >= 2 * step }
+    }
 
     private fun nextOneTwoFive(after: Long): Long {
         var magnitude = 1L
@@ -106,21 +150,18 @@ object MilestoneCadence {
         return best
     }
 
-    private fun nextPattern(after: Long): Long =
-        patterns().first { it > after }
-
-    private fun previousPattern(atOrBefore: Long): Long? =
-        patterns().takeWhile { it <= atOrBefore }.lastOrNull()
-
-    /** Every pattern in ascending order, up to 18 digits. */
-    private fun patterns(): Sequence<Long> = sequence {
+    /** Every repeating number in ascending order, up to 18 digits. */
+    private fun repeatingNumbers(): Sequence<Long> = sequence {
         for (length in MIN_PATTERN_DIGITS..18) {
-            val ofLength = buildList {
-                for (digit in 1..8) add(digit.toString().repeat(length).toLong())
-                if (length <= COUNTING_RUN.length) add(COUNTING_RUN.take(length).toLong())
-            }
-            yieldAll(ofLength.sorted())
+            for (digit in 1..8) yield(digit.toString().repeat(length).toLong())
         }
+    }
+
+    /** Every sequence in ascending order. */
+    private fun sequences(): Sequence<Long> = sequence {
+        for (length in MIN_PATTERN_DIGITS..COUNTING_RUN.length) yield(COUNTING_RUN.take(length).toLong())
+        // Past nine digits there are no more runs; a huge sentinel keeps "first after" total.
+        yield(Long.MAX_VALUE)
     }
 
     private val ONE_TWO_FIVE = longArrayOf(1, 2, 5)

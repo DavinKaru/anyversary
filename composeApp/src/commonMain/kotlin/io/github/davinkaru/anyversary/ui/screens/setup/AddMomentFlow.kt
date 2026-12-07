@@ -68,10 +68,11 @@ private fun stepsFor(kind: MomentKind?): List<SetupStep> =
 /**
  * Adding a moment: what kind, who/what/when, a quote (remembrance only), a colour, a heads-up, then
  * the reveal. [initialKind] skips straight past the first question (a quick-start chip).
- * [onClose] leaves without adding anything; [onFinished] leaves after adding, from the reveal.
+ * [onClose] leaves without adding anything; [onFinished] leaves after adding, from the reveal;
+ * [onOpenMilestones] opens Settings › Milestones from the reveal's tip about Extras.
  */
 @Composable
-fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () -> Unit) {
+fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () -> Unit, onOpenMilestones: () -> Unit) {
     val services = LocalAppServices.current
     val scope = rememberCoroutineScope()
     val reduced = LocalReducedMotion.current
@@ -172,7 +173,7 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
                         },
                     )
                     else -> savedId?.let { id ->
-                        RevealStep(momentId = MomentId(id), onSeeTimeline = onFinished)
+                        RevealStep(momentId = MomentId(id), onSeeTimeline = onFinished, onOpenMilestones = onOpenMilestones)
                     }
                 }
             }

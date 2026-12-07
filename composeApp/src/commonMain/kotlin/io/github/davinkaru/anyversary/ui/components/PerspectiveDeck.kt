@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -63,12 +64,19 @@ import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
+/** Cards kept laid out at once: the front, the two peeking behind it, and one waiting at the back. */
+private const val WINDOW = 4
+
 /**
  * A moment's perspective facts as a stacked deck: the title above ("The sky in perspective") with
  * the shuffle button beside it, outside the card so it never moves; the front card with two peeking
  * behind. "How we know" turns the card to its source, with "Learn more on Wikipedia" bottom-right on
  * that side only. The deck is as tall as its tallest card at the current text size, so nothing
  * jumps or clips. New facts and sources are announced. Shows nothing for an empty deck.
+ *
+ * Built once when the screen opens: the front card, the two peeking (with their real content, partly
+ * hidden) and one more at the back are all laid out and kept, each keyed by its place in the deck.
+ * A shuffle only moves them, then lays out one more at the back, so no card is ever blank or waits.
  */
 @Composable
 fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier) {
@@ -82,8 +90,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
     val front = deck.card(position)
     val screen = LocalDensity.current
     val lift = with(screen) { 38.dp.toPx() }
-    val peek1 = with(screen) { 9.dp.toPx() }
-    val peek2 = with(screen) { 18.dp.toPx() }
+    val peek = with(screen) { 9.dp.toPx() }
     val surface = palette.tintedSurface(colour)
 
     fun showNext() {
@@ -111,6 +118,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
         Spacer(Modifier.size(4.dp))
         Box(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
             // Every face of every card, invisible: they give the stack the height of the tallest one.
+            // Laid out once, when the deck opens.
             Box(Modifier.alpha(0f).clearAndSetSemantics { }) {
                 deck.cards.forEach { card ->
                     CardFace(card, back = false, onTurn = {})
@@ -118,78 +126,88 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                 }
             }
             val p = shuffle.value
+            // How far each card has moved up a place: the ones behind start once the front has lifted.
             val forward = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
-            // The two cards peeking behind; they move up a place as the front one goes to the back.
-            if (deck.size > 2) {
-                Box(
-                    Modifier.matchParentSize().zIndex(0f).graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                        val scale = 0.90f + 0.05f * forward
-                        scaleX = scale
-                        scaleY = scale
-                        translationY = peek2 - (peek2 - peek1) * forward
-                    }.background(surface, CardShape).border(1.dp, palette.hairline, CardShape).clearAndSetSemantics { },
-                )
-            }
-            if (deck.size > 1) {
-                Box(
-                    Modifier.matchParentSize().zIndex(1f).graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                        val scale = 0.95f + 0.05f * forward
-                        scaleX = scale
-                        scaleY = scale
-                        translationY = peek1 * (1 - forward)
-                    }.background(surface, CardShape).border(1.dp, palette.hairline, CardShape).clearAndSetSemantics { },
-                )
-            }
-            // The front card: lifts and tilts, then drops behind the stack; turns over for its source.
-            val lifting = p < 0.5f
-            Box(
-                Modifier
-                    .matchParentSize()
-                    .zIndex(if (lifting) 2f else -1f)
-                    .graphicsLayer {
-                        transformOrigin = TransformOrigin(0.5f, 1f)
-                        if (lifting) {
-                            val t = p / 0.5f
-                            translationY = -lift * t
-                            rotationZ = -3f * t
+            for (slot in 0 until WINDOW) {
+                val place = position + slot
+                key(place) {
+                    val isFront = slot == 0
+                    Box(
+                        Modifier
+                            .matchParentSize()
+                            .zIndex(stackOrder(slot, p))
+                            .graphicsLayer {
+                                transformOrigin = TransformOrigin(0.5f, 1f)
+                                if (isFront) {
+                                    // Lifts and tilts, then drops behind the stack.
+                                    if (p < 0.5f) {
+                                        val t = p / 0.5f
+                                        translationY = -lift * t
+                                        rotationZ = -3f * t
+                                    } else {
+                                        val t = (p - 0.5f) / 0.5f
+                                        translationY = -lift + (lift + peek * 2) * t
+                                        rotationZ = -3f * (1 - t)
+                                        val scale = 1f - 0.10f * t
+                                        scaleX = scale
+                                        scaleY = scale
+                                        alpha = 1f - t
+                                    }
+                                    rotationY = turn
+                                    cameraDistance = 12f * density
+                                } else {
+                                    // Each card behind moves up one place as the front one goes.
+                                    val restingSlot = minOf(slot, 2).toFloat()
+                                    val target = minOf(slot - 1, 2).toFloat()
+                                    val at = restingSlot + (target - restingSlot) * forward
+                                    val scale = 1f - 0.05f * at
+                                    scaleX = scale
+                                    scaleY = scale
+                                    translationY = peek * at
+                                    // The card waiting at the back shows only as the others move up.
+                                    if (slot == WINDOW - 1) alpha = forward
+                                }
+                            }
+                            .background(surface, CardShape)
+                            .border(1.dp, palette.hairline, CardShape)
+                            .then(if (isFront) Modifier else Modifier.clearAndSetSemantics { }),
+                    ) {
+                        val card = deck.card(place)
+                        if (isFront) {
+                            // Both sides stay laid out, so turning the card over never waits either.
+                            val showingBack = turn > 90f
+                            Box(Modifier.graphicsLayer { rotationY = 180f; alpha = if (showingBack) 1f else 0f }) {
+                                CardFace(card, back = true, onTurn = { flipped = !flipped }, live = showingBack, visible = showingBack)
+                            }
+                            Box(Modifier.graphicsLayer { alpha = if (showingBack) 0f else 1f }) {
+                                CardFace(card, back = false, onTurn = { flipped = !flipped }, live = !showingBack, visible = !showingBack)
+                            }
                         } else {
-                            val t = (p - 0.5f) / 0.5f
-                            translationY = -lift + (lift + peek2) * t
-                            rotationZ = -3f * (1 - t)
-                            val scale = 1f - 0.10f * t
-                            scaleX = scale
-                            scaleY = scale
+                            CardFace(card, back = false, onTurn = {})
                         }
-                        rotationY = turn
-                        cameraDistance = 12f * density
                     }
-                    .background(surface, CardShape)
-                    .border(1.dp, palette.hairline, CardShape),
-            ) {
-                val showingBack = turn > 90f
-                Box(Modifier.graphicsLayer { rotationY = if (showingBack) 180f else 0f }) {
-                    CardFace(
-                        card = front,
-                        back = showingBack,
-                        onTurn = { flipped = !flipped },
-                        live = true,
-                    )
                 }
             }
         }
     }
 }
 
+/** Draw order: the front on top while it lifts, then behind every other card as it drops back. */
+private fun stackOrder(slot: Int, progress: Float): Float =
+    if (slot == 0) (if (progress < 0.5f) WINDOW.toFloat() else -1f) else (WINDOW - slot).toFloat()
+
 private val CardShape = RoundedCornerShape(22.dp)
 
-/** One side of a card: the fact with "How we know", or its source with "Back to the fact" and the link. */
+/**
+ * One side of a card: the fact with "How we know", or its source with "Back to the fact" and the
+ * link. [visible] false hides the side from screen readers and touch while it's turned away.
+ */
 @Composable
-private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Boolean = false) {
+private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Boolean = false, visible: Boolean = true) {
     val opener = rememberLinkOpener()
     var linkFailed by remember(card.id) { mutableStateOf(false) }
-    Column(Modifier.fillMaxWidth().padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 4.dp)) {
+    val hidden = if (visible) Modifier else Modifier.clearAndSetSemantics { }
+    Column(Modifier.fillMaxWidth().then(hidden).padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 4.dp)) {
         val liveRegion = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
         if (!back) {
             Text(
@@ -207,19 +225,21 @@ private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Bo
             )
         }
         Spacer(Modifier.size(6.dp))
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-            QuietButton(
-                text = stringResource(if (back) Res.string.deck_back else Res.string.deck_how_we_know),
-                onClick = onTurn,
-            )
-            if (back) {
-                QuietButton(
-                    text = stringResource(Res.string.deck_learn_more),
-                    onClick = { linkFailed = !opener.open(card.source.url) },
-                    accessibleLabel = stringResource(Res.string.deck_learn_more_about, card.source.topic),
-                    trailing = { ExternalLinkGlyph(palette.text) },
-                )
+        if (visible) {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
+                QuietButton(text = stringResource(if (back) Res.string.deck_back else Res.string.deck_how_we_know), onClick = onTurn)
+                if (back) {
+                    QuietButton(
+                        text = stringResource(Res.string.deck_learn_more),
+                        onClick = { linkFailed = !opener.open(card.source.url) },
+                        accessibleLabel = stringResource(Res.string.deck_learn_more_about, card.source.topic),
+                        trailing = { ExternalLinkGlyph(palette.text) },
+                    )
+                }
             }
+        } else {
+            // The same space, so both sides measure alike; nothing to press while turned away.
+            Spacer(Modifier.size(MinTouchTarget))
         }
     }
 }

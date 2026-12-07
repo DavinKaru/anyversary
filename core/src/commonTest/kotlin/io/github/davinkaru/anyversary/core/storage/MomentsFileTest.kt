@@ -10,6 +10,7 @@ import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -73,18 +74,45 @@ class MomentsFileTest {
         ),
     )
 
+    /** A moment that follows the default units and makes its own choice of kinds and extras. */
+    private val running = Moment(
+        id = MomentId("running"),
+        title = "Running",
+        phrase = "running",
+        date = LocalDate(2024, 3, 11),
+        kind = MomentKind.STARTED,
+        owner = Owner.Mine,
+        illustrationId = "shoe",
+        countingIn = null,
+        headsUp = HeadsUp.NONE,
+        milestoneKinds = emptySet(),
+        milestoneExtras = setOf(MilestoneExtra.REPEATING, MilestoneExtra.SEQUENCES),
+    )
+
     @Test
     fun `a version 1 file still reads as the same moments`() {
-        // The golden file pins version 1. When the format changes, bump CURRENT_VERSION and add a
-        // migration; this file must keep loading unchanged.
+        // The golden file pins version 1; it must keep loading unchanged through the migrations.
         assertEquals(v1Moments, MomentsFile.decode(GOLDEN_MOMENTS_FILE_V1))
     }
 
     @Test
-    fun `the current version writes exactly the version 1 format`() {
+    fun `migrating version 1 keeps each moment's units as its own and leaves kinds and extras to the defaults`() {
+        val migrated = MomentsFile.decode(GOLDEN_MOMENTS_FILE_V1)
+        assertEquals(CountingUnit.entries.toSet(), migrated.single { it.id.value == "wedding" }.countingIn) // full moons kept
+        assertEquals(setOf(CountingUnit.DAYS, CountingUnit.YEARS), migrated.single { it.id.value == "piano" }.countingIn)
+        assertTrue(migrated.all { it.milestoneKinds == null && it.milestoneExtras == null })
+    }
+
+    @Test
+    fun `a version 2 file reads as the same moments`() {
+        assertEquals(v1Moments + running, MomentsFile.decode(GOLDEN_MOMENTS_FILE_V2))
+    }
+
+    @Test
+    fun `the current version writes exactly the version 2 format`() {
         // If this fails, the format changed: that needs a new version and a migration, not an edit here.
-        assertEquals(1, MomentsFile.CURRENT_VERSION)
-        assertEquals(GOLDEN_MOMENTS_FILE_V1, MomentsFile.encode(v1Moments))
+        assertEquals(2, MomentsFile.CURRENT_VERSION)
+        assertEquals(GOLDEN_MOMENTS_FILE_V2, MomentsFile.encode(v1Moments + running))
     }
 
     @Test
@@ -98,6 +126,7 @@ class MomentsFileTest {
     fun `moments survive a round trip with every value of every field`() {
         val everyCombination = buildList {
             addAll(v1Moments)
+            add(running)
             MomentKind.entries.forEachIndexed { i, kind ->
                 add(
                     Moment(
@@ -140,7 +169,9 @@ class MomentsFileTest {
 
     @Test
     fun `file values use stable names - not Kotlin names`() {
-        val text = MomentsFile.encode(v1Moments)
+        val text = MomentsFile.encode(v1Moments + running)
+        assertTrue("\"repeating\"" in text && "\"sequences\"" in text)
+        assertTrue("REPEATING" !in text)
         assertTrue("full_moons" in text)
         assertTrue("week_before" in text)
         assertTrue("no_year" in text)
@@ -175,7 +206,7 @@ class MomentsFileTest {
     fun `a file from a newer version is refused rather than misread`() {
         assertProblem(
             MomentsFileException.Problem.NEWER_VERSION,
-            """{"format": "anyversary-moments", "version": 2, "moments": []}""",
+            """{"format": "anyversary-moments", "version": 3, "moments": []}""",
         )
     }
 

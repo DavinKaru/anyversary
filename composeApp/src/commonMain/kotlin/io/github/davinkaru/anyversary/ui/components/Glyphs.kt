@@ -171,3 +171,54 @@ fun PrivacyGlyph(kind: PrivacyGlyphKind, color: Color, modifier: Modifier = Modi
 
 /** Which privacy row a [PrivacyGlyph] is for. */
 enum class PrivacyGlyphKind { NO_INTERNET, NO_ACCOUNT, NO_ADS }
+
+/** Outline icons for onboarding's "helps you hold on" steps. */
+enum class StepGlyphKind { BOOKMARK, SPARKLE, BELL }
+
+/** An outline step icon: 20 dp, 1.9 dp stroke, in [color]. Decorative. */
+@Composable
+fun StepGlyph(kind: StepGlyphKind, color: Color, modifier: Modifier = Modifier.size(20.dp)) {
+    Canvas(modifier) {
+        val w = size.width
+        val h = size.height
+        val style = Stroke(1.9.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val path = androidx.compose.ui.graphics.Path()
+        when (kind) {
+            StepGlyphKind.BOOKMARK -> path.apply {
+                moveTo(w * 0.25f, h * 0.12f)
+                lineTo(w * 0.75f, h * 0.12f)
+                lineTo(w * 0.75f, h * 0.9f)
+                lineTo(w * 0.5f, h * 0.7f)
+                lineTo(w * 0.25f, h * 0.9f)
+                close()
+            }
+            StepGlyphKind.SPARKLE -> path.apply {
+                // A four-pointed star with softly curved sides.
+                moveTo(w * 0.5f, h * 0.08f)
+                quadraticTo(w * 0.56f, h * 0.44f, w * 0.92f, h * 0.5f)
+                quadraticTo(w * 0.56f, h * 0.56f, w * 0.5f, h * 0.92f)
+                quadraticTo(w * 0.44f, h * 0.56f, w * 0.08f, h * 0.5f)
+                quadraticTo(w * 0.44f, h * 0.44f, w * 0.5f, h * 0.08f)
+                close()
+            }
+            StepGlyphKind.BELL -> {
+                path.apply {
+                    moveTo(w * 0.2f, h * 0.72f)
+                    lineTo(w * 0.8f, h * 0.72f)
+                    cubicTo(w * 0.72f, h * 0.62f, w * 0.72f, h * 0.5f, w * 0.72f, h * 0.42f)
+                    cubicTo(w * 0.72f, h * 0.26f, w * 0.62f, h * 0.16f, w * 0.5f, h * 0.16f)
+                    cubicTo(w * 0.38f, h * 0.16f, w * 0.28f, h * 0.26f, w * 0.28f, h * 0.42f)
+                    cubicTo(w * 0.28f, h * 0.5f, w * 0.28f, h * 0.62f, w * 0.2f, h * 0.72f)
+                    close()
+                }
+                // The clapper.
+                drawArc(
+                    color, 20f, 140f, false,
+                    Offset(w * 0.4f, h * 0.7f), androidx.compose.ui.geometry.Size(w * 0.2f, h * 0.16f),
+                    style = style,
+                )
+            }
+        }
+        drawPath(path, color, style = style)
+    }
+}

@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.core.settings
 
+import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertTrue
@@ -29,6 +32,24 @@ class AppSettingsFileTest {
     fun onboardingIsRemembered() {
         assertEquals(false, AppSettings().onboardingSeen)
         assertEquals(true, AppSettingsFile.decode(AppSettingsFile.encode(AppSettings(onboardingSeen = true))).onboardingSeen)
+    }
+
+    @Test
+    fun milestoneDefaultsSurviveTheFile() {
+        assertEquals(MilestoneRules.DEFAULTS, AppSettings().milestones)
+        val chosen = AppSettings(
+            milestones = MilestoneRules(
+                units = setOf(CountingUnit.DAYS, CountingUnit.MONTHS, CountingUnit.FULL_MOONS),
+                kinds = emptySet(),
+                extras = setOf(MilestoneExtra.REPEATING),
+            ),
+            extrasTipDone = true,
+        )
+        val text = AppSettingsFile.encode(chosen)
+        assertEquals(chosen, AppSettingsFile.decode(text))
+        assertTrue("\"full_moons\"" in text && "\"repeating\"" in text, text)
+        // A file from before milestone settings: the defaults.
+        assertEquals(MilestoneRules.DEFAULTS, AppSettingsFile.decode("""{"motion": "still"}""").milestones)
     }
 
     @Test

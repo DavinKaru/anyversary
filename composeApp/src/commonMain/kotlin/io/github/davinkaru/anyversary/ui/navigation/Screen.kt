@@ -43,6 +43,9 @@ sealed interface Screen {
     /** Settings. */
     data object Settings : Screen
 
+    /** Settings › Milestones: the default milestone choices. */
+    data object MilestoneSettings : Screen
+
     /** Whether this screen is one of the home tabs. */
     val isHomeTab: Boolean get() = this == Timeline || this == Tiles
 }
@@ -56,6 +59,7 @@ internal fun Screen.toRoute(): String = when (this) {
     is Screen.AddMoment -> kind?.let { "add/${it.name.lowercase()}" } ?: "add"
     is Screen.Celebration -> momentId?.let { "celebration/${it.value}" } ?: "celebration"
     Screen.Settings -> "settings"
+    Screen.MilestoneSettings -> "settings/milestones"
 }
 
 /** The [Screen] for a route made by [toRoute]; unknown routes fall back to the timeline. */
@@ -68,5 +72,6 @@ internal fun screenFromRoute(route: String): Screen = when {
     route == "celebration" -> Screen.Celebration()
     route.startsWith("celebration/") -> Screen.Celebration(MomentId(route.removePrefix("celebration/")))
     route == "settings" -> Screen.Settings
+    route == "settings/milestones" -> Screen.MilestoneSettings
     else -> Screen.Timeline
 }

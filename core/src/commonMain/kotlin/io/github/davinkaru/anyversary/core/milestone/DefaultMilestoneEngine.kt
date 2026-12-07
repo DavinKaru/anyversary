@@ -20,14 +20,24 @@ import kotlinx.datetime.minus
 import kotlinx.datetime.plus
 
 /**
- * The milestone engine: [MilestoneCadence] applied to pluggable [WayOfCounting] modules.
+ * The milestone engine: [MilestoneCadence] applied to pluggable [WayOfCounting] modules, under each
+ * moment's [MilestoneRules] (its own choices, or the app's [defaults]).
  *
  * @param waysOfCounting one module per [CountingUnit].
+ * @param defaults the app-wide milestone settings, read each time so changes apply at once.
  */
-class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEngine {
+class DefaultMilestoneEngine(
+    waysOfCounting: List<WayOfCounting>,
+    private val defaults: () -> MilestoneRules = { MilestoneRules.DEFAULTS },
+) : MilestoneEngine {
 
     /** The standard engine. [timeZone] decides the local date of each full moon. */
-    constructor(timeZone: TimeZone) : this(standardWaysOfCounting(timeZone))
+    constructor(
+        timeZone: TimeZone,
+        defaults: () -> MilestoneRules = { MilestoneRules.DEFAULTS },
+    ) : this(standardWaysOfCounting(timeZone), defaults)
+
+    override fun rulesFor(moment: Moment): MilestoneRules = MilestoneRules.forMoment(moment, defaults())
 
     private val ways: Map<CountingUnit, WayOfCounting> = waysOfCounting.associateBy { it.unit }
 
@@ -45,7 +55,8 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
                 .filter { it in range }
                 .map { date -> dayWithoutCount(moment, date) }
         }
-        val reached = moment.countingIn.flatMap { unit -> countsIn(moment, unit, range) }
+        val rules = rulesFor(moment)
+        val reached = rules.countingIn.flatMap { unit -> countsIn(moment, unit, range, rules) }
         return merge(moment, reached)
     }
 
@@ -56,9 +67,9 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
         if (moment.hasNoYear) {
             return if (unit == null || unit == CountingUnit.YEARS) dayWithoutCount(moment, nextDayAfter(moment, after)) else null
         }
-        val units = if (unit != null) setOf(unit) else moment.countingIn
-        if (units.isEmpty()) return null
-        val candidates = units.map { u -> nextIn(moment, u, after) }
+        val rules = rulesFor(moment)
+        val units = if (unit != null) setOf(unit) else rules.countingIn
+        val candidates = units.map { u -> nextIn(moment, u, after, rules) }
         val earliest = candidates.minOf { it.first }
         return merge(moment, candidates.filter { it.first == earliest }).single()
     }
@@ -74,12 +85,13 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
         if (moment.hasNoYear) return if (unit == CountingUnit.YEARS) progressWithoutYear(moment, date) else null
 
         val way = way(unit)
+        val rules = rulesFor(moment)
         val count = way.countAt(moment.date, date)
 
-        val previous = MilestoneCadence.previousAtOrBefore(unit, count)?.let { value ->
+        val previous = MilestoneCadence.previousAtOrBefore(unit, count, rules)?.let { value ->
             single(moment, way.dateOf(moment.date, value), unit, value)
         }
-        val (nextDate, nextCount) = nextIn(moment, unit, date)
+        val (nextDate, nextCount) = nextIn(moment, unit, date, rules)
         val next = Milestone(moment, nextDate, unit, nextCount.value, nextCount.size)
 
         val from = previous?.date ?: moment.date
@@ -135,24 +147,29 @@ class DefaultMilestoneEngine(waysOfCounting: List<WayOfCounting>) : MilestoneEng
     private fun isLeapYear(year: Int): Boolean = (year % 4 == 0 && year % 100 != 0) || year % 400 == 0
 
     /** Every milestone count in [unit] whose date falls in [range]. */
-    private fun countsIn(moment: Moment, unit: CountingUnit, range: ClosedRange<LocalDate>): List<Pair<LocalDate, MilestoneCount>> {
+    private fun countsIn(
+        moment: Moment,
+        unit: CountingUnit,
+        range: ClosedRange<LocalDate>,
+        rules: MilestoneRules,
+    ): List<Pair<LocalDate, MilestoneCount>> {
         val way = way(unit)
         val dayBefore = range.start.minus(1, DateTimeUnit.DAY)
-        var value = MilestoneCadence.nextAfter(unit, way.countAt(moment.date, dayBefore))
+        var value = MilestoneCadence.nextAfter(unit, way.countAt(moment.date, dayBefore), rules)
         val found = mutableListOf<Pair<LocalDate, MilestoneCount>>()
         while (true) {
             val date = way.dateOf(moment.date, value)
             if (date > range.endInclusive) break
             if (date >= range.start) found += date to count(unit, value)
-            value = MilestoneCadence.nextAfter(unit, value)
+            value = MilestoneCadence.nextAfter(unit, value, rules)
         }
         return found
     }
 
     /** The first milestone count in [unit] strictly after [after]. */
-    private fun nextIn(moment: Moment, unit: CountingUnit, after: LocalDate): Pair<LocalDate, MilestoneCount> {
+    private fun nextIn(moment: Moment, unit: CountingUnit, after: LocalDate, rules: MilestoneRules): Pair<LocalDate, MilestoneCount> {
         val way = way(unit)
-        val value = MilestoneCadence.nextAfter(unit, way.countAt(moment.date, after))
+        val value = MilestoneCadence.nextAfter(unit, way.countAt(moment.date, after), rules)
         return way.dateOf(moment.date, value) to count(unit, value)
     }
 

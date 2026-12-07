@@ -30,6 +30,7 @@ import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
 import io.github.davinkaru.anyversary.ui.screens.CelebrationScreen
 import io.github.davinkaru.anyversary.ui.screens.HomeScreen
 import io.github.davinkaru.anyversary.ui.screens.MomentScreen
+import io.github.davinkaru.anyversary.ui.screens.MilestoneSettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.SettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.onboarding.OnboardingScreen
 import io.github.davinkaru.anyversary.ui.screens.setup.AddMomentFlow
@@ -108,9 +109,17 @@ fun AnyversaryApp() {
                     initialKind = screen.kind,
                     onClose = { navigator.back() },
                     onFinished = { navigator.resetTo(Screen.Timeline) },
+                    onOpenMilestones = {
+                        navigator.resetTo(Screen.Timeline)
+                        navigator.navigate(Screen.MilestoneSettings)
+                    },
                 )
                 is Screen.Celebration -> CelebrationScreen(screen = screen, onBack = { navigator.back() })
-                Screen.Settings -> SettingsScreen(onBack = { navigator.back() })
+                Screen.Settings -> SettingsScreen(
+                    onBack = { navigator.back() },
+                    onOpenMilestones = { navigator.navigate(Screen.MilestoneSettings) },
+                )
+                Screen.MilestoneSettings -> MilestoneSettingsScreen(onBack = { navigator.back() })
             }
         }
     }

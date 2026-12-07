@@ -17,7 +17,7 @@ import kotlinx.datetime.LocalDate
  * clock, storage or platform access. "Today" is always passed in.
  *
  * Functions that list milestones use only the moment's enabled ways of counting
- * ([Moment.countingIn]). Functions that take a [CountingUnit] work for any unit, so a moment card
+ * (its [MilestoneRules]). Functions that take a [CountingUnit] work for any unit, so a moment card
  * can switch between days, weeks, months, years and full moons.
  *
  * **Birthdays without a year** ([io.github.davinkaru.anyversary.core.moment.DatePrecision.NO_YEAR])
@@ -25,9 +25,12 @@ import kotlinx.datetime.LocalDate
  * counting are enabled. They have no day, week, month or full-moon milestones, and no counts.
  */
 interface MilestoneEngine {
+    /** The milestone rules [moment] is counted by: its own choices where it has them, the defaults otherwise. */
+    fun rulesFor(moment: Moment): MilestoneRules
+
     /**
      * Returns the milestones of [moment] whose dates fall within [range], inclusive at both
-     * ends, counted only in the units listed in [Moment.countingIn].
+     * ends, under the moment's [rulesFor] (its own milestone choices, or the app's defaults).
      *
      * Milestones are never on or before [Moment.date], except for a birthday without a year, whose
      * day comes round in every year of [range]. Counts that land on the same day are merged

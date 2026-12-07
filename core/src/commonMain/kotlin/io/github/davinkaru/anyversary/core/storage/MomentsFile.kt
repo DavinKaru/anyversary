@@ -10,6 +10,8 @@ import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
+import io.github.davinkaru.anyversary.core.moment.MilestoneKind
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -20,6 +22,7 @@ import kotlinx.serialization.ExperimentalSerializationApi
 import kotlinx.serialization.SerializationException
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
 import kotlinx.serialization.json.intOrNull
@@ -39,13 +42,23 @@ object MomentsFile {
     const val FORMAT: String = "anyversary-moments"
 
     /** The version this app writes. Older versions are migrated when read. */
-    const val CURRENT_VERSION: Int = 1
+    const val CURRENT_VERSION: Int = 2
 
     /**
      * Upgrades a document from version `n` to `n + 1`, keyed by `n`. There must be one for every
-     * version from 1 up to [CURRENT_VERSION] − 1. Empty while version 1 is the only version.
+     * version from 1 up to [CURRENT_VERSION] − 1.
      */
-    internal val migrations: Map<Int, (JsonObject) -> JsonObject> = emptyMap()
+    internal val migrations: Map<Int, (JsonObject) -> JsonObject> = mapOf(
+        // 1 → 2: milestone kinds and extras arrive, null meaning "the app's defaults". Every moment
+        // keeps the units it had (full moons included) as its own choice.
+        1 to { document ->
+            val moments = (document["moments"] as? JsonArray)?.map { moment ->
+                val fields = (moment as? JsonObject) ?: return@map moment
+                JsonObject(fields + mapOf("milestoneKinds" to JsonNull, "milestoneExtras" to JsonNull))
+            }
+            JsonObject(document + mapOf("version" to JsonPrimitive(2)) + (moments?.let { mapOf("moments" to JsonArray(it)) } ?: emptyMap()))
+        },
+    )
 
     @OptIn(ExperimentalSerializationApi::class)
     private val json = Json {
@@ -59,8 +72,8 @@ object MomentsFile {
 
     /** Writes [moments] as a moments file. */
     fun encode(moments: List<Moment>): String {
-        val file = MomentsFileV1(FORMAT, CURRENT_VERSION, moments.map { toFile(it) })
-        return json.encodeToString(MomentsFileV1.serializer(), file) + "\n"
+        val file = MomentsFileV2(FORMAT, CURRENT_VERSION, moments.map { toFile(it) })
+        return json.encodeToString(MomentsFileV2.serializer(), file) + "\n"
     }
 
     /**
@@ -99,7 +112,7 @@ object MomentsFile {
         val items = document["moments"] as? JsonArray ?: damaged("The file has no moments list.")
         val moments = items.mapIndexed { index, item ->
             try {
-                fromFile(json.decodeFromJsonElement(MomentV1.serializer(), item))
+                fromFile(json.decodeFromJsonElement(MomentV2.serializer(), item))
             } catch (e: MomentsFileException) {
                 throw MomentsFileException(e.problem, "Moment ${index + 1}: ${e.message}", e)
             } catch (e: IllegalArgumentException) {
@@ -112,7 +125,7 @@ object MomentsFile {
         return moments
     }
 
-    private fun toFile(moment: Moment) = MomentV1(
+    private fun toFile(moment: Moment) = MomentV2(
         id = moment.id.value,
         title = moment.title,
         phrase = moment.phrase,
@@ -126,13 +139,15 @@ object MomentsFile {
         },
         colour = colourName(moment.colour),
         illustration = moment.illustrationId,
-        countingIn = CountingUnit.entries.filter { it in moment.countingIn }.map { unitName(it) },
+        countingIn = moment.countingIn?.let { units -> CountingUnit.entries.filter { it in units }.map { unitName(it) } },
         headsUp = headsUpName(moment.headsUp),
         anniversaryOf = moment.anniversaryOf?.let { occasionName(it) },
         remembranceQuotes = moment.remembranceQuotes,
+        milestoneKinds = moment.milestoneKinds?.let { kinds -> MilestoneKind.entries.filter { it in kinds }.map { milestoneKindName(it) } },
+        milestoneExtras = moment.milestoneExtras?.let { extras -> MilestoneExtra.entries.filter { it in extras }.map { extraName(it) } },
     )
 
-    private fun fromFile(file: MomentV1) = Moment(
+    private fun fromFile(file: MomentV2) = Moment(
         id = MomentId(file.id),
         title = file.title,
         phrase = file.phrase,
@@ -146,12 +161,14 @@ object MomentsFile {
         },
         colour = valueOf("colour", file.colour, MomentColour.entries) { colourName(it) },
         illustrationId = file.illustration,
-        countingIn = file.countingIn.map { text -> valueOf("countingIn", text, CountingUnit.entries) { unitName(it) } }.toSet(),
+        countingIn = file.countingIn?.map { text -> valueOf("countingIn", text, CountingUnit.entries) { unitName(it) } }?.toSet(),
         headsUp = valueOf("headsUp", file.headsUp, HeadsUp.entries) { headsUpName(it) },
         anniversaryOf = file.anniversaryOf?.let { text ->
             valueOf("anniversaryOf", text, AnniversaryOccasion.entries) { occasionName(it) }
         },
         remembranceQuotes = file.remembranceQuotes,
+        milestoneKinds = file.milestoneKinds?.map { text -> valueOf("milestoneKinds", text, MilestoneKind.entries) { milestoneKindName(it) } }?.toSet(),
+        milestoneExtras = file.milestoneExtras?.map { text -> valueOf("milestoneExtras", text, MilestoneExtra.entries) { extraName(it) } }?.toSet(),
     )
 
     private fun parseDate(text: String): LocalDate = try {
@@ -195,6 +212,15 @@ object MomentsFile {
         CountingUnit.MONTHS -> "months"
         CountingUnit.YEARS -> "years"
         CountingUnit.FULL_MOONS -> "full_moons"
+    }
+
+    private fun milestoneKindName(value: MilestoneKind) = when (value) {
+        MilestoneKind.ROUND -> "round"
+    }
+
+    private fun extraName(value: MilestoneExtra) = when (value) {
+        MilestoneExtra.REPEATING -> "repeating"
+        MilestoneExtra.SEQUENCES -> "sequences"
     }
 
     private fun headsUpName(value: HeadsUp) = when (value) {

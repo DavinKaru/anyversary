@@ -61,14 +61,16 @@ internal object IosServices {
 
     val services: AppServices by lazy {
         val moments = LockedMomentRepository(StoredMomentRepository(FileMomentStore(fileUrl(MOMENTS_FILE_NAME))))
+        val preferences = AppPreferences(FileMomentStore(fileUrl(AppPreferences.FILE_NAME)))
         AppServices(
             moments = moments,
             reminders = Reminders(
                 moments = moments,
                 state = FileMomentStore(fileUrl(Reminders.STATE_FILE_NAME)),
                 platform = IosNotifications(),
+                milestoneDefaults = { preferences.settings.value.milestones },
             ),
-            preferences = AppPreferences(FileMomentStore(fileUrl(AppPreferences.FILE_NAME))),
+            preferences = preferences,
         )
     }
 

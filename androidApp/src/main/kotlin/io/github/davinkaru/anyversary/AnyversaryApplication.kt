@@ -32,14 +32,16 @@ class AnyversaryApplication : Application() {
         val moments = LockedMomentRepository(
             StoredMomentRepository(AtomicFileMomentStore(File(filesDir, MOMENTS_FILE_NAME))),
         )
+        val preferences = AppPreferences(AtomicFileMomentStore(File(filesDir, AppPreferences.FILE_NAME)))
         AppServices(
             moments = moments,
             reminders = Reminders(
                 moments = moments,
                 state = AtomicFileMomentStore(File(filesDir, Reminders.STATE_FILE_NAME)),
                 platform = notifications,
+                milestoneDefaults = { preferences.settings.value.milestones },
             ),
-            preferences = AppPreferences(AtomicFileMomentStore(File(filesDir, AppPreferences.FILE_NAME))),
+            preferences = preferences,
         )
     }
 

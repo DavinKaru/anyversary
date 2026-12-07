@@ -14,6 +14,7 @@ import io.github.davinkaru.anyversary.core.counting.YearsCounting
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.CountingUnit.DAYS
 import io.github.davinkaru.anyversary.core.moment.CountingUnit.FULL_MOONS
+import io.github.davinkaru.anyversary.core.moment.CountingUnit.WEEKS
 import io.github.davinkaru.anyversary.core.moment.CountingUnit.YEARS
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.Moment
@@ -27,6 +28,8 @@ import kotlinx.datetime.daysUntil
 import kotlinx.datetime.plus
 import kotlin.test.assertEquals
 import kotlin.test.assertNull
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
+import kotlin.test.assertFalse
 import kotlin.test.assertTrue
 import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
@@ -41,7 +44,7 @@ class DefaultMilestoneEngineTest {
     private fun moment(
         date: LocalDate,
         kind: MomentKind = MomentKind.STARTED,
-        counting: Set<CountingUnit> = setOf(DAYS, YEARS),
+        counting: Set<CountingUnit>? = setOf(DAYS, YEARS),
         owner: Owner = Owner.Mine,
     ) = Moment(
         id = MomentId("sample"),
@@ -189,12 +192,56 @@ class DefaultMilestoneEngineTest {
     }
 
     @Test
-    fun `only enabled ways of counting are listed`() {
+    fun `only enabled units are listed - and years are always counted`() {
+        // Years are always counted, even when a moment's own units leave them out.
         val daysOnly = wedding.copy(countingIn = setOf(DAYS))
-        assertTrue(engine.milestonesIn(daysOnly, on(LocalDate(2026, 12, 12))).isEmpty())
+        assertEquals(6L, engine.milestonesIn(daysOnly, on(LocalDate(2026, 12, 12))).single().value)
 
         val yearsOnly = running.copy(countingIn = setOf(YEARS))
         assertTrue(engine.milestonesIn(yearsOnly, on(today)).isEmpty())
+    }
+
+    @Test
+    fun `with the defaults 5000 to 10000 days brings every thousand`() {
+        val longAgo = moment(LocalDate(2000, 1, 1), counting = setOf(DAYS))
+        val from = longAgo.date.plus(5_000, DateTimeUnit.DAY)
+        val to = longAgo.date.plus(10_000, DateTimeUnit.DAY)
+        val days = engine.milestonesIn(longAgo, span(from, to)).flatMap { it.counts }.filter { it.unit == DAYS }
+        assertEquals(listOf(5_000L, 6_000, 7_000, 8_000, 9_000, 10_000), days.map { it.value })
+        // Only 10,000 notifies; the round numbers are small.
+        assertEquals(listOf(10_000L), days.filter { it.size == MilestoneSize.BIG }.map { it.value })
+    }
+
+    @Test
+    fun `a moment's own choices beat the defaults and null follows them`() {
+        val repeatingOn = MilestoneRules(extras = setOf(MilestoneExtra.REPEATING))
+        val engineWithRepeating = DefaultMilestoneEngine(TimeZone.UTC) { repeatingOn }
+        val followsDefaults = moment(LocalDate(2000, 1, 1), counting = setOf(DAYS))
+        val from = followsDefaults.date.plus(5_000, DateTimeUnit.DAY)
+        val to = followsDefaults.date.plus(10_000, DateTimeUnit.DAY)
+        fun daysIn(engine: MilestoneEngine, moment: Moment) =
+            engine.milestonesIn(moment, span(from, to)).flatMap { it.counts }.filter { it.unit == DAYS }.map { it.value }
+
+        assertEquals(listOf(5_000L, 5_555, 6_000, 6_666, 7_000, 7_777, 8_000, 8_888, 9_000, 10_000), daysIn(engineWithRepeating, followsDefaults))
+
+        // The moment's own choice of no extras and no round numbers wins over the defaults.
+        val itsOwn = followsDefaults.copy(milestoneExtras = emptySet(), milestoneKinds = emptySet())
+        assertEquals(listOf(5_000L, 10_000), daysIn(engineWithRepeating, itsOwn))
+
+        // Units: null follows the defaults (days only); weeks counted only when chosen.
+        val noUnitsOfItsOwn = followsDefaults.copy(countingIn = null)
+        assertEquals(setOf(DAYS, YEARS), engineWithRepeating.rulesFor(noUnitsOfItsOwn).countingIn)
+        assertEquals(setOf(WEEKS, YEARS), engine.rulesFor(followsDefaults.copy(countingIn = setOf(WEEKS))).countingIn)
+    }
+
+    @Test
+    fun `the defaults are read each time so a change applies at once`() {
+        var defaults = MilestoneRules.DEFAULTS
+        val live = DefaultMilestoneEngine(TimeZone.UTC) { defaults }
+        val moment = moment(LocalDate(2000, 1, 1), counting = null)
+        assertFalse(MilestoneUnitChecks.weeksIn(live, moment))
+        defaults = MilestoneRules(units = setOf(DAYS, WEEKS))
+        assertTrue(MilestoneUnitChecks.weeksIn(live, moment))
     }
 
     @Test
@@ -205,13 +252,19 @@ class DefaultMilestoneEngineTest {
     }
 
     @Test
-    fun `milestones in a range are in date order and include patterns`() {
-        val milestones = engine.milestonesIn(running, span(LocalDate(2026, 12, 1), LocalDate(2027, 3, 31)))
+    fun `milestones in a range are in date order - with repeating numbers only when switched on`() {
+        val range = span(LocalDate(2026, 12, 1), LocalDate(2027, 3, 31))
+        assertEquals(
+            listOf(LocalDate(2026, 12, 6) to 1_000L, LocalDate(2027, 3, 11) to 3L),
+            engine.milestonesIn(running, range).map { it.date to it.value },
+        )
+        val withRepeating = running.copy(milestoneExtras = setOf(MilestoneExtra.REPEATING))
+        val milestones = engine.milestonesIn(withRepeating, range)
         assertEquals(
             listOf(LocalDate(2026, 12, 6) to 1_000L, LocalDate(2027, 3, 11) to 3L, LocalDate(2027, 3, 27) to 1_111L),
             milestones.map { it.date to it.value },
         )
-        assertEquals(MilestoneSize.BIG, milestones.last().size) // 1,111 days is a pattern
+        assertEquals(MilestoneSize.BIG, milestones.last().size) // 1,111 days, a repeating number
     }
 
     @Test
@@ -289,5 +342,16 @@ class DefaultMilestoneEngineTest {
         assertTrue(next.date > today)
         // USNO full moons from 7 October 2025 to 24 November 2026.
         assertEquals(15L, engine.countAt(piano, FULL_MOONS, today))
+    }
+}
+
+/** Whether a weeks milestone turns up in a moment's first ten years. */
+private object MilestoneUnitChecks {
+    fun weeksIn(engine: MilestoneEngine, moment: Moment): Boolean {
+        val tenYears = object : ClosedRange<LocalDate> {
+            override val start = moment.date
+            override val endInclusive = moment.date.plus(10, DateTimeUnit.YEAR)
+        }
+        return engine.milestonesIn(moment, tenYears).any { m -> m.counts.any { it.unit == WEEKS } }
     }
 }

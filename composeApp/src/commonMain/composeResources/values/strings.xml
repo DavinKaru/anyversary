@@ -250,4 +250,34 @@
     <string name="deck_learn_more">Learn more on Wikipedia</string>
     <string name="deck_learn_more_about">Learn more about %1$s on Wikipedia</string>
     <string name="deck_link_failed">Nothing on this phone can open web links.</string>
+    <!-- Settings › Milestones -->
+    <string name="milestones_title">Milestones</string>
+    <string name="milestones_count_in">Count in</string>
+    <string name="milestones_days">Days</string>
+    <string name="milestones_weeks">Weeks</string>
+    <string name="milestones_months">Months</string>
+    <string name="milestones_years_always">Years are always counted.</string>
+    <string name="milestones_kinds">Kinds of milestones</string>
+    <string name="milestones_anniversaries">Anniversaries</string>
+    <string name="milestones_always">Always</string>
+    <string name="milestones_round">Round numbers</string>
+    <string name="milestones_round_hint">3,000 days · 4,000 days · 300 weeks</string>
+    <string name="milestones_extras">Extras</string>
+    <string name="milestones_extras_note">Playful ways to mark time. Off unless you turn them on.</string>
+    <string name="milestones_full_moons">Full moons</string>
+    <string name="milestones_full_moons_hint">100 full moons · 200 full moons</string>
+    <string name="milestones_repeating">Repeating numbers</string>
+    <string name="milestones_repeating_hint">1,111 days · 7,777 days, sometimes called angel numbers</string>
+    <string name="milestones_sequences">Sequences</string>
+    <string name="milestones_sequences_hint">1,234 days · 12,345 days</string>
+    <string name="milestones_preview">From 5,000 to 10,000 days</string>
+    <string name="milestones_preview_note">Filled ones send a reminder on the day. Outlined ones appear quietly on your timeline.</string>
+    <string name="milestones_preview_notifies">%1$s, sends a reminder</string>
+    <string name="milestones_preview_quiet">%1$s, on your timeline only</string>
+    <string name="settings_milestones_row">Milestones</string>
+
+    <!-- Reveal tip -->
+    <string name="reveal_extras_tip">Want to mark full moons or numbers like 1,111 days too? Turn on Extras in settings.</string>
+    <string name="reveal_extras_open">Turn on Extras</string>
+    <string name="reveal_extras_dismiss">Dismiss this tip</string>
 </resources>

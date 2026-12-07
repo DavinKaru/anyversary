@@ -9,7 +9,9 @@
 package io.github.davinkaru.anyversary.reminders
 
 import io.github.davinkaru.anyversary.core.milestone.Milestone
+import io.github.davinkaru.anyversary.core.milestone.DefaultMilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
+import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
 import io.github.davinkaru.anyversary.core.milestone.ZoneTrackingMilestoneEngine
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
@@ -80,8 +82,10 @@ class Reminders(
     private val platform: NotificationPlatform,
     private val currentZone: () -> TimeZone = { TimeZone.currentSystemDefault() },
     private val clock: Clock = Clock.System,
+    /** The app-wide milestone settings, read each time so a change applies at once. */
+    private val milestoneDefaults: () -> MilestoneRules = { MilestoneRules.DEFAULTS },
 ) {
-    private val engine = ZoneTrackingMilestoneEngine(currentZone)
+    private val engine = ZoneTrackingMilestoneEngine(currentZone) { zone -> DefaultMilestoneEngine(zone, milestoneDefaults) }
     private val mutex = Mutex()
     private val io = Dispatchers.IO
 

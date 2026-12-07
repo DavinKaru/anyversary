@@ -26,6 +26,14 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
+import kotlinx.coroutines.launch
+import io.github.davinkaru.anyversary.resources.reveal_extras_dismiss
+import io.github.davinkaru.anyversary.resources.reveal_extras_open
+import io.github.davinkaru.anyversary.resources.reveal_extras_tip
+import io.github.davinkaru.anyversary.ui.components.CloseGlyph
+import io.github.davinkaru.anyversary.ui.components.IconButton
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.collectAsState
 import io.github.davinkaru.anyversary.resources.reveal_show_earlier
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import androidx.compose.runtime.setValue
@@ -72,7 +80,7 @@ import org.jetbrains.compose.resources.stringResource
  * next one. A remembrance gets a quiet note and its next remembrance day instead.
  */
 @Composable
-internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit) {
+internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMilestones: () -> Unit) {
     val services = LocalAppServices.current
     val moment by produceState<Moment?>(null, momentId) { value = services.moments.get(momentId) }
     val shown = moment ?: return
@@ -127,6 +135,7 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit) {
                         }
                     }
                 }
+                ExtrasTip(onOpenMilestones)
                 engine.nextMilestone(shown, today)?.let { next ->
                     NextCard(stringResource(Res.string.reveal_next_up), next, today, palette.tintedSurface(colour, 0.16f))
                 }
@@ -139,6 +148,34 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit) {
                 colour = if (remembrance) palette.text else colour,
             )
         }
+    }
+}
+
+/**
+ * A tip under the passed milestones, until it's dismissed or Extras is opened: then never again.
+ * "Turn on Extras" opens Settings › Milestones (which marks the tip done).
+ */
+@Composable
+private fun ExtrasTip(onOpenMilestones: () -> Unit) {
+    val preferences = LocalAppServices.current.preferences
+    val settings by preferences.settings.collectAsState()
+    if (settings.extrasTipDone) return
+    val scope = rememberCoroutineScope()
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(20.dp))
+            .background(palette.raised)
+            .padding(start = 18.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        Column(Modifier.weight(1f).padding(top = 8.dp)) {
+            Text(stringResource(Res.string.reveal_extras_tip), style = MaterialTheme.typography.bodyMedium, color = palette.text)
+            QuietButton(stringResource(Res.string.reveal_extras_open), onClick = onOpenMilestones)
+        }
+        IconButton(stringResource(Res.string.reveal_extras_dismiss), onClick = {
+            scope.launch { preferences.update { it.copy(extrasTipDone = true) } }
+        }) { CloseGlyph(palette.textSecondary, Modifier.size(18.dp)) }
     }
 }
 

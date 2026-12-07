@@ -34,7 +34,8 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
 
     /**
      * The deck for [moment] on [today]: a strong opener (a spotlight or calendar fact) first, then the
-     * rest. The order is the same every time for the same moment and day, so the deck doesn't jump
+     * rest, with no two cards in a row from the same family (topic) whenever the cards allow it,
+     * counting the step from the last card back to the first, since the deck loops. The order is the same every time for the same moment and day, so the deck doesn't jump
      * about between screens.
      *
      * @param units metric or imperial, from the phone's region.
@@ -50,8 +51,7 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
         val cards = cards(moment, today, units, since)
         if (cards.isEmpty()) return FactDeck(emptyList())
         val shuffled = cards.shuffled(Random(seed(moment.id.value)))
-        val opener = shuffled.firstOrNull { it.type != FactType.RATE }
-        return FactDeck(if (opener == null) shuffled else listOf(opener) + (shuffled - opener))
+        return FactDeck(arrange(shuffled))
     }
 
     /** Every fact that holds for [moment] on [today], in the library's order. */
@@ -160,6 +160,62 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
 
     internal companion object {
         const val DAYS_PER_YEAR = 365.25
+
+        /**
+         * [shuffled] in deck order: a strong opener first (a spotlight or calendar fact, the first one
+         * in [shuffled] that allows it), then the rest, never two of one family in a row, the last
+         * back to the first included, when the cards allow it. Within that, the shuffled order holds.
+         * When it can't be done (most cards from one family), the cards are spread as evenly as they go.
+         */
+        fun arrange(shuffled: List<FactCard>): List<FactCard> {
+            if (shuffled.size < 2) return shuffled
+            val openers = shuffled.filter { it.type != FactType.RATE }.ifEmpty { listOf(shuffled.first()) }
+            val budget = intArrayOf(SEARCH_BUDGET)
+            for (opener in openers) {
+                search(listOf(opener), shuffled - opener, shuffled, budget)?.let { return it }
+            }
+            return spread(openers.first(), shuffled - openers.first(), shuffled)
+        }
+
+        /** Depth-first: the next card from a different family, the family with most cards left first. */
+        private fun search(placed: List<FactCard>, rest: List<FactCard>, order: List<FactCard>, budget: IntArray): List<FactCard>? {
+            // Decks are small, but a bound keeps the search quick whatever the cards.
+            if (--budget[0] < 0) return null
+            val first = placed.first().topic
+            val previous = placed.last().topic
+            if (rest.isEmpty()) return placed.takeIf { placed.size < 2 || previous != first }
+            val counts = rest.groupingBy { it.topic }.eachCount()
+            // Every family must fit between cards of other families: no more than half the rest, rounded up.
+            if (counts.values.max() > (rest.size + 1) / 2) return null
+            for (topic in familiesByNeed(rest, counts, order)) {
+                if (topic == previous) continue
+                val card = rest.first { it.topic == topic }
+                search(placed + card, rest - card, order, budget)?.let { return it }
+            }
+            return null
+        }
+
+        private const val SEARCH_BUDGET = 20_000
+
+        /** When no arrangement keeps families apart: still avoid repeats where possible, greedily. */
+        private fun spread(opener: FactCard, rest: List<FactCard>, order: List<FactCard>): List<FactCard> {
+            val placed = mutableListOf(opener)
+            val left = rest.toMutableList()
+            while (left.isNotEmpty()) {
+                val counts = left.groupingBy { it.topic }.eachCount()
+                val topic = familiesByNeed(left, counts, order).firstOrNull { it != placed.last().topic } ?: left.first().topic
+                val card = left.first { it.topic == topic }
+                placed += card
+                left -= card
+            }
+            return placed
+        }
+
+        /** Families with most cards left first; ties by which comes first in the shuffled order. */
+        private fun familiesByNeed(rest: List<FactCard>, counts: Map<FactTopic, Int>, order: List<FactCard>): List<FactTopic> =
+            rest.map { it.topic }.distinct().sortedWith(
+                compareByDescending<FactTopic> { counts.getValue(it) }.thenBy { topic -> order.indexOfFirst { it.topic == topic } },
+            )
 
         /** Friday the 13ths after [from], up to and including [to]. */
         fun fridayThe13ths(from: LocalDate, to: LocalDate): Long {

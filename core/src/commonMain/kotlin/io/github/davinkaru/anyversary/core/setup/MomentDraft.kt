@@ -7,7 +7,6 @@
 package io.github.davinkaru.anyversary.core.setup
 
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
-import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.Moment
@@ -156,8 +155,8 @@ data class MomentDraft(
             owner = owner,
             colour = colour,
             illustrationId = if (kind == MomentKind.REMEMBRANCE) MomentKind.REMEMBRANCE.defaultIllustrationId else illustrationId,
-            // Days and years by default; more can be turned on in the moment's settings.
-            countingIn = setOf(CountingUnit.DAYS, CountingUnit.YEARS),
+            // No milestone choices of its own: it follows the app's defaults until changed.
+            countingIn = null,
             headsUp = headsUpOrDefault,
             anniversaryOf = occasion.takeIf { kind == MomentKind.ANNIVERSARY },
             remembranceQuotes = kind == MomentKind.REMEMBRANCE && quotes,

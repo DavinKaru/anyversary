@@ -8,6 +8,10 @@ package io.github.davinkaru.anyversary.ui.screens.onboarding
 
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
+import io.github.davinkaru.anyversary.ui.components.StepGlyphKind
+import io.github.davinkaru.anyversary.ui.components.StepGlyph
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -236,24 +240,27 @@ private fun Meaning() {
 private fun WhatItDoes() {
     Headline(Res.string.onboarding_does_headline, Res.string.onboarding_does_body)
     val steps = listOf(
-        Triple(MomentColour.ROSE, Res.string.onboarding_does_step1_title, Res.string.onboarding_does_step1_body),
-        Triple(MomentColour.SAGE, Res.string.onboarding_does_step2_title, Res.string.onboarding_does_step2_body),
-        Triple(MomentColour.LILAC, Res.string.onboarding_does_step3_title, Res.string.onboarding_does_step3_body),
+        Step(StepGlyphKind.BOOKMARK, MomentColour.ROSE, Res.string.onboarding_does_step1_title, Res.string.onboarding_does_step1_body),
+        Step(StepGlyphKind.SPARKLE, MomentColour.SAGE, Res.string.onboarding_does_step2_title, Res.string.onboarding_does_step2_body),
+        Step(StepGlyphKind.BELL, MomentColour.LILAC, Res.string.onboarding_does_step3_title, Res.string.onboarding_does_step3_body),
     )
-    steps.forEachIndexed { index, (colour, title, body) ->
-        Row(modifier = Modifier.semantics(mergeDescendants = true) { }) {
-            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(40.dp)) {
-                TintedIcon(colour.toColor(), "${index + 1}")
-                if (index < steps.lastIndex) Box(Modifier.width(1.5.dp).height(28.dp).background(palette.hairline))
+    steps.forEachIndexed { index, step ->
+        // The row is as tall as its words, so the line runs all the way to the next circle.
+        Row(modifier = Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { }) {
+            Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp)) {
+                StepIcon(step.glyph, step.colour.toColor())
+                if (index < steps.lastIndex) Box(Modifier.width(1.5.dp).weight(1f).background(palette.hairline).clearAndSetSemantics { })
             }
             Spacer(Modifier.width(14.dp))
-            Column(Modifier.padding(top = 2.dp, bottom = 16.dp)) {
-                Text(stringResource(title), style = OnboardingType.current().stepTitle, color = palette.text)
-                Text(stringResource(body), style = OnboardingType.current().stepBody, color = palette.textSecondary)
+            Column(Modifier.padding(top = 4.dp, bottom = 20.dp)) {
+                Text(stringResource(step.title), style = OnboardingType.current().stepTitle, color = palette.text)
+                Text(stringResource(step.body), style = OnboardingType.current().stepBody, color = palette.textSecondary)
             }
         }
     }
 }
+
+private class Step(val glyph: StepGlyphKind, val colour: MomentColour, val title: StringResource, val body: StringResource)
 
 @Composable
 private fun Privacy() {
@@ -279,14 +286,22 @@ private fun Privacy() {
     }
 }
 
-/** A round icon tinted with a moment colour, holding a step number. Decorative beside its text. */
+/**
+ * A step's outline icon: 20 dp with a 1.9 dp stroke, centred in a 44 dp circle filled with its
+ * colour at 15% and edged at 40%. Decorative: the step's words say it all.
+ */
 @Composable
-private fun TintedIcon(colour: Color, number: String) {
+private fun StepIcon(glyph: StepGlyphKind, colour: Color) {
     Box(
-        Modifier.size(40.dp).clip(CircleShape).background(palette.tintedSurface(colour, 0.35f)).clearAndSetSemantics { },
+        Modifier
+            .size(44.dp)
+            .clip(CircleShape)
+            .background(colour.copy(alpha = 0.15f))
+            .border(1.dp, colour.copy(alpha = 0.4f), CircleShape)
+            .clearAndSetSemantics { },
         contentAlignment = Alignment.Center,
     ) {
-        Text(number, style = MaterialTheme.typography.titleMedium, color = colour)
+        StepGlyph(glyph, colour)
     }
 }
 

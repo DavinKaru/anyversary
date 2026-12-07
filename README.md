@@ -15,7 +15,7 @@ All your moments are in one file on your phone, `moments.json`, in the app's pri
 ```json
 {
   "format": "anyversary-moments",
-  "version": 1,
+  "version": 2,
   "moments": [
     {
       "id": "piano",
@@ -27,18 +27,21 @@ All your moments are in one file on your phone, `moments.json`, in the app's pri
       "owner": { "type": "mine" },
       "colour": "amber",
       "illustration": "keys",
-      "countingIn": ["days", "years"],
+      "countingIn": null,
       "headsUp": "none",
       "anniversaryOf": null,
-      "remembranceQuotes": false
+      "remembranceQuotes": false,
+      "milestoneKinds": null,
+      "milestoneExtras": ["repeating"]
     }
   ]
 }
 ```
 
 - Each moment has its date (`YYYY-MM-DD`; `datePrecision` is `day`, `month` or, for birthdays, `no_year`), its kind (`birthday`, `anniversary`, `started`, `achieved`, `remembrance`, `other`), whose it is (`mine`, `someone` with a name, or `ours` with a name), and how you like it shown and counted. `illustration` is an id from [`art/motifs.json`](art/motifs.json).
+- Milestones: `countingIn` (any of `days`, `weeks`, `months`, `full_moons`; years are always counted), `milestoneKinds` (`round`) and `milestoneExtras` (`repeating`, `sequences`) are the moment's own choices, or `null` to follow the defaults in Settings › Milestones.
 - Import adds moments with new ids and replaces those with the same id; it never deletes. A file is read whole or not at all, and a file from a newer version of Anyversary is refused rather than guessed at.
-- The format is versioned. Newer versions of the app keep reading older files.
+- The format is versioned. Newer versions of the app keep reading older files: a version 1 file keeps each moment's units as its own choice.
 
 ## Perspective facts and quotes
 

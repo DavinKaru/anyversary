@@ -239,6 +239,50 @@ class PerspectiveFactsTest {
     }
 
     @Test
+    fun aFullLoopNeverShowsTwoOfOneFamilyInARowWhenAvoidable() {
+        var day = LocalDate(1950, 1, 1)
+        var decksChecked = 0
+        while (day < today) {
+            for (kind in listOf(MomentKind.STARTED, MomentKind.BIRTHDAY)) {
+                val deck = facts.deck(moment(day, kind = kind, id = "loop-$day-$kind"), today)
+                val n = deck.size
+                if (n < 2) continue
+                decksChecked++
+                val counts = deck.cards.groupingBy { it.topic }.eachCount()
+                // In a loop, one family can be kept apart only if it has at most half the cards.
+                val avoidable = counts.values.max() * 2 <= n
+                val repeats = (0 until n).count { deck.card(it).topic == deck.card(it + 1).topic }
+                if (avoidable) assertEquals(0, repeats, "$day $kind: ${deck.cards.map { it.topic }}")
+                if (deck.cards.any { it.type != FactType.RATE }) assertNotEquals(FactType.RATE, deck.card(0).type)
+            }
+            day = day.plus(53, DateTimeUnit.DAY)
+        }
+        assertTrue(decksChecked > 500)
+    }
+
+    @Test
+    fun arrangingKeepsFamiliesApartAndOpensStrong() {
+        fun card(id: String, topic: FactTopic, type: FactType = FactType.RATE) =
+            FactCard(id, type, topic, FactTone.BRIGHT, id, id, FactSource("https://en.wikipedia.org/wiki/X", "x"))
+        val shuffled = listOf(
+            card("a", FactTopic.SKY), card("b", FactTopic.SKY), card("c", FactTopic.SKY),
+            card("d", FactTopic.OUR_PLANET), card("e", FactTopic.OUR_PLANET),
+            card("f", FactTopic.CALENDAR, FactType.CALENDAR),
+        )
+        val arranged = PerspectiveFacts.arrange(shuffled)
+        assertEquals("f", arranged.first().id)
+        assertEquals(shuffled.toSet(), arranged.toSet())
+        arranged.indices.forEach { i -> assertNotEquals(arranged[i].topic, arranged[(i + 1) % arranged.size].topic, "${arranged.map { it.id }}") }
+
+        // Four of one family in six can't be kept apart: they're spread as evenly as they go.
+        val crowded = PerspectiveFacts.arrange(
+            listOf(card("s", FactTopic.SKY, FactType.SPOTLIGHT), card("t", FactTopic.SKY), card("u", FactTopic.SKY), card("v", FactTopic.SKY), card("w", FactTopic.PEOPLE), card("x", FactTopic.CALENDAR)),
+        )
+        assertEquals(6, crowded.size)
+        assertEquals("s", crowded.first().id)
+    }
+
+    @Test
     fun theDeckIsTheSameEachTimeForAMoment() {
         val a = facts.deck(daysAgo(1_000), today)
         val b = facts.deck(daysAgo(1_000), today)

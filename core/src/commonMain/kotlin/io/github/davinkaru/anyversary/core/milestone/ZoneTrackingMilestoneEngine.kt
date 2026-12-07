@@ -36,6 +36,8 @@ class ZoneTrackingMilestoneEngine(
         }
     }
 
+    override fun rulesFor(moment: Moment) = current().rulesFor(moment)
+
     override fun milestonesIn(moment: Moment, range: ClosedRange<LocalDate>) = current().milestonesIn(moment, range)
 
     override fun countAt(moment: Moment, unit: CountingUnit, date: LocalDate) = current().countAt(moment, unit, date)

@@ -227,12 +227,13 @@ class ReminderPlannerTest {
         val tracking = ZoneTrackingMilestoneEngine({ zone }) { builds++; DefaultMilestoneEngine(it) }
         val now = at(2026, 6, 1)
 
-        val inUtc = ReminderPlanner.upcoming(listOf(moon), tracking, settings, now).first()
+        // Years are always counted too, so pick the full-moon reminder.
+        val inUtc = ReminderPlanner.upcoming(listOf(moon), tracking, settings, now).first { it.milestone.unit == FULL_MOONS }
         assertEquals("100 full moons of running", inUtc.title)
         assertEquals(LocalDate(2026, 6, 29), inUtc.milestone.date)
 
         zone = TimeZone.of("Australia/Sydney")
-        val inSydney = ReminderPlanner.upcoming(listOf(moon), tracking, settings, now).first()
+        val inSydney = ReminderPlanner.upcoming(listOf(moon), tracking, settings, now).first { it.milestone.unit == FULL_MOONS }
         assertEquals(LocalDate(2026, 6, 30), inSydney.milestone.date)
         assertEquals(2, builds)
 

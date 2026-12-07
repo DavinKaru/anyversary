@@ -39,7 +39,7 @@ import org.jetbrains.compose.resources.stringResource
  * holds export and import of moments, and shows the motion setting.
  */
 @Composable
-fun SettingsScreen(onBack: () -> Unit) {
+fun SettingsScreen(onBack: () -> Unit, onOpenMilestones: () -> Unit) {
     val repository = LocalAppServices.current.moments
     val moments by rememberMoments(repository)
     var result by remember { mutableStateOf<TransferResult?>(null) }
@@ -90,6 +90,9 @@ fun SettingsScreen(onBack: () -> Unit) {
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
+            OutlinedButton(onClick = onOpenMilestones, modifier = Modifier.heightIn(min = 48.dp)) {
+                Text(stringResource(Res.string.settings_milestones_row), style = MaterialTheme.typography.labelLarge)
+            }
             // Debug builds only: the reminder test screen (and the gallery, the perspective preview
             // and "Show onboarding again"). Release builds have no hook, so nothing shows.
             LocalAppServices.current.openDebugTools?.let { open ->

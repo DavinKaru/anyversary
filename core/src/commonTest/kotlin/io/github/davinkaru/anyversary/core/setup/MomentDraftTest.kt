@@ -7,7 +7,6 @@
 package io.github.davinkaru.anyversary.core.setup
 
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
-import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.MomentColour
@@ -35,7 +34,7 @@ class MomentDraftTest {
         assertEquals(LocalDate(2025, 9, 14), moment.date)
         assertEquals(MomentColour.AMBER, moment.colour)
         assertEquals("keys", moment.illustrationId)
-        assertEquals(setOf(CountingUnit.DAYS, CountingUnit.YEARS), moment.countingIn)
+        assertEquals(null, moment.countingIn) // follows the app's defaults
         assertEquals(HeadsUp.NONE, moment.headsUp)
     }
 
