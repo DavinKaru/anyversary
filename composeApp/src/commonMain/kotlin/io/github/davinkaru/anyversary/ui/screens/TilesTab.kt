@@ -6,6 +6,13 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -173,7 +180,7 @@ private fun Tile(tile: HomeTile, single: Boolean, onClick: () -> Unit, modifier:
                     else -> null
                 }
                 if (number != null) {
-                    Text(
+                    WholeNumberText(
                         number,
                         style = TextStyle(fontFamily = frauncesDisplay(), fontSize = if (today) 40.sp else 28.sp, lineHeight = if (today) 46.sp else 34.sp),
                         color = ink,
@@ -199,3 +206,37 @@ private fun nextLine(tile: HomeTile): String? {
     val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.timelineLine(tile.moment, next).text
     return "$what ${MomentWording.inTime(days)}"
 }
+
+/**
+ * A count like "27,927 days" that may wrap between words but never inside one: when a line breaks
+ * inside a word (the number wider than the room the tile leaves beside its illustration), the text
+ * steps down in size and is laid out again, hidden until it fits, but no smaller than
+ * [MIN_COUNT_SIZE]. A plain Text rather than one that measures its room first, so the tile row can
+ * still ask for its height.
+ */
+@Composable
+private fun WholeNumberText(text: String, style: TextStyle, color: Color, modifier: Modifier = Modifier) {
+    var scale by remember(text, style) { mutableFloatStateOf(1f) }
+    var fits by remember(text, style) { mutableStateOf(false) }
+    val smallest = MIN_COUNT_SIZE.value / style.fontSize.value
+    Text(
+        text,
+        style = style.copy(fontSize = style.fontSize * scale, lineHeight = style.lineHeight * scale),
+        color = color,
+        onTextLayout = { layout ->
+            val brokenWord = (0 until layout.lineCount - 1).any { line ->
+                val end = layout.getLineEnd(line)
+                end in 1 until text.length && !text[end - 1].isWhitespace() && !text[end].isWhitespace()
+            }
+            if (brokenWord && scale > smallest) {
+                scale = maxOf(scale - 0.05f, smallest)
+            } else {
+                fits = true
+            }
+        },
+        modifier = modifier.drawWithContent { if (fits) drawContent() },
+    )
+}
+
+/** The smallest a tile's count gets to keep a number whole. */
+private val MIN_COUNT_SIZE = 18.sp
