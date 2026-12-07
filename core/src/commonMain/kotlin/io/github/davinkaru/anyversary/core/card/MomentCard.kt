@@ -113,3 +113,16 @@ private data class OneDay(val day: LocalDate) : ClosedRange<LocalDate> {
     override val start: LocalDate get() = day
     override val endInclusive: LocalDate get() = day
 }
+
+/** Which milestone a celebration shows. */
+object Celebrations {
+    /**
+     * The milestone to celebrate for [moment]: today's (the biggest, if several), else the latest
+     * one waiting from the days the app wasn't opened ([waiting]), else the latest one passed, so
+     * the screen always has something true to show. Null for a moment with nothing passed yet.
+     */
+    fun milestoneFor(moment: Moment, engine: MilestoneEngine, today: LocalDate, waiting: List<Milestone> = emptyList()): Milestone? =
+        engine.milestonesIn(moment, OneDay(today)).firstOrNull()
+            ?: waiting.filter { it.moment.id == moment.id }.maxByOrNull { it.date }
+            ?: engine.passedMilestones(moment, today).lastOrNull()
+}

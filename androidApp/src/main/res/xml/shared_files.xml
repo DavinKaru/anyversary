@@ -1,0 +1,5 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The only files the app hands to other apps: a share card, from the cache, while it's being shared. -->
+<paths>
+    <cache-path name="shared" path="shared/" />
+</paths>

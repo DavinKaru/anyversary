@@ -12,6 +12,7 @@ import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.screenFromRoute
 import io.github.davinkaru.anyversary.ui.navigation.toRoute
 import io.github.davinkaru.anyversary.ui.screens.moment.suggestIllustrationLink
+import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
@@ -22,7 +23,7 @@ class MomentUiTest {
 
     @Test
     fun aMomentAndItsSettingsSurviveBeingSaved() {
-        for (screen in listOf(Screen.Moment(sam), Screen.MomentSettings(sam))) {
+        for (screen in listOf(Screen.Moment(sam), Screen.MomentSettings(sam), Screen.Share(sam), Screen.Share(sam, LocalDate(2026, 12, 6)))) {
             assertEquals(screen, screenFromRoute(screen.toRoute()))
         }
     }

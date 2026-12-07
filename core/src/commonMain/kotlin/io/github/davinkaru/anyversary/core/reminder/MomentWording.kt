@@ -198,6 +198,31 @@ object MomentWording {
         }
     }
 
+    /**
+     * A milestone as the celebration and share card show it, split around its number: "" /
+     * "1,000" / "days of running", "Sam turns" / "27" / "", "" / "6" / "years married". The number
+     * stands alone; its unit leads the words after it.
+     */
+    fun celebration(moment: Moment, milestone: Milestone): RevealSentence {
+        val line = timelineLine(moment, milestone)
+        val value = milestone.value ?: return RevealSentence("", line.text, "")
+        if (line.number.isEmpty()) return RevealSentence("", line.text, "")
+        val bare = number(value)
+        val unit = line.number.removePrefix(bare).trim()
+        val rest = listOf(unit, line.after.trim()).filter { it.isNotEmpty() }.joinToString(" ")
+        return RevealSentence(line.before.trim(), bare, rest)
+    }
+
+    /**
+     * Under a celebration's number: when it all began. "since 11 March 2024"; for a birthday,
+     * "Sam was born on 2 August 1999".
+     */
+    fun celebrationSince(moment: Moment): String? = when {
+        moment.datePrecision == DatePrecision.NO_YEAR -> null
+        moment.kind == MomentKind.BIRTHDAY -> whenItHappened(moment)
+        else -> "since ${date(moment)}"
+    }
+
     /** How far ahead [days] is: "today", "tomorrow", "in 12 days", "in 7 weeks", "in 3 months", "in 2 years". */
     fun inTime(days: Long): String = when {
         days <= 0L -> "today"

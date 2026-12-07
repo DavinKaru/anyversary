@@ -28,6 +28,8 @@
 	<true/>
 	<key>UIApplicationSupportsMultipleScenes</key>
 	<false/>
+	<key>NSPhotoLibraryAddUsageDescription</key>
+	<string>Anyversary saves the share cards you make to your photos. It never reads your photos.</string>
 	<key>UILaunchScreen</key>
 	<dict>
 		<key>UIColorName</key>

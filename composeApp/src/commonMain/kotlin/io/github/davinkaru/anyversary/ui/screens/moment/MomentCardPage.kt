@@ -101,10 +101,12 @@ import io.github.davinkaru.anyversary.resources.moment_coming_up_for
 import io.github.davinkaru.anyversary.resources.moment_days_we_mark
 import io.github.davinkaru.anyversary.resources.moment_quote_title
 import io.github.davinkaru.anyversary.resources.moment_remind_me
+import io.github.davinkaru.anyversary.resources.moment_share
 import io.github.davinkaru.anyversary.resources.moment_years
 import io.github.davinkaru.anyversary.ui.components.ChoiceChip
 import io.github.davinkaru.anyversary.ui.components.ExternalLinkGlyph
 import io.github.davinkaru.anyversary.ui.components.PerspectiveDeck
+import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
@@ -135,7 +137,7 @@ private val CardPadding = 22.dp
  * title, the sentence with its big number, the next milestone), the ways of counting to switch the
  * number, the perspective deck, what's coming up and "Remind me". A remembrance is quieter: no
  * ways of counting and no perspective facts, a quote if the person chose quotes, and the days
- * we'll mark. "Share moment" joins "Remind me" with the share card (Phase 6d).
+ * we'll mark, and nothing to share.
  */
 @Composable
 internal fun MomentCardPage(
@@ -144,6 +146,7 @@ internal fun MomentCardPage(
     engine: MilestoneEngine,
     defaults: MilestoneRules,
     onRemindMe: () -> Unit,
+    onShare: () -> Unit,
 ) {
     var unitName by rememberSaveable(moment.id.value) { mutableStateOf<String?>(null) }
     val unit = unitName?.let { name -> CountingUnit.entries.firstOrNull { it.name == name } }
@@ -164,6 +167,8 @@ internal fun MomentCardPage(
             QuotePanel(moment, today)
         }
         ComingUp(card, colour)
+        // A remembrance has nothing to share.
+        if (!remembrance) PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour)
         SecondaryButton(
             stringResource(Res.string.moment_remind_me),
             onClick = onRemindMe,
@@ -253,7 +258,7 @@ private fun nextLine(card: MomentCard): String? {
  * only when illustrations loop (Follow my phone, with motion on); otherwise it holds still.
  */
 @Composable
-private fun Modifier.candleGlow(light: Color): Modifier {
+internal fun Modifier.candleGlow(light: Color): Modifier {
     val breathing = LocalIllustrationPlayback.current == IllustrationPlayback.LOOP
     val strength = if (breathing) breathe() else remember { mutableStateOf(1f) }
     return drawBehind {

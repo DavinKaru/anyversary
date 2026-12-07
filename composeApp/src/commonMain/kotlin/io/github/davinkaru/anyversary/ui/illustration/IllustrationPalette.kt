@@ -19,6 +19,12 @@ enum class IllustrationMode {
 
     /** On a quiet, dark share card. */
     DIM,
+
+    /**
+     * Behind the words of the Bold share card: a light watermark, every slot a lighter tone of the
+     * card's colour, so dark text over it only gains contrast.
+     */
+    WATERMARK,
 }
 
 /**
@@ -31,6 +37,9 @@ enum class IllustrationMode {
  * | L lighter | mix(c, cream, 0.45) | mix(c, dark, 0.4) | mix(c, dark, 0.25) |
  * | K cream | cream | #FFF8EC | mix(cream, dark, 0.35) |
  * | D dark | dark | dark | dark |
+ *
+ * Watermark lifts every slot toward #FFF8EC: key 0.35, deeper 0.2, lighter 0.55, cream 0.8 and
+ * dark 0.12 of the way, so dark text keeps at least 4.5:1 over any of them.
  *
  * Poster is "ink on colour": the main shapes keep at least 3:1 contrast against the card in every
  * moment colour.
@@ -60,6 +69,13 @@ class IllustrationPalette(
             )
             IllustrationMode.DIM -> IllustrationPalette(
                 key = mix(c, Dark, 0.45f), deeper = mix(c, Dark, 0.65f), lighter = mix(c, Dark, 0.25f), cream = mix(Cream, Dark, 0.35f), dark = Dark,
+            )
+            IllustrationMode.WATERMARK -> IllustrationPalette(
+                key = mix(c, PosterCream, 0.35f),
+                deeper = mix(c, PosterCream, 0.2f),
+                lighter = mix(c, PosterCream, 0.55f),
+                cream = mix(c, PosterCream, 0.8f),
+                dark = mix(c, PosterCream, 0.12f),
             )
         }
 

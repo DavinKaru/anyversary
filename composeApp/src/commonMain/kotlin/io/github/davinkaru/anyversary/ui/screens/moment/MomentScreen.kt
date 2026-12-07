@@ -106,6 +106,7 @@ fun MomentScreen(
     onBack: () -> Unit,
     onTurnPage: (MomentId) -> Unit,
     onEdit: (MomentId) -> Unit,
+    onShare: (MomentId) -> Unit,
 ) {
     val services = LocalAppServices.current
     val state by rememberMoments(services.moments)
@@ -211,6 +212,7 @@ fun MomentScreen(
                     // The milestone defaults are a key, so the card follows a change in settings.
                     defaults = settings.milestones,
                     onRemindMe = { reminding = moment.id },
+                    onShare = { onShare(moment.id) },
                 )
             }
         }

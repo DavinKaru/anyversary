@@ -15,6 +15,7 @@ import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.moment.Owner
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
@@ -134,5 +135,31 @@ class MomentCardTest {
         val card = MomentCards.build(fresh, engine, today)
         assertEquals("Today", card.sentence.number)
         assertTrue(card.comingUp.isNotEmpty())
+    }
+
+    @Test
+    fun `a celebration splits its sentence around the bare number`() {
+        val today1000 = Celebrations.milestoneFor(running, engine, today)!!
+        assertEquals(1_000L, today1000.value)
+        val words = MomentWording.celebration(running, today1000)
+        assertEquals(listOf("", "1,000", "days of running"), listOf(words.lead, words.number, words.rest))
+        assertEquals("since 11 March 2024", MomentWording.celebrationSince(running))
+
+        val sixYears = engine.nextMilestone(wedding, today)!!
+        val married = MomentWording.celebration(wedding, sixYears)
+        assertEquals(listOf("", "6", "years married"), listOf(married.lead, married.number, married.rest))
+
+        val tenThousand = engine.nextMilestone(sam, today)!!
+        val days = MomentWording.celebration(sam, tenThousand)
+        assertEquals(listOf("Sam turns", "10,000", "days old"), listOf(days.lead, days.number, days.rest))
+        assertEquals("Sam was born on 2 August 1999", MomentWording.celebrationSince(sam))
+    }
+
+    @Test
+    fun `a celebration falls back to what's waiting - then to the latest passed`() {
+        val passed = engine.passedMilestones(sam, today).last()
+        assertEquals(passed, Celebrations.milestoneFor(sam, engine, today))
+        val waiting = listOf(engine.passedMilestones(sam, today).first())
+        assertEquals(waiting.single(), Celebrations.milestoneFor(sam, engine, today, waiting))
     }
 }

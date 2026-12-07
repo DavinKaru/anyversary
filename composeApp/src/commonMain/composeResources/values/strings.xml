@@ -16,9 +16,6 @@
         <item quantity="one">A milestone arrived while you were away.</item>
         <item quantity="other">%d milestones arrived while you were away.</item>
     </plurals>
-    <string name="celebration_title">Celebration</string>
-    <string name="celebration_placeholder">A milestone has arrived. This is where it gets celebrated.</string>
-    <string name="remembrance_day_placeholder">A day to remember %1$s. This is where it will be marked, quietly.</string>
     <string name="settings_placeholder">Everything you add stays on this device.</string>
     <string name="settings_motion_reduced">Animations: reduced, following your system setting.</string>
     <string name="settings_motion_full">Animations: on, following your system setting.</string>
@@ -345,4 +342,25 @@
     <string name="picker_none">No illustration</string>
     <string name="picker_suggest">Suggest an illustration</string>
     <string name="picker_quiet_note">Remembrance moments use quiet illustrations that never move.</string>
+
+    <!-- 4.2 Celebration, 4.3 Share card, 4.4 Remembrance day -->
+    <string name="celebration_today">Today</string>
+    <string name="celebration_share">Share this moment</string>
+    <string name="celebration_send_to">Send to %1$s</string>
+    <string name="celebration_next">Next: %1$s on %2$s</string>
+    <string name="celebration_next_waiting">Next celebration</string>
+    <string name="moment_share">Share moment</string>
+    <string name="remembrance_thinking">Thinking of %1$s today.</string>
+    <string name="share_title">Share this moment</string>
+    <string name="share_style">Style</string>
+    <string name="share_bold">Bold</string>
+    <string name="share_quiet">Quiet</string>
+    <string name="share_perspective">Include the perspective line</string>
+    <string name="share_note">Shared with a text description of the card, so people using screen readers get the same words.</string>
+    <string name="share_image">Share image</string>
+    <string name="share_save">Save</string>
+    <string name="share_saved">Saved to your photos.</string>
+    <string name="share_save_failed">Couldn’t save it from here. Use Share image, then pick Save.</string>
+    <string name="share_failed">Nothing on this phone can share it.</string>
+    <string name="share_card_description">Share card: %1$s</string>
 </resources>

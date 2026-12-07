@@ -33,7 +33,8 @@ import io.github.davinkaru.anyversary.core.settings.HomeTab
 import androidx.compose.ui.Modifier
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
-import io.github.davinkaru.anyversary.ui.screens.CelebrationScreen
+import io.github.davinkaru.anyversary.ui.screens.celebration.CelebrationScreen
+import io.github.davinkaru.anyversary.ui.screens.celebration.ShareCardScreen
 import io.github.davinkaru.anyversary.ui.screens.HomeScreen
 import io.github.davinkaru.anyversary.ui.screens.moment.MomentScreen
 import io.github.davinkaru.anyversary.ui.screens.moment.MomentSettingsScreen
@@ -127,6 +128,7 @@ fun AnyversaryApp() {
                     onBack = { navigator.back() },
                     onTurnPage = { id -> if (navigator.current is Screen.Moment) navigator.replaceCurrent(Screen.Moment(id)) },
                     onEdit = { id -> navigator.navigate(Screen.MomentSettings(id)) },
+                    onShare = { id -> navigator.navigate(Screen.Share(id)) },
                 )
                 is Screen.MomentSettings -> MomentSettingsScreen(
                     screen = screen,
@@ -150,7 +152,12 @@ fun AnyversaryApp() {
                         navigator.navigate(Screen.MilestoneSettings)
                     },
                 )
-                is Screen.Celebration -> CelebrationScreen(screen = screen, onBack = { navigator.back() })
+                is Screen.Celebration -> CelebrationScreen(
+                    screen = screen,
+                    onBack = { navigator.back() },
+                    onShare = { id, date -> navigator.navigate(Screen.Share(id, date)) },
+                )
+                is Screen.Share -> ShareCardScreen(screen = screen, onBack = { navigator.back() })
                 Screen.Settings -> SettingsScreen(
                     onBack = { navigator.back() },
                     onOpenMilestones = { navigator.navigate(Screen.MilestoneSettings) },

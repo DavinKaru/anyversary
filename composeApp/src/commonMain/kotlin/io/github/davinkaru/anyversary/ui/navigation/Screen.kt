@@ -8,6 +8,7 @@ package io.github.davinkaru.anyversary.ui.navigation
 
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
+import kotlinx.datetime.LocalDate
 
 /**
  * Every screen in the app. Navigation is plain state: a back stack of these, held by
@@ -43,6 +44,11 @@ sealed interface Screen {
      */
     data class Celebration(val momentId: MomentId? = null) : Screen
 
+    /**
+     * The share card for a moment: its milestone on [date], or, with no date, the count today.
+     */
+    data class Share(val momentId: MomentId, val date: LocalDate? = null) : Screen
+
     /** Settings. */
     data object Settings : Screen
 
@@ -62,6 +68,7 @@ internal fun Screen.toRoute(): String = when (this) {
     Screen.Onboarding -> "onboarding"
     is Screen.AddMoment -> kind?.let { "add/${it.name.lowercase()}" } ?: "add"
     is Screen.Celebration -> momentId?.let { "celebration/${it.value}" } ?: "celebration"
+    is Screen.Share -> "share/${momentId.value}" + (date?.let { "/$it" } ?: "")
     Screen.Settings -> "settings"
     Screen.MilestoneSettings -> "settings/milestones"
 }
@@ -76,6 +83,9 @@ internal fun screenFromRoute(route: String): Screen = when {
     route.startsWith("add/") -> Screen.AddMoment(MomentKind.entries.firstOrNull { it.name.lowercase() == route.removePrefix("add/") })
     route == "celebration" -> Screen.Celebration()
     route.startsWith("celebration/") -> Screen.Celebration(MomentId(route.removePrefix("celebration/")))
+    route.startsWith("share/") -> route.removePrefix("share/").split("/").let { parts ->
+        Screen.Share(MomentId(parts[0]), parts.getOrNull(1)?.let { runCatching { LocalDate.parse(it) }.getOrNull() })
+    }
     route == "settings" -> Screen.Settings
     route == "settings/milestones" -> Screen.MilestoneSettings
     else -> Screen.Timeline

@@ -52,4 +52,19 @@ class IllustrationPaletteTest {
         assertEquals(0.5f, mid.green, 1f / 255)
         assertEquals(0.5f, mid.blue, 1f / 255)
     }
+
+    @Test
+    fun `text on the bold share card keeps 4_5 to 1 over the light watermark in every colour`() {
+        // The Bold card's words are the app's dark ink; the watermark sits behind them.
+        val ink = IllustrationPalette.Dark
+        MomentColour.entries.forEach { moment ->
+            val card = moment.toColor()
+            val palette = IllustrationPalette.of(card, IllustrationMode.WATERMARK)
+            assertTrue(contrast(ink, card) >= 4.5f, "${moment.name} card itself")
+            for ((slot, colour) in listOf("key" to palette.key, "deeper" to palette.deeper, "lighter" to palette.lighter, "cream" to palette.cream, "dark" to palette.dark)) {
+                val ratio = contrast(ink, colour)
+                assertTrue(ratio >= 4.5f, "${moment.name} watermark $slot is only $ratio:1 under the text")
+            }
+        }
+    }
 }

@@ -74,7 +74,7 @@ internal fun IllustrationGallery(preferences: AppPreferences, onBack: () -> Unit
     val c = colour.toColor()
     val tileBackground = when (mode) {
         IllustrationMode.NORMAL -> AnyversaryColours.Raised
-        IllustrationMode.POSTER -> c
+        IllustrationMode.POSTER, IllustrationMode.WATERMARK -> c
         IllustrationMode.DIM -> IllustrationPalette.Dark
     }
 
