@@ -78,4 +78,20 @@ class AppSettingsFileTest {
         assertEquals(AppSettings(), AppSettingsFile.decode("""{"motion": "wiggly"}"""))
         assertEquals(MotionPreference.STILL, AppSettingsFile.decode("""{"motion": "still", "added": "later"}""").motion)
     }
+
+    @Test
+    fun displayFactsAndCopiesSurviveTheFile() {
+        val chosen = AppSettings(
+            higherContrast = true,
+            showFacts = false,
+            distances = io.github.davinkaru.anyversary.core.perspective.MeasurementSystem.IMPERIAL,
+            lastCopy = kotlinx.datetime.LocalDate(2026, 12, 7),
+        )
+        assertEquals(chosen, AppSettingsFile.decode(AppSettingsFile.encode(chosen)))
+        // An older file: facts on, distances from the region, no copy yet.
+        val older = AppSettingsFile.decode("""{"motion": "gentle"}""")
+        assertEquals(true, older.showFacts)
+        assertEquals(null, older.distances)
+        assertEquals(null, older.lastCopy)
+    }
 }

@@ -61,6 +61,12 @@ interface NotificationPlatform {
 
     /** Asks the system for permission to notify. Returns whether it was granted. */
     suspend fun requestPermission(): Boolean
+
+    /** Whether the system lets the app notify right now. */
+    suspend fun enabled(): Boolean
+
+    /** Opens the app's notification settings in the system's settings, to turn them back on. */
+    fun openSystemSettings()
 }
 
 /** The person tapped a notification about [momentId]. */
@@ -159,6 +165,12 @@ class Reminders(
 
     /** The milestone engine for the device's time zone, shared with the screens. */
     val milestones: MilestoneEngine get() = engine.current()
+
+    /** Whether the system lets the app notify. */
+    suspend fun notificationsEnabled(): Boolean = platform.enabled()
+
+    /** Opens the system's notification settings for the app. */
+    fun openNotificationSettings() = platform.openSystemSettings()
 
     /** The reminder settings (when reminders arrive). */
     suspend fun settings(): ReminderSettings = withContext(io) { mutex.withLock { loadState().settings } }

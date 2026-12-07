@@ -234,4 +234,12 @@ class MomentDraftTest {
         assertEquals(listOf(DraftProblem.NEEDS_DATE), draft.problems(today))
         assertEquals(LocalDate(1999, 8, 2), draft.copy(year = 1999).applyTo(noYear, today).date)
     }
+
+    @Test
+    fun `new moments start with the person's default heads-ups`() {
+        val defaults = io.github.davinkaru.anyversary.core.moment.HeadsUpDefaults(mine = HeadsUp.DAY_BEFORE, someone = HeadsUp.NONE)
+        assertEquals(HeadsUp.DAY_BEFORE, MomentDraft(MomentKind.STARTED, headsUpDefaults = defaults).headsUpOrDefault)
+        assertEquals(HeadsUp.NONE, MomentDraft(MomentKind.BIRTHDAY, owner = OwnerChoice.SOMEONE, headsUpDefaults = defaults).headsUpOrDefault)
+        assertEquals(HeadsUp.NONE, MomentDraft(MomentKind.REMEMBRANCE, headsUpDefaults = defaults.copy(someone = HeadsUp.WEEK_BEFORE)).headsUpOrDefault)
+    }
 }

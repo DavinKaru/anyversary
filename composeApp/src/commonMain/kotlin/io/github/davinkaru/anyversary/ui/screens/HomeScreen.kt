@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
@@ -95,6 +96,7 @@ fun HomeScreen(
     val services = LocalAppServices.current
     val reminders = services.reminders
     val waiting by reminders.waitingCelebrations.collectAsState()
+    val deleted by services.deletion.pending.collectAsState()
     val moments by rememberMoments(services.moments)
     val settings by services.preferences.settings.collectAsState()
     val today = rememberToday { reminders.today() }
@@ -156,6 +158,8 @@ fun HomeScreen(
             modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { bars.headerBottom = it.height.toFloat() },
         )
         HomeFog(
+            deleted = deleted != null,
+            onUndo = { scope.launch { services.deletion.undo() } },
             onAddMoment = { onNavigate(Screen.AddMoment()) },
             modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { bars.fogTop = it.positionInParent().y },
         )
@@ -231,9 +235,9 @@ private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
  * top to nearly solid behind the button (the blur beneath fades in the same way).
  */
 @Composable
-private fun HomeFog(onAddMoment: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Unit, modifier: Modifier = Modifier) {
     val background = palette.background
-    Box(
+    Column(
         modifier
             .fillMaxWidth()
             .drawBehind {
@@ -242,6 +246,11 @@ private fun HomeFog(onAddMoment: () -> Unit, modifier: Modifier = Modifier) {
             .navigationBarsPadding()
             .padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 12.dp),
     ) {
+        // Just after "Delete all moments": the 10-second Undo, above "Add a moment".
+        if (deleted) {
+            DeletedMessage(onUndo = onUndo)
+            Spacer(Modifier.height(12.dp))
+        }
         PrimaryButton(
             text = stringResource(Res.string.add_a_moment),
             onClick = onAddMoment,

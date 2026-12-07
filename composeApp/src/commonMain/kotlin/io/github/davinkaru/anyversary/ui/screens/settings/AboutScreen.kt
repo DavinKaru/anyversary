@@ -1,0 +1,145 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens.settings
+
+import androidx.compose.foundation.Image
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.about_code
+import io.github.davinkaru.anyversary.resources.about_credits
+import io.github.davinkaru.anyversary.resources.about_facts
+import io.github.davinkaru.anyversary.resources.about_facts_value
+import io.github.davinkaru.anyversary.resources.about_fonts
+import io.github.davinkaru.anyversary.resources.about_fonts_value
+import io.github.davinkaru.anyversary.resources.about_icon
+import io.github.davinkaru.anyversary.resources.about_ideas
+import io.github.davinkaru.anyversary.resources.about_illustrations
+import io.github.davinkaru.anyversary.resources.about_illustrations_sub
+import io.github.davinkaru.anyversary.resources.about_illustrations_value
+import io.github.davinkaru.anyversary.resources.about_licence
+import io.github.davinkaru.anyversary.resources.about_licence_sub
+import io.github.davinkaru.anyversary.resources.about_licence_value
+import io.github.davinkaru.anyversary.resources.about_quotes
+import io.github.davinkaru.anyversary.resources.about_quotes_value
+import io.github.davinkaru.anyversary.resources.about_report
+import io.github.davinkaru.anyversary.resources.about_source
+import io.github.davinkaru.anyversary.resources.about_source_value
+import io.github.davinkaru.anyversary.resources.about_tagline
+import io.github.davinkaru.anyversary.resources.app_icon
+import io.github.davinkaru.anyversary.resources.app_name
+import io.github.davinkaru.anyversary.resources.deck_link_failed
+import io.github.davinkaru.anyversary.resources.picker_suggest
+import io.github.davinkaru.anyversary.resources.settings_about
+import io.github.davinkaru.anyversary.resources.settings_version
+import io.github.davinkaru.anyversary.ui.components.ChoicesCard
+import io.github.davinkaru.anyversary.ui.components.RowDivider
+import io.github.davinkaru.anyversary.ui.rememberLinkOpener
+import io.github.davinkaru.anyversary.ui.screens.moment.PROJECT
+import io.github.davinkaru.anyversary.ui.screens.moment.encode
+import io.github.davinkaru.anyversary.ui.screens.moment.suggestIllustrationLink
+import io.github.davinkaru.anyversary.ui.theme.frauncesItalic
+import io.github.davinkaru.anyversary.ui.theme.palette
+import org.jetbrains.compose.resources.painterResource
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * About: the app icon (the real asset, never a redrawn copy), the wordmark and line, the version;
+ * then Ideas and feedback, Credits, and Code and licences. Every link opens in the browser, and
+ * only when tapped.
+ */
+@Composable
+fun AboutScreen(onBack: () -> Unit) {
+    val services = LocalAppServices.current
+    val opener = rememberLinkOpener()
+    var linkFailed by remember { mutableStateOf(false) }
+    fun open(url: String) {
+        linkFailed = !opener.open(url)
+    }
+
+    SettingsPage(stringResource(Res.string.settings_about), onBack) {
+        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            val shape = RoundedCornerShape(20.dp)
+            Image(
+                painterResource(Res.drawable.app_icon),
+                contentDescription = stringResource(Res.string.about_icon),
+                modifier = Modifier.size(88.dp).clip(shape).border(1.dp, palette.text.copy(alpha = 0.12f), shape),
+            )
+            Spacer(Modifier.height(14.dp))
+            Text(
+                stringResource(Res.string.app_name),
+                style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 30.sp, lineHeight = 36.sp),
+                color = palette.text,
+            )
+            Text(stringResource(Res.string.about_tagline), style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary)
+            Spacer(Modifier.height(4.dp))
+            Text(stringResource(Res.string.settings_version, services.version), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+            if (linkFailed) {
+                Spacer(Modifier.height(8.dp))
+                Text(stringResource(Res.string.deck_link_failed), style = MaterialTheme.typography.bodyMedium, color = palette.warning)
+            }
+        }
+
+        GroupLabel(stringResource(Res.string.about_ideas))
+        ChoicesCard {
+            NavRow(stringResource(Res.string.picker_suggest), onClick = { open(suggestIllustrationLink("")) })
+            RowDivider()
+            NavRow(stringResource(Res.string.about_report), onClick = {
+                open("$PROJECT/issues/new?title=${encode("Problem: ")}&body=${encode("What happened, and what did you expect?\n\n")}")
+            })
+        }
+
+        GroupLabel(stringResource(Res.string.about_credits))
+        ChoicesCard {
+            NavRow(stringResource(Res.string.about_facts), value = stringResource(Res.string.about_facts_value), onClick = { open("https://www.wikipedia.org/") })
+            RowDivider()
+            ValueRow(stringResource(Res.string.about_quotes), stringResource(Res.string.about_quotes_value))
+            RowDivider()
+            ValueRow(stringResource(Res.string.about_fonts), stringResource(Res.string.about_fonts_value))
+        }
+
+        GroupLabel(stringResource(Res.string.about_code))
+        ChoicesCard {
+            NavRow(stringResource(Res.string.about_source), value = stringResource(Res.string.about_source_value), onClick = { open(PROJECT) })
+            RowDivider()
+            NavRow(
+                stringResource(Res.string.about_licence),
+                value = stringResource(Res.string.about_licence_value),
+                subtitle = stringResource(Res.string.about_licence_sub),
+                onClick = { open("https://mozilla.org/MPL/2.0/") },
+            )
+            RowDivider()
+            NavRow(
+                stringResource(Res.string.about_illustrations),
+                value = stringResource(Res.string.about_illustrations_value),
+                subtitle = stringResource(Res.string.about_illustrations_sub),
+                onClick = { open("https://creativecommons.org/publicdomain/zero/1.0/") },
+            )
+        }
+    }
+}

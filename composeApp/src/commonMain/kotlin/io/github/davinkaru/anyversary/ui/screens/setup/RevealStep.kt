@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -117,8 +118,10 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
                     NextCard(stringResource(Res.string.reveal_next_remembrance), next, today, palette.raised)
                 }
             } else {
-                val deck = remember(shown) { PerspectiveFacts().deck(shown, today) }
-                PerspectiveDeck(deck, colour)
+                factUnits()?.let { units ->
+                    val deck = remember(shown, units) { PerspectiveFacts().deck(shown, today, units) }
+                    PerspectiveDeck(deck, colour)
+                }
                 // Newest first: the three most recent, then the rest on request.
                 val passed = remember(shown) { engine.passedMilestones(shown, today).sortedByDescending { it.date } }
                 if (passed.isNotEmpty()) {

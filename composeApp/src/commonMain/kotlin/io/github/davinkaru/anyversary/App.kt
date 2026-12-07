@@ -21,6 +21,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
+import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.reminders.Reminders
 import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.ui.AnyversaryApp
@@ -28,6 +29,7 @@ import io.github.davinkaru.anyversary.ui.illustration.illustrationsLoaded
 import io.github.davinkaru.anyversary.ui.illustration.preloadIllustrations
 import io.github.davinkaru.anyversary.ui.theme.AnyversaryColours
 import io.github.davinkaru.anyversary.ui.theme.AnyversaryTheme
+import io.github.davinkaru.anyversary.ui.theme.rememberSystemHigherContrast
 
 /**
  * The app-wide objects, built once by each platform's entry point (Android's
@@ -44,6 +46,10 @@ class AppServices(
     val moments: MomentRepository,
     val reminders: Reminders,
     val preferences: AppPreferences,
+    /** "Delete all moments" and its Undo. */
+    val deletion: DeleteAllUndo,
+    /** The app's version, for About ("1.0"). */
+    val version: String,
 ) {
     /**
      * Opens the reminder test screen. Set by debug builds only (Android's debug source set, iOS's
@@ -81,7 +87,10 @@ val LocalAppServices = staticCompositionLocalOf<AppServices> {
 @Composable
 fun App(services: AppServices) {
     // Celebrations that arrived while the app was closed wait for the next open.
-    LaunchedEffect(services) { services.reminders.checkWaitingCelebrations() }
+    LaunchedEffect(services) {
+        services.reminders.checkWaitingCelebrations()
+        runCatching { services.deletion.purgeLeftover() }
+    }
     val ready by produceState(initialValue = illustrationsLoaded() && services.preferences.isLoaded, services) {
         preloadIllustrations()
         services.preferences.load()
@@ -89,7 +98,7 @@ fun App(services: AppServices) {
     }
     val settings by services.preferences.settings.collectAsState()
     CompositionLocalProvider(LocalAppServices provides services) {
-        AnyversaryTheme(motion = settings.motion) {
+        AnyversaryTheme(motion = settings.motion, higherContrast = settings.higherContrast || rememberSystemHigherContrast()) {
             if (ready) {
                 AnyversaryApp()
             } else {

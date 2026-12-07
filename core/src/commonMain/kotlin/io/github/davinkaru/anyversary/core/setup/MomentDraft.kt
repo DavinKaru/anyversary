@@ -10,6 +10,7 @@ import io.github.davinkaru.anyversary.core.illustration.IllustrationCatalog
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.HeadsUpDefaults
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -82,6 +83,8 @@ data class MomentDraft(
     /** A remembrance's answer to "Would you like a quote on the day?". */
     val quotes: Boolean = false,
     val illustrationId: String? = kind.defaultIllustrationId,
+    /** The heads-ups the person set as defaults, for [headsUpOrDefault]. */
+    val headsUpDefaults: HeadsUpDefaults = HeadsUpDefaults(),
 ) {
     /** The owner this draft would be saved with. */
     val ownerChoice: OwnerChoice? get() = if (kind == MomentKind.REMEMBRANCE) OwnerChoice.SOMEONE else owner
@@ -104,7 +107,7 @@ data class MomentDraft(
     val dayIsOptional: Boolean get() = kind in MONTH_IS_ENOUGH
 
     /** The heads-up this moment gets unless the person picks another. */
-    val headsUpOrDefault: HeadsUp get() = headsUp ?: defaultHeadsUp(kind, ownerChoice)
+    val headsUpOrDefault: HeadsUp get() = headsUp ?: defaultHeadsUp(kind, ownerChoice, headsUpDefaults)
 
     /** What still needs answering on the "who, what, when" step, as of [today]. */
     fun problems(today: LocalDate): List<DraftProblem> = buildList {
@@ -278,11 +281,15 @@ data class MomentDraft(
             MomentKind.REMEMBRANCE -> emptyList()
         }
 
-        /** Your own → none; someone else's or shared → a week before; remembrance → none, always quiet. */
-        fun defaultHeadsUp(kind: MomentKind, owner: OwnerChoice?): HeadsUp = when {
+        /**
+         * The heads-up a new moment starts with, from the person's [defaults] (at first: your own →
+         * none; someone else's or shared → a week before). A remembrance → none, always quiet.
+         */
+        fun defaultHeadsUp(kind: MomentKind, owner: OwnerChoice?, defaults: HeadsUpDefaults = HeadsUpDefaults()): HeadsUp = when {
             kind == MomentKind.REMEMBRANCE -> HeadsUp.NONE
-            owner == OwnerChoice.SOMEONE || owner == OwnerChoice.OURS -> HeadsUp.WEEK_BEFORE
-            else -> HeadsUp.NONE
+            owner == OwnerChoice.SOMEONE -> defaults.someone
+            owner == OwnerChoice.OURS -> defaults.ours
+            else -> defaults.mine
         }
 
         private fun String.capitaliseFirst(): String = if (isEmpty()) this else first().uppercaseChar() + substring(1)

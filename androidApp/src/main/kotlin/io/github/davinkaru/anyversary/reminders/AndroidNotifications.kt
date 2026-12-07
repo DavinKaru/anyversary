@@ -12,10 +12,13 @@ import android.app.Notification
 import android.app.NotificationChannel
 import android.app.NotificationManager
 import android.app.PendingIntent
+import android.content.ActivityNotFoundException
 import android.content.Context
 import android.content.Intent
 import android.content.pm.PackageManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
 import io.github.davinkaru.anyversary.MainActivity
 import io.github.davinkaru.anyversary.R
 import io.github.davinkaru.anyversary.core.reminder.NotificationGroup
@@ -126,6 +129,23 @@ class AndroidNotifications(private val context: Context) : NotificationPlatform 
     override suspend fun requestPermission(): Boolean {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return notifications.areNotificationsEnabled()
         return permissionRequester?.invoke() ?: false
+    }
+
+    override suspend fun enabled(): Boolean = notifications.areNotificationsEnabled()
+
+    override fun openSystemSettings() {
+        val intent = Intent(Settings.ACTION_APP_NOTIFICATION_SETTINGS)
+            .putExtra(Settings.EXTRA_APP_PACKAGE, context.packageName)
+            .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+        try {
+            context.startActivity(intent)
+        } catch (_: ActivityNotFoundException) {
+            // Some phones lack the page; the app's own details page has the same switch.
+            context.startActivity(
+                Intent(Settings.ACTION_APPLICATION_DETAILS_SETTINGS, Uri.fromParts("package", context.packageName, null))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
     }
 
     private fun dailyCheckIntent(): PendingIntent = PendingIntent.getBroadcast(

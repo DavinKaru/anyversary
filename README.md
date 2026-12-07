@@ -6,7 +6,7 @@ Anyversary is a free and open-source app for Android and iPhone for remembering,
 
 ## On-device only
 
-Everything you add stays on your phone. Anyversary has no server, no account, no analytics and no crash reporting, and it does not ask for network access at all: the Android app has no `INTERNET` permission and the iOS app has no network entitlement, so it cannot send your moments anywhere. The only way out is a link you tap yourself: a fact's "Learn more on Wikipedia" or a quote's source opens in your phone's browser.
+Everything you add stays on your phone. Anyversary has no server, no account, no analytics and no crash reporting, and it does not ask for network access at all: the Android app has no `INTERNET` permission and the iOS app has no network entitlement, so it cannot send your moments anywhere. The only ways out are ones you start yourself: a link you tap (a fact's "Learn more on Wikipedia", a quote's source, "Suggest an illustration") opens in your phone's browser, and a share card goes only where you send it from your phone's share sheet.
 
 ## Your data
 

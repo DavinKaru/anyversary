@@ -63,3 +63,11 @@ fun <T> motionSpec(spec: FiniteAnimationSpec<T>): FiniteAnimationSpec<T> =
  */
 @Composable
 internal expect fun rememberSystemReducedMotion(): Boolean
+
+/**
+ * Platform seam: whether the phone asks for more contrast, which turns Higher contrast on whatever
+ * the app's own switch says. Android 14 and later: the system contrast level. iOS: Increase
+ * Contrast. Follows changes while the app is open.
+ */
+@Composable
+internal expect fun rememberSystemHigherContrast(): Boolean

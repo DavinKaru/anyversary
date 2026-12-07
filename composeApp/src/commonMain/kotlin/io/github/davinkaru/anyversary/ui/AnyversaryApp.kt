@@ -38,8 +38,13 @@ import io.github.davinkaru.anyversary.ui.screens.celebration.ShareCardScreen
 import io.github.davinkaru.anyversary.ui.screens.HomeScreen
 import io.github.davinkaru.anyversary.ui.screens.moment.MomentScreen
 import io.github.davinkaru.anyversary.ui.screens.moment.MomentSettingsScreen
-import io.github.davinkaru.anyversary.ui.screens.MilestoneSettingsScreen
-import io.github.davinkaru.anyversary.ui.screens.SettingsScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.AboutScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.BackupScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.CustomMilestonesScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.MilestoneSettingsScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.MotionSettingsScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.NotificationSettingsScreen
+import io.github.davinkaru.anyversary.ui.screens.settings.SettingsScreen
 import io.github.davinkaru.anyversary.ui.screens.onboarding.OnboardingScreen
 import io.github.davinkaru.anyversary.ui.screens.setup.AddMomentFlow
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
@@ -134,7 +139,7 @@ fun AnyversaryApp() {
                     screen = screen,
                     onBack = { navigator.back() },
                     onDeleted = { navigator.backToHome() },
-                    onOpenNotifications = { navigator.navigate(Screen.Settings) },
+                    onOpenNotifications = { navigator.navigate(Screen.NotificationSettings) },
                 )
                 Screen.Onboarding -> OnboardingScreen(
                     onDone = { addFirst ->
@@ -160,9 +165,25 @@ fun AnyversaryApp() {
                 is Screen.Share -> ShareCardScreen(screen = screen, onBack = { navigator.back() })
                 Screen.Settings -> SettingsScreen(
                     onBack = { navigator.back() },
+                    onOpenNotifications = { navigator.navigate(Screen.NotificationSettings) },
                     onOpenMilestones = { navigator.navigate(Screen.MilestoneSettings) },
+                    onOpenMotion = { navigator.navigate(Screen.MotionSettings) },
+                    onOpenBackup = { navigator.navigate(Screen.Backup) },
+                    onOpenAbout = { navigator.navigate(Screen.About) },
                 )
-                Screen.MilestoneSettings -> MilestoneSettingsScreen(onBack = { navigator.back() })
+                Screen.MilestoneSettings -> MilestoneSettingsScreen(
+                    onBack = { navigator.back() },
+                    onOpenCustom = { navigator.navigate(Screen.CustomMilestones) },
+                    onOpenNotifications = { navigator.navigate(Screen.NotificationSettings) },
+                )
+                Screen.CustomMilestones -> CustomMilestonesScreen(
+                    onBack = { navigator.back() },
+                    onView = { id -> navigator.navigate(Screen.MomentSettings(id)) },
+                )
+                Screen.NotificationSettings -> NotificationSettingsScreen(onBack = { navigator.back() })
+                Screen.MotionSettings -> MotionSettingsScreen(onBack = { navigator.back() })
+                Screen.Backup -> BackupScreen(onBack = { navigator.back() }, onDeletedAll = { navigator.resetTo(Screen.Timeline) })
+                Screen.About -> AboutScreen(onBack = { navigator.back() })
             }
             }
         }

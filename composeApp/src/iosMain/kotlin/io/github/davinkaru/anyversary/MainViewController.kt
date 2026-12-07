@@ -9,6 +9,8 @@ package io.github.davinkaru.anyversary
 import androidx.compose.ui.window.ComposeUIViewController
 import io.github.davinkaru.anyversary.core.storage.FileMomentStore
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
+import io.github.davinkaru.anyversary.core.storage.PendingDeletion
+import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.data.LockedMomentRepository
 import io.github.davinkaru.anyversary.reminders.IosNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTapDelegate
@@ -18,6 +20,7 @@ import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import platform.Foundation.NSApplicationSupportDirectory
+import platform.Foundation.NSBundle
 import platform.Foundation.NSFileManager
 import platform.Foundation.NSNotificationCenter
 import platform.Foundation.NSOperationQueue
@@ -71,6 +74,8 @@ internal object IosServices {
                 milestoneDefaults = { preferences.settings.value.milestones },
             ),
             preferences = preferences,
+            deletion = DeleteAllUndo(PendingDeletion(moments, FileMomentStore(fileUrl(DeleteAllUndo.FILE_NAME)))),
+            version = (NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String).orEmpty(),
         )
     }
 

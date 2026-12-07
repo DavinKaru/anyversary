@@ -26,9 +26,8 @@ class MomentsFilePicker(
 
 /**
  * Platform seam: export and import through the system file picker, reporting each outcome to
- * [onResult]. Android: the Storage Access Framework. iOS: not built yet (returns `null`, and the
- * Settings screen hides the buttons); it will use `UIDocumentPickerViewController`, alongside the
- * share sheet in Phase 6d.
+ * [onResult]. Android: the Storage Access Framework. iOS: `UIDocumentPickerViewController`
+ * (export to Files or anywhere the person picks; import from Files). Null where neither exists.
  */
 @Composable
 internal expect fun rememberMomentsFilePicker(

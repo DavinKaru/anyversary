@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -135,7 +136,8 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
         Box(Modifier.fillMaxSize().background(palette.background))
         return
     }
-    val words = remember(moment, screen.date) { wordsFor(moment, screen.date, today, engine) }
+    val units = factUnits()
+    val words = remember(moment, screen.date, units) { wordsFor(moment, screen.date, today, engine, units) }
     var style by rememberSaveable { mutableStateOf(CardStyle.BOLD) }
     var withPerspective by rememberSaveable { mutableStateOf(true) }
     var status by remember { mutableStateOf<String?>(null) }
@@ -208,7 +210,13 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
     }
 }
 
-private fun wordsFor(moment: Moment, date: LocalDate?, today: LocalDate, engine: io.github.davinkaru.anyversary.core.milestone.MilestoneEngine): CardWords {
+private fun wordsFor(
+    moment: Moment,
+    date: LocalDate?,
+    today: LocalDate,
+    engine: io.github.davinkaru.anyversary.core.milestone.MilestoneEngine,
+    units: io.github.davinkaru.anyversary.core.perspective.MeasurementSystem?,
+): CardWords {
     val milestone = date?.let { day ->
         engine.milestonesIn(moment, object : ClosedRange<LocalDate> {
             override val start = day
@@ -223,7 +231,7 @@ private fun wordsFor(moment: Moment, date: LocalDate?, today: LocalDate, engine:
         "${MomentWording.shortDate(moment.date)} – ${MomentWording.shortDate(until)}"
     }
     // The strongest fact for the day, worded about the moment rather than "you".
-    val perspective = PerspectiveFacts().deck(moment, until).cards.firstOrNull()?.text
+    val perspective = units?.let { PerspectiveFacts().deck(moment, until, it).cards.firstOrNull()?.text }
     return CardWords(moment.title, sentence, dates, perspective)
 }
 

@@ -10,6 +10,7 @@ import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.HeadsUpDefaults
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -106,6 +107,8 @@ data class ReminderSettings(
     val deliveryTime: LocalTime = DEFAULT_DELIVERY_TIME,
     /** Which milestones notify. Big ones by default. */
     val notifyLevel: NotifyLevel = NotifyLevel.BIG,
+    /** The heads-up new moments start with, by whose moment it is. */
+    val headsUpDefaults: HeadsUpDefaults = HeadsUpDefaults(),
 ) {
     companion object {
         val DEFAULT_DELIVERY_TIME: LocalTime = LocalTime(9, 0)

@@ -7,6 +7,8 @@
 package io.github.davinkaru.anyversary.core.settings
 
 import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
+import kotlinx.datetime.LocalDate
+import io.github.davinkaru.anyversary.core.perspective.MeasurementSystem
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
 import kotlinx.serialization.Serializable
@@ -38,6 +40,13 @@ enum class HomeTab { TIMELINE, TILES }
  * @property extrasTipDone whether the reveal's tip about Extras is done with: dismissed, or Extras
  *   opened. It never shows again after that.
  * @property homeTab the home tab last shown, opened again at the next launch. Timeline by default.
+ * @property higherContrast the Higher contrast switch: stronger text, edges and backgrounds. It
+ *   also turns on by itself when the phone asks for more contrast.
+ * @property showFacts whether perspective facts show (on moment cards, celebrations, the reveal
+ *   and share cards).
+ * @property distances metric or imperial for the facts' distances, or null to follow the phone's
+ *   region.
+ * @property lastCopy the day a copy of the moments was last saved, or null if never.
  */
 data class AppSettings(
     val motion: MotionPreference = MotionPreference.GENTLE,
@@ -45,6 +54,10 @@ data class AppSettings(
     val milestones: MilestoneRules = MilestoneRules.DEFAULTS,
     val extrasTipDone: Boolean = false,
     val homeTab: HomeTab = HomeTab.TIMELINE,
+    val higherContrast: Boolean = false,
+    val showFacts: Boolean = true,
+    val distances: MeasurementSystem? = null,
+    val lastCopy: LocalDate? = null,
 )
 
 /** Reads and writes [AppSettings] as a small JSON file. A missing, damaged or unknown value reads as the default. */
@@ -65,6 +78,10 @@ object AppSettingsFile {
                 milestoneExtras = EXTRA_NAMES.filterKeys { it in settings.milestones.extras }.values.toList(),
                 extrasTipDone = settings.extrasTipDone,
                 homeTab = if (settings.homeTab == HomeTab.TILES) "tiles" else "timeline",
+                higherContrast = settings.higherContrast,
+                showFacts = settings.showFacts,
+                distances = settings.distances?.let { if (it == MeasurementSystem.IMPERIAL) "miles" else "kilometres" },
+                lastCopy = settings.lastCopy?.toString(),
             ),
         ) + "\n"
 
@@ -87,6 +104,14 @@ object AppSettingsFile {
             ),
             extrasTipDone = file.extrasTipDone,
             homeTab = if (file.homeTab == "tiles") HomeTab.TILES else HomeTab.TIMELINE,
+            higherContrast = file.higherContrast,
+            showFacts = file.showFacts,
+            distances = when (file.distances) {
+                "miles" -> MeasurementSystem.IMPERIAL
+                "kilometres" -> MeasurementSystem.METRIC
+                else -> null
+            },
+            lastCopy = file.lastCopy?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
         )
     }
 
@@ -118,4 +143,9 @@ private data class AppSettingsV1(
     val milestoneExtras: List<String>? = null,
     val extrasTipDone: Boolean = false,
     val homeTab: String = "timeline",
+    val higherContrast: Boolean = false,
+    val showFacts: Boolean = true,
+    // null: from the phone's region.
+    val distances: String? = null,
+    val lastCopy: String? = null,
 )

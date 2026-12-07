@@ -1,0 +1,141 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens.settings
+
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.semantics.heading
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.unit.dp
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.milestone.MilestoneDifference
+import io.github.davinkaru.anyversary.core.milestone.MilestoneDifferences
+import io.github.davinkaru.anyversary.core.milestone.MonthsBy
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.MilestoneExtra
+import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.custom_none
+import io.github.davinkaru.anyversary.resources.custom_reset
+import io.github.davinkaru.anyversary.resources.custom_reset_all
+import io.github.davinkaru.anyversary.resources.custom_same
+import io.github.davinkaru.anyversary.resources.custom_title
+import io.github.davinkaru.anyversary.resources.custom_undo
+import io.github.davinkaru.anyversary.resources.custom_view
+import io.github.davinkaru.anyversary.resources.diff_months_calendar
+import io.github.davinkaru.anyversary.resources.diff_months_moons
+import io.github.davinkaru.anyversary.resources.diff_off
+import io.github.davinkaru.anyversary.resources.diff_on
+import io.github.davinkaru.anyversary.resources.milestones_days
+import io.github.davinkaru.anyversary.resources.milestones_months
+import io.github.davinkaru.anyversary.resources.milestones_repeating
+import io.github.davinkaru.anyversary.resources.milestones_sequences
+import io.github.davinkaru.anyversary.resources.milestones_weeks
+import io.github.davinkaru.anyversary.ui.MomentsState
+import io.github.davinkaru.anyversary.ui.components.ChoicesCard
+import io.github.davinkaru.anyversary.ui.components.QuietButton
+import io.github.davinkaru.anyversary.ui.components.SecondaryButton
+import io.github.davinkaru.anyversary.ui.rememberMoments
+import io.github.davinkaru.anyversary.ui.theme.palette
+import kotlinx.coroutines.launch
+import org.jetbrains.compose.resources.stringResource
+
+/**
+ * The moments with milestone choices of their own: "Reset all" at the top, then one card per moment
+ * saying what differs ("Months by full moons"), with View (its settings) and Reset. Once every one
+ * is reset: "Every moment uses your defaults", with Undo.
+ */
+@Composable
+fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
+    val services = LocalAppServices.current
+    val scope = rememberCoroutineScope()
+    val settings by services.preferences.settings.collectAsState()
+    val state by rememberMoments(services.moments)
+    val custom = (state as? MomentsState.Loaded)?.moments?.filter { MilestoneDifferences.hasOwnChoices(it) }.orEmpty()
+    // The moments as they were before the last reset, for Undo.
+    var resetFrom by remember { mutableStateOf<List<Moment>>(emptyList()) }
+
+    fun reset(moments: List<Moment>) {
+        resetFrom = moments
+        scope.launch { services.moments.saveAll(moments.map { it.copy(countingIn = null, milestoneExtras = null) }) }
+    }
+
+    SettingsPage(stringResource(Res.string.custom_title), onBack) {
+        if (custom.isEmpty()) {
+            Text(
+                stringResource(Res.string.custom_none),
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.text,
+                modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+            )
+            if (resetFrom.isNotEmpty()) {
+                SecondaryButton(stringResource(Res.string.custom_undo), onClick = {
+                    val back = resetFrom
+                    resetFrom = emptyList()
+                    scope.launch { services.moments.saveAll(back) }
+                })
+            }
+            return@SettingsPage
+        }
+        SecondaryButton(stringResource(Res.string.custom_reset_all), onClick = { reset(custom) })
+        Spacer(Modifier.height(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            custom.forEach { moment ->
+                val differences = MilestoneDifferences.of(moment, settings.milestones)
+                ChoicesCard {
+                    Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
+                        Text(moment.title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
+                        Text(
+                            if (differences.isEmpty()) stringResource(Res.string.custom_same) else differences.map { describe(it) }.joinToString(" · "),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = palette.textSecondary,
+                        )
+                        Row {
+                            QuietButton(stringResource(Res.string.custom_view), onClick = { onView(moment.id) })
+                            QuietButton(stringResource(Res.string.custom_reset), onClick = { reset(listOf(moment)) })
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/** "Months by full moons", "Weeks on", "Days off", "Repeating numbers on". */
+@Composable
+private fun describe(difference: MilestoneDifference): String = when (difference) {
+    is MilestoneDifference.Unit -> onOff(stringResource(if (difference.unit == CountingUnit.DAYS) Res.string.milestones_days else Res.string.milestones_weeks), difference.on)
+    is MilestoneDifference.Months -> when {
+        !difference.on -> onOff(stringResource(Res.string.milestones_months), false)
+        difference.by == MonthsBy.FULL_MOONS -> stringResource(Res.string.diff_months_moons)
+        else -> onOff(stringResource(Res.string.milestones_months), true)
+    }
+    is MilestoneDifference.MonthsCountedBy ->
+        stringResource(if (difference.by == MonthsBy.FULL_MOONS) Res.string.diff_months_moons else Res.string.diff_months_calendar)
+    is MilestoneDifference.Extra ->
+        onOff(stringResource(if (difference.extra == MilestoneExtra.REPEATING) Res.string.milestones_repeating else Res.string.milestones_sequences), difference.on)
+}
+
+@Composable
+private fun onOff(name: String, on: Boolean): String = stringResource(if (on) Res.string.diff_on else Res.string.diff_off, name)

@@ -29,6 +29,16 @@ class MomentUiTest {
     }
 
     @Test
+    fun everySettingsPageSurvivesBeingSaved() {
+        val pages = listOf(
+            Screen.Settings, Screen.MilestoneSettings, Screen.CustomMilestones, Screen.NotificationSettings,
+            Screen.MotionSettings, Screen.Backup, Screen.About,
+        )
+        pages.forEach { assertEquals(it, screenFromRoute(it.toRoute())) }
+        assertEquals(pages.size, pages.map { it.toRoute() }.toSet().size)
+    }
+
+    @Test
     fun turningThePageDoesNotGrowTheBackStack() {
         val navigator = Navigator(listOf(Screen.Tiles, Screen.Moment(sam)))
         navigator.replaceCurrent(Screen.Moment(MomentId("nana")))

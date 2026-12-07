@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.core.reminder
 
+import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.HeadsUpDefaults
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.LocalTime
 import kotlinx.serialization.Serializable
@@ -42,6 +44,9 @@ object ReminderStateFile {
         ReminderStateV1(
             deliveryTime = state.settings.deliveryTime.toString(),
             notifyLevel = levelName(state.settings.notifyLevel),
+            headsUpMine = headsUpName(state.settings.headsUpDefaults.mine),
+            headsUpSomeone = headsUpName(state.settings.headsUpDefaults.someone),
+            headsUpOurs = headsUpName(state.settings.headsUpDefaults.ours),
             celebrationsSeenThrough = state.celebrationsSeenThrough?.toString(),
             lastDailyCheck = state.lastDailyCheck?.toString(),
             permissionRequested = state.permissionRequested,
@@ -56,6 +61,11 @@ object ReminderStateFile {
                 settings = ReminderSettings(
                     deliveryTime = LocalTime.parse(file.deliveryTime),
                     notifyLevel = NotifyLevel.entries.firstOrNull { levelName(it) == file.notifyLevel } ?: NotifyLevel.BIG,
+                    headsUpDefaults = HeadsUpDefaults(
+                        mine = headsUpFrom(file.headsUpMine) ?: HeadsUpDefaults().mine,
+                        someone = headsUpFrom(file.headsUpSomeone) ?: HeadsUpDefaults().someone,
+                        ours = headsUpFrom(file.headsUpOurs) ?: HeadsUpDefaults().ours,
+                    ),
                 ),
                 celebrationsSeenThrough = file.celebrationsSeenThrough?.let { LocalDate.parse(it) },
                 lastDailyCheck = file.lastDailyCheck?.let { LocalDate.parse(it) },
@@ -68,6 +78,15 @@ object ReminderStateFile {
         }
     }
 }
+
+/** Stable names in the file, never Kotlin names (the same as the moments file's). */
+private fun headsUpName(value: HeadsUp) = when (value) {
+    HeadsUp.NONE -> "none"
+    HeadsUp.DAY_BEFORE -> "day_before"
+    HeadsUp.WEEK_BEFORE -> "week_before"
+}
+
+private fun headsUpFrom(name: String?): HeadsUp? = HeadsUp.entries.firstOrNull { headsUpName(it) == name }
 
 /** Stable names in the file, never Kotlin names. */
 private fun levelName(level: NotifyLevel) = when (level) {
@@ -82,6 +101,10 @@ private data class ReminderStateV1(
     val version: Int = 1,
     val deliveryTime: String = "09:00",
     val notifyLevel: String = "big",
+    // null: the default for that owner.
+    val headsUpMine: String? = null,
+    val headsUpSomeone: String? = null,
+    val headsUpOurs: String? = null,
     val celebrationsSeenThrough: String? = null,
     val lastDailyCheck: String? = null,
     val permissionRequested: Boolean = false,

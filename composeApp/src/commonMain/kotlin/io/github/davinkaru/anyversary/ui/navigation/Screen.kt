@@ -55,6 +55,21 @@ sealed interface Screen {
     /** Settings › Milestones: the default milestone choices. */
     data object MilestoneSettings : Screen
 
+    /** Settings › Milestones › the moments with custom settings. */
+    data object CustomMilestones : Screen
+
+    /** Settings › Notifications: the time, what notifies and the default heads-ups. */
+    data object NotificationSettings : Screen
+
+    /** Settings › Motion and display. */
+    data object MotionSettings : Screen
+
+    /** Settings › Back up and restore. */
+    data object Backup : Screen
+
+    /** Settings › About. */
+    data object About : Screen
+
     /** Whether this screen is one of the home tabs. */
     val isHomeTab: Boolean get() = this == Timeline || this == Tiles
 }
@@ -71,6 +86,11 @@ internal fun Screen.toRoute(): String = when (this) {
     is Screen.Share -> "share/${momentId.value}" + (date?.let { "/$it" } ?: "")
     Screen.Settings -> "settings"
     Screen.MilestoneSettings -> "settings/milestones"
+    Screen.CustomMilestones -> "settings/milestones/custom"
+    Screen.NotificationSettings -> "settings/notifications"
+    Screen.MotionSettings -> "settings/motion"
+    Screen.Backup -> "settings/backup"
+    Screen.About -> "settings/about"
 }
 
 /** The [Screen] for a route made by [toRoute]; unknown routes fall back to the timeline. */
@@ -88,5 +108,10 @@ internal fun screenFromRoute(route: String): Screen = when {
     }
     route == "settings" -> Screen.Settings
     route == "settings/milestones" -> Screen.MilestoneSettings
+    route == "settings/milestones/custom" -> Screen.CustomMilestones
+    route == "settings/notifications" -> Screen.NotificationSettings
+    route == "settings/motion" -> Screen.MotionSettings
+    route == "settings/backup" -> Screen.Backup
+    route == "settings/about" -> Screen.About
     else -> Screen.Timeline
 }

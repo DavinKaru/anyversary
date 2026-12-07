@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -161,8 +162,11 @@ internal fun MomentCardPage(
         CardFace(card, colour)
         if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour) { unitName = it.name }
         if (!remembrance) {
-            val deck = remember(moment, today) { PerspectiveFacts().deck(moment, today) }
-            PerspectiveDeck(deck, colour)
+            // Perspective facts can be switched off in settings.
+            factUnits()?.let { units ->
+                val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
+                PerspectiveDeck(deck, colour)
+            }
         } else {
             QuotePanel(moment, today)
         }

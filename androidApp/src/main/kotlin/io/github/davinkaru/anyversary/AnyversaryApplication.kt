@@ -8,7 +8,9 @@ package io.github.davinkaru.anyversary
 
 import android.app.Application
 import io.github.davinkaru.anyversary.core.storage.AtomicFileMomentStore
+import io.github.davinkaru.anyversary.core.storage.PendingDeletion
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
+import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.data.LockedMomentRepository
 import io.github.davinkaru.anyversary.debug.DebugEntry
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
@@ -42,6 +44,8 @@ class AnyversaryApplication : Application() {
                 milestoneDefaults = { preferences.settings.value.milestones },
             ),
             preferences = preferences,
+            deletion = DeleteAllUndo(PendingDeletion(moments, AtomicFileMomentStore(File(filesDir, DeleteAllUndo.FILE_NAME)))),
+            version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
         )
     }
 

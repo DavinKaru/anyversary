@@ -641,8 +641,11 @@ internal fun HeadsUpStep(
     var willAsk by remember { mutableStateOf(false) }
     var changingTime by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        time = services.reminders.settings().deliveryTime
+        val reminderSettings = services.reminders.settings()
+        time = reminderSettings.deliveryTime
         willAsk = services.reminders.willAskPermission()
+        // New moments start with the heads-ups chosen in Settings › Notifications.
+        if (draft.headsUpDefaults != reminderSettings.headsUpDefaults) onChange(draft.copy(headsUpDefaults = reminderSettings.headsUpDefaults))
     }
 
     StepPage(

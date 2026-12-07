@@ -20,6 +20,7 @@ import io.github.davinkaru.anyversary.core.moment.CountingUnit.DAYS
 import io.github.davinkaru.anyversary.core.moment.CountingUnit.FULL_MOONS
 import io.github.davinkaru.anyversary.core.moment.CountingUnit.YEARS
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
+import io.github.davinkaru.anyversary.core.moment.HeadsUpDefaults
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
@@ -188,6 +189,9 @@ class ReminderPlannerTest {
         val state = ReminderState(settings = ReminderSettings(notifyLevel = NotifyLevel.ANNIVERSARIES))
         assertEquals(state, ReminderStateFile.decode(ReminderStateFile.encode(state)))
         assertEquals(NotifyLevel.BIG, ReminderStateFile.decode("{}").settings.notifyLevel)
+        val heads = ReminderState(settings = ReminderSettings(headsUpDefaults = HeadsUpDefaults(mine = HeadsUp.DAY_BEFORE, someone = HeadsUp.NONE)))
+        assertEquals(heads, ReminderStateFile.decode(ReminderStateFile.encode(heads)))
+        assertEquals(HeadsUpDefaults(), ReminderStateFile.decode("{}").settings.headsUpDefaults)
     }
 
     @Test

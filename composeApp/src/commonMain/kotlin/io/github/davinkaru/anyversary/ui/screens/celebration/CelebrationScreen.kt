@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
@@ -198,8 +199,10 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
                     Text(since, style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
                 }
             }
-            val deck = remember(moment, today) { PerspectiveFacts().deck(moment, today) }
-            PerspectiveDeck(deck, colour)
+            factUnits()?.let { units ->
+                val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
+                PerspectiveDeck(deck, colour)
+            }
             if (next != null) {
                 val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(moment, next)
                 Text(
