@@ -22,7 +22,7 @@ import kotlin.test.assertFailsWith
 import kotlin.test.assertTrue
 import kotlin.test.Test
 
-/** Birthdays without a year: "we'll celebrate the day itself every year" (docs/SCREENS.md § 1.2). */
+/** Birthdays without a year: "we'll celebrate the day itself every year". */
 class NoYearBirthdayTest {
 
     private val engine = DefaultMilestoneEngine(TimeZone.UTC)

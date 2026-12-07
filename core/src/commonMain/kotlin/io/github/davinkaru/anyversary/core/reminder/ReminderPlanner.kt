@@ -77,7 +77,7 @@ enum class NotificationGroup(val key: String) {
 
 /** The person's reminder settings. Heads-ups are set per moment ([Moment.headsUp]). */
 data class ReminderSettings(
-    /** When notifications arrive, every day. Default 9:00 am (docs/DECISIONS.md § 7). */
+    /** When notifications arrive, every day. Default 9:00 am. */
     val deliveryTime: LocalTime = DEFAULT_DELIVERY_TIME,
 ) {
     companion object {
@@ -86,7 +86,7 @@ data class ReminderSettings(
 }
 
 /**
- * Decides which notifications to show and when (docs/DECISIONS.md § 7). Pure: the moments, the
+ * Decides which notifications to show and when. Pure: the moments, the
  * engine (already built for the device's time zone), the settings and "now" are all passed in.
  *
  * - Only Big milestones notify; Small ones never do.

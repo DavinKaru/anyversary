@@ -11,7 +11,7 @@ import io.github.davinkaru.anyversary.core.moment.Moment
 import kotlinx.datetime.LocalDate
 
 /**
- * Finds the milestones hiding in a [Moment] (docs/DECISIONS.md § "Milestone engine").
+ * Finds the milestones hiding in a [Moment].
  *
  * Implementations must be pure: the same moment and dates always give the same result, with no
  * clock, storage or platform access. "Today" is always passed in.

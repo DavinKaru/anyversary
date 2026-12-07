@@ -168,7 +168,7 @@ private fun Tab(title: String, selected: Boolean, onClick: () -> Unit) {
     }
 }
 
-/** One full-width "Add a moment" button (docs/SCREENS.md § 2: cream, not the moment colour). */
+/** One full-width "Add a moment" button (cream, not the moment colour). */
 @Composable
 private fun HomeBottomBar(onAddMoment: () -> Unit) {
     Button(

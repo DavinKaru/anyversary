@@ -9,7 +9,7 @@ package io.github.davinkaru.anyversary.core.milestone
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 
 /**
- * Which counts are milestones, and how big each one is (docs/DECISIONS.md § "Milestone engine").
+ * Which counts are milestones, and how big each one is.
  *
  * - **1-2-5 series** in every unit: 1, 2, 5, 10, 20, 50, 100, 200, 500, 1,000 …
  * - **Every yearly anniversary**: every count in [CountingUnit.YEARS].

@@ -29,7 +29,7 @@ import platform.Foundation.writeToURL
  * file and swaps it in, so an interrupted write leaves the previous file untouched.
  *
  * The file is excluded from iCloud and computer backups, matching the Android rule that moments
- * never go to cloud backup (docs/DECISIONS.md § 14). The export file is the person's own backup.
+ * never go to cloud backup. The export file is the person's own backup.
  *
  * Blocking; call from a background thread (the app wraps every call in a lock on a background dispatcher).
  */

@@ -78,7 +78,7 @@ data class Moment(
     }
 }
 
-/** How much of a moment's date the person knows (docs/SCREENS.md § 1.2). */
+/** How much of a moment's date the person knows. */
 enum class DatePrecision {
     /** The exact day. */
     DAY,
@@ -90,7 +90,7 @@ enum class DatePrecision {
     NO_YEAR,
 }
 
-/** The quick choices for an anniversary (docs/SCREENS.md § 1.2), which shape its copy. */
+/** The quick choices for an anniversary, which shape its copy. */
 enum class AnniversaryOccasion {
     /** "Our wedding": "When was the wedding?", "6 years married". */
     WEDDING,

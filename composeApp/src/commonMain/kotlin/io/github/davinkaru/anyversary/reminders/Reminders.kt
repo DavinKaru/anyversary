@@ -65,7 +65,7 @@ data class NotificationTap(val momentId: MomentId, val kind: NotificationKind)
 /**
  * Reminders for both platforms: keeps the platform's schedule in step with the moments, runs
  * Android's daily check, remembers celebrations the person hasn't seen yet, and asks for permission
- * at the right moment (docs/DECISIONS.md § 7).
+ * at the right moment.
  *
  * The milestone engine follows the device's time zone and is rebuilt when it changes, because
  * full-moon dates depend on it.
@@ -180,7 +180,7 @@ class Reminders(
 
     /**
      * Call right after "Add to my timeline". Asks for permission to notify only once, on the first
-     * moment (docs/SCREENS.md § 1.5).
+     * moment.
      */
     suspend fun afterAddingMoment() {
         val ask = withContext(io) {

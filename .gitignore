@@ -42,3 +42,7 @@ xcuserdata/
 *.xcuserstate
 iosApp/build/
 DerivedData/
+
+# Workflow documents (decisions, screen specs, build phases, handoff notes): local only
+.workspace/
+/CLAUDE.md

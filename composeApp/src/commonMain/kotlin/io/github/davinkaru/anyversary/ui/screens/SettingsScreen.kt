@@ -35,7 +35,7 @@ import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings. The app-wide settings screen isn't designed yet (docs/DECISIONS.md § 16); for now it
+ * Settings. The app-wide settings screen isn't designed yet; for now it
  * holds export and import of moments, and shows the motion setting.
  */
 @Composable

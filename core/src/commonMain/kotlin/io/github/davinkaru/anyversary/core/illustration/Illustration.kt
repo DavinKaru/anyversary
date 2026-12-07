@@ -8,7 +8,7 @@ package io.github.davinkaru.anyversary.core.illustration
 
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 
-/** Who may receive an illustration (docs/MOTIF-LIBRARY.md). */
+/** Who may receive an illustration. */
 enum class IllustrationUse {
     /** Never offered for remembrance moments. */
     CELEBRATORY,

@@ -8,6 +8,38 @@ Anyversary is a free and open-source app for Android and iPhone for remembering,
 
 Everything you add stays on your phone. Anyversary has no server, no account, no analytics and no crash reporting, and it does not ask for network access at all: the Android app has no `INTERNET` permission and the iOS app has no network entitlement, so it cannot send your moments anywhere.
 
+## Your data
+
+All your moments are in one file on your phone, `moments.json`, in the app's private storage (on iPhone it is also kept out of iCloud and computer backups). Export saves a copy of that same file wherever you choose; import reads one back. It is plain JSON, so you can open your export in any text editor:
+
+```json
+{
+  "format": "anyversary-moments",
+  "version": 1,
+  "moments": [
+    {
+      "id": "piano",
+      "title": "Learning the piano",
+      "phrase": "learning the piano",
+      "date": "2025-09-14",
+      "datePrecision": "day",
+      "kind": "started",
+      "owner": { "type": "mine" },
+      "colour": "amber",
+      "illustration": "keys",
+      "countingIn": ["days", "years"],
+      "headsUp": "none",
+      "anniversaryOf": null,
+      "remembranceQuotes": false
+    }
+  ]
+}
+```
+
+- Each moment has its date (`YYYY-MM-DD`; `datePrecision` is `day`, `month` or, for birthdays, `no_year`), its kind (`birthday`, `anniversary`, `started`, `achieved`, `remembrance`, `other`), whose it is (`mine`, `someone` with a name, or `ours` with a name), and how you like it shown and counted. `illustration` is an id from [`art/motifs.json`](art/motifs.json).
+- Import adds moments with new ids and replaces those with the same id; it never deletes. A file is read whole or not at all, and a file from a newer version of Anyversary is refused rather than guessed at.
+- The format is versioned. Newer versions of the app keep reading older files.
+
 ## Building
 
 Anyversary is one Kotlin Multiplatform project: the engine, storage and all screens are shared between Android and iOS (Compose Multiplatform).

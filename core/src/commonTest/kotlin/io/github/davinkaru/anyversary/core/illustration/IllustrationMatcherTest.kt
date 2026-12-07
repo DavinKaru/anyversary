@@ -19,7 +19,7 @@ class IllustrationMatcherTest {
 
     @Test
     fun `phrases beat single words - the collisions in the motif library`() {
-        // docs/MOTIF-LIBRARY.md, "Two-word phrases beat single words".
+        // The motif library's rule: "Two-word phrases beat single words".
         assertEquals("housekeys", best(MomentKind.OTHER, "got the keys to our first home"))
         assertEquals("rocket", best(MomentKind.STARTED, "started running a business"))
         assertEquals("footprints", best(MomentKind.ACHIEVED, "first steps"))

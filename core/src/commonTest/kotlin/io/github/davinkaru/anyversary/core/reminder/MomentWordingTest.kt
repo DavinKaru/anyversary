@@ -133,7 +133,7 @@ class MomentWordingTest {
         assertEquals("1 year since you ran your first marathon", line(marathon, CountingUnit.YEARS, 1))
         assertEquals("You ran your first marathon on 3 February 2026", MomentWording.whenItHappened(marathon))
 
-        // docs/SCREENS.md § 1.6: "since you & Alex got the keys to your first home".
+        // The setup reveal's wording: "since you & Alex got the keys to your first home".
         val keys = moment(MomentKind.OTHER, owner = Owner.Ours("Alex"), phrase = "got the keys to our first home")
         assertEquals("2,900 days since you & Alex got the keys to your first home", line(keys, CountingUnit.DAYS, 2900))
 

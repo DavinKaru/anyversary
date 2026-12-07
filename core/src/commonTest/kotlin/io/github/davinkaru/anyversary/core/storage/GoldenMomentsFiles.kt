@@ -9,7 +9,7 @@ package io.github.davinkaru.anyversary.core.storage
 /**
  * The golden copy of version 1 of the moments file, byte for byte. Kept in code rather than as a
  * resource file so the test runs the same way on every platform. Never edit it: a format change
- * needs a new version, a migration and a new golden file (docs/MOMENTS-FILE.md).
+ * needs a new version, a migration and a new golden file.
  */
 internal const val GOLDEN_MOMENTS_FILE_V1: String = """{
   "format": "anyversary-moments",

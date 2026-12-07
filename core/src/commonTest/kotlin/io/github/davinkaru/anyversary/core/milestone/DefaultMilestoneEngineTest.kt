@@ -32,7 +32,7 @@ import kotlin.test.Test
 import kotlin.time.Duration.Companion.milliseconds
 import kotlin.time.measureTime
 
-/** The sample moments from docs/SCREENS.md, with 6 December 2026 as "today". */
+/** The sample moments from the screen designs, with 6 December 2026 as "today". */
 class DefaultMilestoneEngineTest {
 
     private val engine = DefaultMilestoneEngine(TimeZone.UTC)

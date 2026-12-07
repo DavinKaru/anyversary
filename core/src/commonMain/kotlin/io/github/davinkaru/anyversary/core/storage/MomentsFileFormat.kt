@@ -9,7 +9,7 @@ package io.github.davinkaru.anyversary.core.storage
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
-// The shape of version 1 of the moments file (docs/MOMENTS-FILE.md). Field order here is the
+// The shape of version 1 of the moments file. Field order here is the
 // order written to the file. Changing these classes changes the format: that needs a new version
 // and a migration in MomentsFile, never an in-place edit.
 

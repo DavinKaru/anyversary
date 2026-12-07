@@ -9,7 +9,7 @@ package io.github.davinkaru.anyversary.core.illustration
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 
 /**
- * Suggests illustrations from what the person typed (docs/MOTIF-LIBRARY.md, "Matching notes").
+ * Suggests illustrations from what the person typed.
  *
  * 1. The words are normalised: lower case, possessives and punctuation dropped, filler words
  *    ("the", "my", "our") removed, and each word simply stemmed ("running" → "run").
@@ -120,7 +120,7 @@ class IllustrationMatcher(private val catalog: List<Illustration> = Illustration
         const val KEYWORD = 2.0
         const val SYNONYM = 1.0
 
-        /** The first tags are the strongest (docs/MOTIF-LIBRARY.md: "the first few are the strongest"). */
+        /** The first tags are the strongest. */
         const val KEYWORD_POSITIONS = 3
 
         const val LEAN_FIRST = 1.5

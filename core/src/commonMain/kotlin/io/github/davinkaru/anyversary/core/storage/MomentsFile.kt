@@ -26,7 +26,8 @@ import kotlinx.serialization.json.intOrNull
 
 /**
  * The moments file: every moment as one version-stamped JSON document. The same format is used
- * on the phone and for export and import. It is documented in `docs/MOMENTS-FILE.md`.
+ * on the phone and for export and import. The repository's README ("Your data") summarises it for
+ * people reading their own export.
  *
  * The file's shape is defined by the serializable classes in `MomentsFileFormat.kt`, kept apart
  * from [Moment] so the domain model never depends on the file format. Values in the file use their

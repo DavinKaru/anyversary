@@ -2,7 +2,7 @@
 
 Every notification Anyversary shows: each template, with one example per kind of moment and owner. The examples are produced by the real planner (`core.reminder.ReminderPlanner` and `MomentWording`), and `NotificationWordingSheetTest` fails when this file and the code disagree. Don't edit the examples by hand: when the test fails, it writes the up-to-date sheet to `core/build/NOTIFICATION-WORDING.md`.
 
-Only Big milestones notify. Notifications arrive at the delivery time (9:00 am unless changed). Titles are the moment's timeline sentence (docs/DECISIONS.md § 2).
+Only Big milestones notify. Notifications arrive at the delivery time (9:00 am unless changed). Titles are the moment's timeline sentence.
 
 ## Placeholders
 

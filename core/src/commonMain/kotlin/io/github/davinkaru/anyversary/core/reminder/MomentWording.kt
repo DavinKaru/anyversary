@@ -18,7 +18,7 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.Month
 
 /**
- * Builds the words for a moment's milestones (docs/DECISIONS.md § 2, docs/SCREENS.md § 4.1).
+ * Builds the words for a moment's milestones.
  *
  * The person's own words sit in a fixed slot of a sentence frame ("I started ___", "I ___",
  * "The day we ___"), so first person can be safely turned into second person (I → you, my → your,
