@@ -77,8 +77,8 @@ fun <S : Any> SwipeBackContent(
     // Each step of a back swipe moves the pages that far towards the one behind.
     LaunchedEffect(gesture, canFollow, previous) {
         snapshotFlow { gesture.transitionState }.collectLatest { state ->
-            val behind = previous
-            if (!canFollow || behind == null) return@collectLatest
+            val behind = previous ?: return@collectLatest
+            if (!canFollow) return@collectLatest
             if (state is NavigationEventTransitionState.InProgress && state.direction == NavigationEventTransitionState.TRANSITIONING_BACK) {
                 swiping = true
                 pages.seekTo(state.latestEvent.progress.coerceIn(0f, 1f), behind)

@@ -22,8 +22,11 @@ import androidx.compose.ui.focus.focusRequester
 fun Modifier.focusOnOpen(): Modifier = composed {
     val requester = remember { FocusRequester() }
     LaunchedEffect(Unit) {
-        // Not yet attached when the page is torn down at once; nothing to move then.
-        runCatching { requester.requestFocus() }
+        try {
+            requester.requestFocus()
+        } catch (notAttached: IllegalStateException) {
+            // Not yet attached when the page is torn down at once; nothing to move then.
+        }
     }
     focusRequester(requester).focusable()
 }
