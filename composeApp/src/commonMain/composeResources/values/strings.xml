@@ -363,7 +363,7 @@
     <string name="moment_discard_keep">Keep editing</string>
 
     <!-- 3.3 Choose an illustration -->
-    <string name="picker_search">Search, like ‘jog’ or ‘uni’</string>
+    <string name="picker_search">Search, like “jog” or “uni”</string>
     <string name="search_clear">Clear search</string>
     <string name="picker_search_label">Search illustrations</string>
     <string name="picker_match_one">1 match for “%1$s”</string>
