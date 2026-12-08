@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.components.FieldShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
@@ -328,6 +329,8 @@ internal fun DetailsStep(
                 prefix = phrasePrefix(draft),
                 accessibleLabel = stringResource(phraseQuestion(draft.kind)),
                 capitalise = false,
+                textSize = 17.sp,
+                edge = colour,
             ) { onChange(draft.copy(phrase = it)) }
             if (DraftProblem.NEEDS_PHRASE in problems) Problem(stringResource(Res.string.problem_phrase))
         }
@@ -374,6 +377,11 @@ private fun KindChip(draft: MomentDraft, illustrationId: String, colour: Color) 
     }
 }
 
+/**
+ * A filled, rounded text field. [label], when given, sits above it in small grey and also names the
+ * field for screen readers ([accessibleLabel] names a field without a visible label). [edge] is its
+ * resting edge: the phrase field wears the moment's colour.
+ */
 @Composable
 internal fun TextInput(
     label: String?,
@@ -381,32 +389,42 @@ internal fun TextInput(
     prefix: String? = null,
     accessibleLabel: String? = null,
     capitalise: Boolean = true,
+    textSize: TextUnit = 16.sp,
+    edge: Color = palette.controlEdge,
     onValue: (String) -> Unit,
 ) {
-    OutlinedTextField(
-        value = value,
-        onValueChange = onValue,
-        label = if (label != null) {
-            { Text(label) }
-        } else {
-            null
-        },
-        prefix = if (prefix != null) {
-            { Text("$prefix ", color = palette.textOnTint) }
-        } else {
-            null
-        },
-        singleLine = true,
-        keyboardOptions = KeyboardOptions(
-            capitalization = if (capitalise) KeyboardCapitalization.Words else KeyboardCapitalization.None,
-            imeAction = ImeAction.Next,
-        ),
-        textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.text),
-        colors = fieldColours(),
-        modifier = Modifier.fillMaxWidth().then(
-            if (accessibleLabel != null) Modifier.semantics { contentDescription = accessibleLabel } else Modifier,
-        ),
-    )
+    val spoken = accessibleLabel ?: label
+    val text = MaterialTheme.typography.bodyLarge.copy(fontSize = textSize, lineHeight = textSize * 1.35f)
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        if (label != null) {
+            Text(
+                label,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textSecondary,
+                modifier = Modifier.padding(start = 4.dp).clearAndSetSemantics { },
+            )
+        }
+        OutlinedTextField(
+            value = value,
+            onValueChange = onValue,
+            prefix = if (prefix != null) {
+                { Text("$prefix ", style = text, color = palette.textSecondary) }
+            } else {
+                null
+            },
+            singleLine = true,
+            keyboardOptions = KeyboardOptions(
+                capitalization = if (capitalise) KeyboardCapitalization.Words else KeyboardCapitalization.None,
+                imeAction = ImeAction.Next,
+            ),
+            textStyle = text.copy(color = palette.text),
+            colors = fieldColours(edge),
+            shape = FieldShape,
+            modifier = Modifier.fillMaxWidth().then(
+                if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier,
+            ),
+        )
+    }
 }
 
 private fun ownerQuestion(kind: MomentKind) = when (kind) {

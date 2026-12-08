@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.graphics.Color
+import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -107,8 +110,8 @@ private fun LabelledPart(label: String, modifier: Modifier, content: @Composable
     Column(modifier) {
         Text(
             label,
-            style = MaterialTheme.typography.labelLarge,
-            color = palette.textOnTint,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = palette.textSecondary,
             maxLines = 1,
             modifier = Modifier.padding(start = 4.dp, bottom = 6.dp).clearAndSetSemantics { },
         )
@@ -147,8 +150,9 @@ private fun MonthField(question: String, month: Int?, onMonth: (Int) -> Unit) {
             Modifier
                 .fillMaxWidth()
                 .heightIn(min = FieldHeight)
-                .focusRing(8.dp)
+                .focusRing(16.dp)
                 .clip(FieldShape)
+                .background(palette.raised)
                 .border(1.dp, palette.controlEdge, FieldShape)
                 .clickable(role = Role.Button) { open = true }
                 .semantics { contentDescription = accessible }
@@ -171,15 +175,21 @@ private fun MonthField(question: String, month: Int?, onMonth: (Int) -> Unit) {
     }
 }
 
-private val FieldShape = RoundedCornerShape(8.dp)
+/** Every text field's shape: 16 dp corners, as designed. */
+internal val FieldShape = RoundedCornerShape(16.dp)
 
-/** Text field colours from the palette: a 3:1 edge, the text colour when focused. */
+/**
+ * Text field colours from the palette: filled with the raised surface, a 3:1 edge ([edge], or the
+ * control edge), the text colour when focused.
+ */
 @Composable
-fun fieldColours() = OutlinedTextFieldDefaults.colors(
+fun fieldColours(edge: Color = palette.controlEdge) = OutlinedTextFieldDefaults.colors(
     focusedTextColor = palette.text,
     unfocusedTextColor = palette.text,
+    focusedContainerColor = palette.raised,
+    unfocusedContainerColor = palette.raised,
     focusedBorderColor = palette.text,
-    unfocusedBorderColor = palette.controlEdge,
+    unfocusedBorderColor = edge,
     focusedLabelColor = palette.text,
     unfocusedLabelColor = palette.textSecondary,
     cursorColor = palette.text,
