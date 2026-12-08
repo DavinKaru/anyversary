@@ -78,6 +78,24 @@ fun MinusGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
     }
 }
 
+/** A rounded warning triangle with an exclamation mark: something worth doing soon. */
+@Composable
+fun WarningGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val stroke = Stroke(2.dp.toPx(), cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val triangle = androidx.compose.ui.graphics.Path().apply {
+            moveTo(12f * u, 3.4f * u)
+            lineTo(21.4f * u, 19.6f * u)
+            lineTo(2.6f * u, 19.6f * u)
+            close()
+        }
+        drawPath(triangle, color, style = stroke)
+        drawLine(color, Offset(12f * u, 9f * u), Offset(12f * u, 13f * u), 2.dp.toPx(), StrokeCap.Round)
+        drawLine(color, Offset(12f * u, 16.6f * u), Offset(12f * u, 16.8f * u), 2.dp.toPx(), StrokeCap.Round)
+    }
+}
+
 /** A left-pointing chevron: back. */
 @Composable
 fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {

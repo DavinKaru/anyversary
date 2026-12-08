@@ -6,6 +6,10 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.components.WarningGlyph
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
@@ -56,6 +60,7 @@ import io.github.davinkaru.anyversary.resources.backup_body
 import io.github.davinkaru.anyversary.resources.backup_delete_all
 import io.github.davinkaru.anyversary.resources.backup_delete_note
 import io.github.davinkaru.anyversary.resources.backup_no_copy
+import io.github.davinkaru.anyversary.resources.backup_no_copy_count
 import io.github.davinkaru.anyversary.resources.backup_restore
 import io.github.davinkaru.anyversary.resources.backup_restore_note
 import io.github.davinkaru.anyversary.resources.backup_save
@@ -108,35 +113,52 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
     }
     val noCopy = settings.lastCopy == null
 
-    SettingsPage(stringResource(Res.string.settings_backup), onBack) {
-        Text(stringResource(Res.string.backup_body), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint, modifier = Modifier.padding(horizontal = 4.dp))
-        Spacer(Modifier.height(16.dp))
+    SettingsPage(stringResource(Res.string.settings_backup), onBack, fillHeight = true) {
+        Spacer(Modifier.height(6.dp))
+        Text(
+            stringResource(Res.string.backup_body),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+            color = palette.textOnTint,
+            modifier = Modifier.padding(horizontal = 4.dp),
+        )
+        Spacer(Modifier.height(18.dp))
         if (noCopy && moments.isNotEmpty()) {
-            Notice(pluralStringResource(Res.plurals.backup_no_copy, moments.size, moments.size))
-            Spacer(Modifier.height(16.dp))
+            Notice(
+                stringResource(Res.string.backup_no_copy),
+                pluralStringResource(Res.plurals.backup_no_copy_count, moments.size, moments.size),
+            )
+            Spacer(Modifier.height(18.dp))
         }
         if (picker != null) {
-            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                PrimaryButton(stringResource(Res.string.backup_save), onClick = picker.export)
-                SecondaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
-            }
+            PrimaryButton(stringResource(Res.string.backup_save), onClick = picker.export)
+            Spacer(Modifier.height(18.dp))
+            SecondaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
             Text(
                 stringResource(Res.string.backup_restore_note),
-                style = MaterialTheme.typography.bodyMedium,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
                 color = palette.textSecondary,
-                modifier = Modifier.padding(horizontal = 4.dp, vertical = 10.dp),
+                modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
             )
         }
-        result?.let { TransferMessage(it) }
-        Spacer(Modifier.height(20.dp))
+        result?.let {
+            Spacer(Modifier.height(12.dp))
+            TransferMessage(it)
+        }
+        Spacer(Modifier.height(18.dp))
+        Spacer(Modifier.weight(1f))
         RowDivider()
-        Spacer(Modifier.height(12.dp))
-        QuietButton(stringResource(Res.string.backup_delete_all), onClick = { if (moments.isNotEmpty()) confirming = true }, colour = palette.warning)
+        Spacer(Modifier.height(10.dp))
+        // Flush with the note below: the button's own padding sits outside the text's edge.
+        QuietButton(
+            stringResource(Res.string.backup_delete_all),
+            onClick = { if (moments.isNotEmpty()) confirming = true },
+            colour = palette.warning,
+            modifier = Modifier.offset(x = (-8).dp),
+        )
         Text(
             stringResource(Res.string.backup_delete_note),
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
             color = palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 8.dp),
         )
     }
 
@@ -157,9 +179,36 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
     }
 }
 
-/** A notice in the warm amber of the moments themselves: something worth doing soon. */
+/**
+ * A notice in the warm amber of the moments themselves: something worth doing soon. A warning
+ * triangle, the title in cream and the detail below it.
+ */
 @Composable
-private fun Notice(text: String) {
+private fun Notice(title: String, detail: String) {
+    val amber = MomentColour.AMBER.toColor()
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.tintedSurface(amber, 0.08f))
+            .border(1.dp, amber.copy(alpha = 0.33f), shape)
+            .semantics(mergeDescendants = true) {}
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        WarningGlyph(amber)
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = palette.text)
+            Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
+        }
+    }
+}
+
+/** The no-copy warning inside the delete sheet. */
+@Composable
+private fun SheetNotice(text: String) {
     val amber = MomentColour.AMBER.toColor()
     Row(
         Modifier
@@ -211,7 +260,7 @@ private fun DeleteAllSheet(moments: List<Moment>, noCopy: Boolean, onSaveFirst: 
                 style = MaterialTheme.typography.bodyLarge,
                 color = palette.textOnTint,
             )
-            if (noCopy) Notice(stringResource(Res.string.delete_all_no_copy))
+            if (noCopy) SheetNotice(stringResource(Res.string.delete_all_no_copy))
             Spacer(Modifier.height(4.dp))
             if (noCopy) {
                 PrimaryButton(stringResource(Res.string.delete_all_save_first), onClick = onSaveFirst)

@@ -52,19 +52,35 @@ import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.stringResource
 
-/** A settings page: a round back button and the title in Fraunces, then the page scrolling below. */
+/**
+ * A settings page: a round back button and the title in Fraunces, then the page scrolling below.
+ * With [fillHeight] the content is at least as tall as the page, so a `weight` spacer can push its
+ * last part to the bottom.
+ */
 @Composable
 internal fun SettingsPage(
     title: String,
     onBack: () -> Unit,
     titleSize: TextUnit = SettingsTitleSize,
+    fillHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
         SettingsHeader(title, onBack, titleSize)
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            content()
-            Spacer(Modifier.height(40.dp))
+        if (fillHeight) {
+            // At least as tall as the page, so a weighted spacer can push the last part to the bottom;
+            // it still scrolls when the text is large.
+            BoxWithConstraints(Modifier.weight(1f)) {
+                val pageHeight = maxHeight
+                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = pageHeight).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                    content()
+                }
+            }
+        } else {
+            Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
+                content()
+                Spacer(Modifier.height(40.dp))
+            }
         }
     }
 }

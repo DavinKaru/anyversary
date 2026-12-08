@@ -454,9 +454,10 @@
     <string name="diff_months_moons">Months by full moons</string>
     <string name="diff_months_calendar">Months by the calendar</string>
     <string name="backup_body">Your moments only live on this phone. Anyversary never backs them up to the cloud, so keep a copy somewhere safe, like your computer or a drive you trust.</string>
-    <plurals name="backup_no_copy">
-        <item quantity="one">You haven’t saved a copy yet · %1$d moment is only on this phone.</item>
-        <item quantity="other">You haven’t saved a copy yet · %1$d moments are only on this phone.</item>
+    <string name="backup_no_copy">You haven’t saved a copy yet</string>
+    <plurals name="backup_no_copy_count">
+        <item quantity="one">%1$d moment is only on this phone.</item>
+        <item quantity="other">%1$d moments are only on this phone.</item>
     </plurals>
     <string name="backup_save">Save a copy</string>
     <string name="backup_restore">Restore from a copy</string>
