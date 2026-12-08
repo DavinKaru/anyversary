@@ -356,6 +356,7 @@
     <string name="celebration_next_waiting">Next celebration</string>
     <string name="moment_share">Share moment</string>
     <string name="remembrance_thinking">Thinking of %1$s today.</string>
+    <string name="remembrance_source_label">View the source of this quote on %1$s (opens in your browser)</string>
     <string name="share_title">Share this moment</string>
     <string name="share_style">Style</string>
     <string name="share_bold">Bold</string>

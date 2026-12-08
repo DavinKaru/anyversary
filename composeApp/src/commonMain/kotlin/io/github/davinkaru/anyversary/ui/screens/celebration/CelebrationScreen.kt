@@ -6,6 +6,10 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.resources.remembrance_source_label
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.ui.unit.em
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import kotlin.math.sin
@@ -389,61 +393,88 @@ private fun RemembranceDay(moment: Moment, milestone: Milestone, today: LocalDat
             still = true,
             modifier = Modifier
                 .align(Alignment.BottomStart)
-                .offset(x = (-60).dp, y = 40.dp)
-                .size(320.dp)
+                .offset(x = (-150).dp, y = 120.dp)
+                .size(440.dp)
                 .rotate(-8f)
                 .alpha(0.2f)
                 .clearAndSetSemantics { },
         )
-        Column(Modifier.fillMaxSize().safeDrawingPadding()) {
+        // "Today" at the top, the name, years and quote centred down the middle, the buttons at the foot.
+        BoxWithConstraints(Modifier.fillMaxSize().safeDrawingPadding()) {
             Column(
-                Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 28.dp, vertical = 40.dp),
+                Modifier.fillMaxSize().verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 28.dp, vertical = 24.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.SpaceBetween,
             ) {
                 Text(
                     if (milestone.date == today) stringResource(Res.string.celebration_today) else MomentWording.fullDate(milestone.date),
-                    style = MaterialTheme.typography.labelLarge,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                     color = palette.textSecondary,
                 )
-                Spacer(Modifier.height(12.dp))
-                Column(
-                    Modifier.clearAndSetSemantics { contentDescription = "$name, $years $since"; heading() },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(name, style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 28.sp, lineHeight = 34.sp), color = palette.text, textAlign = TextAlign.Center)
-                    Text(years, style = numberStyle().copy(fontSize = 64.sp, lineHeight = 72.sp), color = palette.text, textAlign = TextAlign.Center)
-                    Text(since, style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary, textAlign = TextAlign.Center)
-                }
-                Spacer(Modifier.height(20.dp))
-                Text(stringResource(Res.string.remembrance_thinking, name), style = MaterialTheme.typography.bodyLarge, color = palette.text, textAlign = TextAlign.Center)
-                if (quote != null) {
-                    Spacer(Modifier.height(24.dp))
-                    HorizontalDivider(Modifier.size(width = 64.dp, height = 1.dp), color = palette.hairline)
-                    Spacer(Modifier.height(24.dp))
-                    Column(Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }, horizontalAlignment = Alignment.CenterHorizontally) {
-                        quote.lines.forEach { line ->
-                            Text(line, style = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 28.sp), color = palette.text, textAlign = TextAlign.Center)
+                Column(Modifier.padding(vertical = 24.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    Column(
+                        Modifier.clearAndSetSemantics { contentDescription = "$name, $years $since"; heading() },
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                    ) {
+                        Text(name, style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 31.sp), color = palette.text, textAlign = TextAlign.Center)
+                        Text(years, style = numberStyle().copy(fontSize = 64.sp, lineHeight = 1.em), color = palette.text, textAlign = TextAlign.Center)
+                        Text(since, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp), color = palette.textSecondary, textAlign = TextAlign.Center)
+                    }
+                    Spacer(Modifier.height(20.dp))
+                    Text(
+                        stringResource(Res.string.remembrance_thinking, name),
+                        style = TextStyle(fontFamily = frauncesText(), fontSize = 19.sp, lineHeight = 27.5.sp),
+                        color = palette.textOnTint,
+                        textAlign = TextAlign.Center,
+                        modifier = Modifier.widthIn(max = 280.dp),
+                    )
+                    if (quote != null) {
+                        HorizontalDivider(Modifier.padding(vertical = 24.dp).size(width = 40.dp, height = 1.dp), color = palette.controlEdge)
+                        Column(
+                            Modifier.semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                        ) {
+                            // In quotation marks, as a quote.
+                            quote.lines.forEachIndexed { i, line ->
+                                val opened = if (i == 0) "“$line" else line
+                                val closed = if (i == quote.lines.lastIndex) "$opened”" else opened
+                                Text(closed, style = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 29.sp), color = palette.text, textAlign = TextAlign.Center)
+                            }
+                            Spacer(Modifier.height(8.dp))
+                            Text(
+                                if (linkFailed) stringResource(Res.string.deck_link_failed) else quote.attribution,
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                                color = palette.textSecondary,
+                                textAlign = TextAlign.Center,
+                            )
                         }
-                        Spacer(Modifier.height(10.dp))
-                        Text(
-                            if (linkFailed) stringResource(Res.string.deck_link_failed) else quote.attribution,
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                            textAlign = TextAlign.Center,
+                        QuietButton(
+                            quote.sourceLabel,
+                            onClick = { linkFailed = !opener.open(quote.sourceUrl) },
+                            colour = palette.textOnTint,
+                            size = 12.sp,
+                            weight = FontWeight.SemiBold,
+                            accessibleLabel = stringResource(Res.string.remembrance_source_label, quote.sourceSite),
+                            leading = { ExternalLinkGlyph(palette.textOnTint, Modifier.size(12.dp)) },
                         )
                     }
-                    QuietButton(
-                        quote.sourceLabel,
-                        onClick = { linkFailed = !opener.open(quote.sourceUrl) },
-                        trailing = { ExternalLinkGlyph(palette.text) },
-                    )
                 }
-            }
-            Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                if (quote != null && quotes.quotes.size > 1) {
-                    QuietButton(stringResource(Res.string.moment_another_quote), onClick = { another++ }, colour = palette.textSecondary)
+                Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (quote != null && quotes.quotes.size > 1) {
+                        QuietButton(
+                            stringResource(Res.string.moment_another_quote),
+                            onClick = { another++ },
+                            colour = palette.textSecondary,
+                            size = 14.sp,
+                            weight = FontWeight.Normal,
+                            underline = true,
+                        )
+                    }
+                    Spacer(Modifier.height(8.dp))
+                    // Quiet, like the rest of the day: outlined, not filled.
+                    SecondaryButton(stringResource(Res.string.action_close), onClick = onClose)
                 }
-                PrimaryButton(stringResource(Res.string.action_close), onClick = onClose)
             }
         }
     }
