@@ -35,8 +35,10 @@ enum class TileSize(val fullWidth: Boolean) {
  * @property next the milestone the tile points to: today's, or the next one after today. `null`
  *   when the moment has none to come.
  * @property daysUntil days from today to [next]; 0 for today.
- * @property countNow how far the moment has come today in [next]'s unit (years for a remembrance),
- *   or `null` when it can't be counted (a birthday without a year).
+ * @property countUnit the unit the tile counts in: today's milestone's on today's tile, otherwise
+ *   the moment's own smallest unit (days, unless it isn't counted in days).
+ * @property countNow how far the moment has come today in [countUnit], or `null` when it can't be
+ *   counted (a birthday without a year).
  */
 data class HomeTile(
     val moment: Moment,
@@ -63,10 +65,14 @@ object HomeTiles {
             override val start = today
             override val endInclusive = today
         }
+        // Remembrances come last, quietly, after every other moment.
         val ordered = moments.map { moment ->
             val next = engine.milestonesIn(moment, onToday).firstOrNull() ?: engine.nextMilestone(moment, today)
             moment to next
-        }.sortedWith(compareBy { (_, next) -> next?.let { today.daysUntil(it.date) } ?: Int.MAX_VALUE })
+        }.sortedWith(
+            compareBy<Pair<Moment, Milestone?>> { (moment, _) -> moment.kind == MomentKind.REMEMBRANCE }
+                .thenBy { (_, next) -> next?.let { today.daysUntil(it.date) } ?: Int.MAX_VALUE },
+        )
 
         var tallLeft = TALL_TILES
         return ordered.map { (moment, next) ->
@@ -78,11 +84,22 @@ object HomeTiles {
                 tallLeft > 0 -> TileSize.TALL.also { tallLeft-- }
                 else -> TileSize.SMALL
             }
-            val unit = if (remembrance) CountingUnit.YEARS else next?.unit ?: CountingUnit.YEARS
-            val count = if (days == 0L && !remembrance) next?.value else engine.countAt(moment, unit, today)
+            // Today's tile shows today's milestone; every other tile counts in the moment's own
+            // smallest unit ("2,185 days", "98 full moons").
+            val landsToday = days == 0L && !remembrance
+            val unit = if (landsToday) next?.unit ?: CountingUnit.DAYS else ownUnit(engine, moment)
+            val count = if (landsToday) next?.value else engine.countAt(moment, unit, today)
             HomeTile(moment, size, next, days, unit, count?.takeIf { it > 0 })
         }
     }
+
+    /** The smallest unit [moment] is counted in: days, else weeks, months, full moons, then years. */
+    private fun ownUnit(engine: MilestoneEngine, moment: Moment): CountingUnit {
+        val counted = engine.rulesFor(moment).countingIn
+        return SMALLEST_FIRST.firstOrNull { it in counted } ?: CountingUnit.YEARS
+    }
+
+    private val SMALLEST_FIRST = listOf(CountingUnit.DAYS, CountingUnit.WEEKS, CountingUnit.MONTHS, CountingUnit.FULL_MOONS, CountingUnit.YEARS)
 
     /**
      * [tiles] in rows for a grid of [columns] (1 or 2). Full-width tiles get a row of their own;

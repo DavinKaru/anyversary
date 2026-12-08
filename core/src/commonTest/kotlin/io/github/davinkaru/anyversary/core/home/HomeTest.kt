@@ -104,28 +104,37 @@ class HomeTest {
     @Test
     fun `tiles are ordered by the closest milestone and sized by it`() {
         val tiles = HomeTiles.build(all, engine, today)
-        assertEquals(listOf(running, nana, wedding, sam, piano), tiles.map { it.moment })
-        assertEquals(listOf(TileSize.LARGE, TileSize.WIDE, TileSize.TALL, TileSize.TALL, TileSize.SMALL), tiles.map { it.size })
+        // A remembrance comes last, after every other moment.
+        assertEquals(listOf(running, wedding, sam, piano, nana), tiles.map { it.moment })
+        assertEquals(listOf(TileSize.LARGE, TileSize.TALL, TileSize.TALL, TileSize.SMALL, TileSize.WIDE), tiles.map { it.size })
 
         val first = tiles.first()
         assertTrue(first.isToday)
         assertEquals(1_000L, first.countNow)
 
+        // Every other tile counts in the moment's own smallest unit: days by default.
         val married = tiles.first { it.moment == wedding }
-        assertEquals(CountingUnit.YEARS, married.countUnit)
-        assertEquals(5L, married.countNow)
+        assertEquals(CountingUnit.DAYS, married.countUnit)
+        assertEquals(2_185L, married.countNow)
         assertEquals(6L, married.daysUntil)
 
         val remembrance = tiles.first { it.moment == nana }
-        assertEquals(CountingUnit.YEARS, remembrance.countUnit)
-        assertEquals(11L, remembrance.countNow)
+        assertEquals(CountingUnit.DAYS, remembrance.countUnit)
+        assertEquals(4_018L, remembrance.countNow)
+    }
+
+    @Test
+    fun `a moment counted without days shows its own smallest unit on its tile`() {
+        val home = moment("home", LocalDate(2018, 12, 28), MomentKind.OTHER, phrase = "got the keys").copy(countingIn = setOf(CountingUnit.FULL_MOONS))
+        val tile = HomeTiles.build(listOf(home), engine, today).single()
+        assertEquals(CountingUnit.FULL_MOONS, tile.countUnit)
     }
 
     @Test
     fun `full-width tiles get a row - the rest pair up`() {
         val tiles = HomeTiles.build(all, engine, today)
         assertEquals(
-            listOf(listOf(running), listOf(nana), listOf(wedding, sam), listOf(piano)),
+            listOf(listOf(running), listOf(wedding, sam), listOf(piano), listOf(nana)),
             HomeTiles.rows(tiles, columns = 2).map { row -> row.map { it.moment } },
         )
         assertEquals(tiles.map { listOf(it) }, HomeTiles.rows(tiles, columns = 1))
