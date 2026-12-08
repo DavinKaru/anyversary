@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.custom_intro
 import io.github.davinkaru.anyversary.ui.theme.toColor
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
@@ -96,7 +97,7 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
         scope.launch { services.moments.saveAll(moments.map { it.copy(countingIn = null, milestoneExtras = null) }) }
     }
 
-    SettingsPage(stringResource(Res.string.custom_title), onBack) {
+    SettingsPage(stringResource(Res.string.custom_title), onBack, titleSize = 24.sp) {
         if (custom.isEmpty()) {
             Text(
                 stringResource(Res.string.custom_none),

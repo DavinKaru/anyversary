@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.milestones_months_examples
 import io.github.davinkaru.anyversary.resources.milestones_weeks_examples
 import io.github.davinkaru.anyversary.resources.milestones_days_examples
@@ -117,7 +118,7 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
     )
 
     Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
-        SettingsHeader(stringResource(Res.string.milestones_title), onBack)
+        SettingsHeader(stringResource(Res.string.milestones_title), onBack, titleSize = 24.sp)
         Column(Modifier.padding(horizontal = 20.dp)) {
             // The intro, then (when some moments have their own choices) a link to them in the same line.
             val intro = stringResource(Res.string.milestones_intro)

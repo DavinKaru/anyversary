@@ -6,10 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ColumnScope
@@ -53,9 +54,14 @@ import org.jetbrains.compose.resources.stringResource
 
 /** A settings page: a round back button and the title in Fraunces, then the page scrolling below. */
 @Composable
-internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composable ColumnScope.() -> Unit) {
+internal fun SettingsPage(
+    title: String,
+    onBack: () -> Unit,
+    titleSize: TextUnit = SettingsTitleSize,
+    content: @Composable ColumnScope.() -> Unit,
+) {
     Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
-        SettingsHeader(title, onBack)
+        SettingsHeader(title, onBack, titleSize)
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
             content()
             Spacer(Modifier.height(40.dp))
@@ -63,30 +69,39 @@ internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composabl
     }
 }
 
+/** A settings page's title size: 26 sp, or 24 for the longer Milestones pages. */
+internal val SettingsTitleSize = 26.sp
+
+/** The round back button, then the page's title in Fraunces Medium. */
 @Composable
-internal fun SettingsHeader(title: String, onBack: () -> Unit) {
-    Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+internal fun SettingsHeader(title: String, onBack: () -> Unit, titleSize: TextUnit = SettingsTitleSize) {
+    Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 20.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
-        Spacer(Modifier.width(16.dp))
+        Spacer(Modifier.width(12.dp))
         Text(
             title,
-            style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp),
+            style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = titleSize, lineHeight = titleSize * 1.2f),
             color = palette.text,
             modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
         )
     }
 }
 
-/** A group's name above its card. */
+/** A group's name above its card: 13 sp, semibold, grey. */
 @Composable
 internal fun GroupLabel(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
+        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
         color = palette.textSecondary,
-        modifier = Modifier.padding(start = 8.dp, top = 20.dp, bottom = 8.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 8.dp).semantics { heading() },
     )
 }
+
+/** A row's name, the line under it, and a value at the end, at the design's sizes. */
+internal val RowTitle: TextStyle @Composable get() = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
+internal val RowSubtitle: TextStyle @Composable get() = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
+internal val RowValue: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp)
 
 /** A row that opens a page: its name (and a line under it), its value, a chevron; read as one button. */
 @Composable
@@ -101,16 +116,16 @@ private fun NavRowContent(title: String, value: String?, subtitle: String?, maxV
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 56.dp)
+            .heightIn(min = MinTouchTarget)
             .focusRing(16.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(title, style = RowTitle, color = palette.text)
+            if (subtitle != null) Text(subtitle, style = RowSubtitle, color = palette.textSecondary)
         }
         if (value != null) {
             Spacer(Modifier.width(12.dp))
@@ -118,14 +133,14 @@ private fun NavRowContent(title: String, value: String?, subtitle: String?, maxV
             // so the value and chevron always sit against the row's end like the other rows.
             Text(
                 value,
-                style = MaterialTheme.typography.bodyLarge,
+                style = RowValue,
                 color = palette.textSecondary,
                 textAlign = TextAlign.End,
                 modifier = Modifier.widthIn(max = maxValueWidth),
             )
         }
-        Spacer(Modifier.width(12.dp))
-        ForwardGlyph(palette.textSecondary, Modifier.size(18.dp).clearAndSetSemantics { })
+        Spacer(Modifier.width(10.dp))
+        ForwardGlyph(palette.textSecondary, Modifier.size(16.dp).clearAndSetSemantics { })
     }
 }
 
@@ -133,14 +148,14 @@ private fun NavRowContent(title: String, value: String?, subtitle: String?, maxV
 @Composable
 internal fun ValueRow(title: String, value: String, subtitle: String? = null) {
     Row(
-        Modifier.fillMaxWidth().heightIn(min = 56.dp).semantics(mergeDescendants = true) { }.padding(horizontal = 18.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().heightIn(min = 52.dp).semantics(mergeDescendants = true) { }.padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-            if (subtitle != null) Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(title, style = RowTitle, color = palette.text)
+            if (subtitle != null) Text(subtitle, style = RowSubtitle, color = palette.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        Text(value, style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary, textAlign = TextAlign.End)
+        Text(value, style = RowValue, color = palette.textSecondary, textAlign = TextAlign.End)
     }
 }

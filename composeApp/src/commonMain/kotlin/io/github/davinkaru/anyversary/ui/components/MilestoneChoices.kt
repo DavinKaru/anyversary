@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -304,27 +305,31 @@ private fun firstWith(moment: Moment, engine: MilestoneEngine, today: LocalDate,
 private fun GroupTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleSmall,
-        // The lighter secondary tone, so it holds its contrast on a moment's tinted page too.
-        color = palette.textOnTint,
-        modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
+        style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        color = palette.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, top = 18.dp, bottom = 2.dp).semantics { heading() },
     )
 }
 
 @Composable
 private fun Note(text: String) {
-    Text(text, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+        color = palette.textSecondary,
+        modifier = Modifier.padding(start = 4.dp),
+    )
 }
 
-/** A group of settings rows on one rounded card, with hairlines between them. */
+/** A group of settings rows on one rounded card (20 dp corners), with hairlines between them. */
 @Composable
 fun ChoicesCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
+            .clip(RoundedCornerShape(20.dp))
             .background(palette.raised)
-            .border(1.dp, palette.hairline, RoundedCornerShape(24.dp)),
+            .border(1.dp, palette.hairline, RoundedCornerShape(20.dp)),
     ) { content() }
 }
 
@@ -339,15 +344,15 @@ fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = pa
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
+            .heightIn(min = 56.dp)
             .focusRing(16.dp)
             .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-            if (hint != null) Text(hint, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
+            if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = palette.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
         Switch(
