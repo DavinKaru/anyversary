@@ -93,6 +93,7 @@
     <string name="home_celebrate">Celebrate</string>
     <string name="home_open_moment">Open the moment</string>
     <string name="home_today">Today</string>
+    <string name="home_today_count">Today: %1$s</string>
     <string name="home_remembering">Remembering</string>
 
     <!-- 0b · Empty timeline -->
