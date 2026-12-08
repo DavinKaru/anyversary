@@ -6,6 +6,20 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.resources.custom_intro
+import io.github.davinkaru.anyversary.ui.theme.toColor
+import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.components.PrimaryButton
+import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.Alignment
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -62,9 +76,10 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The moments with milestone choices of their own: "Reset all" at the top, then one card per moment
- * saying what differs ("Months by full moons"), with View (its settings) and Reset. Once every one
- * is reset: "Every moment uses your defaults", with Undo.
+ * The moments with milestone choices of their own: a line saying so beside a "Reset all" pill, then
+ * one card per moment with its illustration, what differs ("Months by full moons"), and View (its
+ * settings) and Reset at the end. Once every one is reset: "Every moment uses your defaults", with
+ * Undo.
  */
 @Composable
 fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
@@ -98,22 +113,47 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
             }
             return@SettingsPage
         }
-        SecondaryButton(stringResource(Res.string.custom_reset_all), onClick = { reset(custom) })
-        Spacer(Modifier.height(12.dp))
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Text(
+                stringResource(Res.string.custom_intro),
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.textOnTint,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(12.dp))
+            PrimaryButton(stringResource(Res.string.custom_reset_all), onClick = { reset(custom) }, modifier = Modifier.width(IntrinsicSize.Max))
+        }
+        Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             custom.forEach { moment ->
                 val differences = MilestoneDifferences.of(moment, settings.milestones)
                 ChoicesCard {
-                    Column(Modifier.padding(start = 18.dp, end = 8.dp, top = 16.dp, bottom = 4.dp)) {
-                        Text(moment.title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
-                        Text(
-                            if (differences.isEmpty()) stringResource(Res.string.custom_same) else differences.map { describe(it) }.joinToString(" · "),
-                            style = MaterialTheme.typography.bodyMedium,
-                            color = palette.textSecondary,
-                        )
-                        Row {
+                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)) {
+                        Row(verticalAlignment = Alignment.CenterVertically) {
+                            // The moment's illustration on a dark disc, as on the timeline.
+                            Box(Modifier.size(44.dp).clip(CircleShape).background(palette.background), contentAlignment = Alignment.Center) {
+                                moment.illustrationId?.let { id ->
+                                    Illustration(id, moment.colour.toColor(), Modifier.size(32.dp).clearAndSetSemantics { }, still = true)
+                                }
+                            }
+                            Spacer(Modifier.width(14.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(moment.title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
+                                Text(
+                                    if (differences.isEmpty()) stringResource(Res.string.custom_same) else differences.map { describe(it) }.joinToString(" · "),
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    color = palette.textSecondary,
+                                )
+                            }
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Row(
+                            Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
                             QuietButton(stringResource(Res.string.custom_view), onClick = { onView(moment.id) })
-                            QuietButton(stringResource(Res.string.custom_reset), onClick = { reset(listOf(moment)) })
+                            SecondaryButton(stringResource(Res.string.custom_reset), onClick = { reset(listOf(moment)) }, modifier = Modifier.width(IntrinsicSize.Max))
                         }
                     }
                 }

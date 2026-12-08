@@ -431,7 +431,8 @@
     <string name="milestones_weeks_examples">100 weeks · 300 weeks</string>
     <string name="milestones_months_examples">100 months · 200 months</string>
     <string name="custom_title">Custom settings</string>
-    <string name="custom_reset_all">Reset all to my defaults</string>
+    <string name="custom_intro">These moments don’t follow your defaults. Reset one to bring it back in line.</string>
+    <string name="custom_reset_all">Reset all</string>
     <string name="custom_view">View</string>
     <string name="custom_reset">Reset</string>
     <string name="custom_none">Every moment uses your defaults.</string>
