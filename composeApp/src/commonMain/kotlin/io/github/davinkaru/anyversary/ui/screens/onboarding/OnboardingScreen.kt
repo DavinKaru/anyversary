@@ -80,7 +80,6 @@ import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.PrivacyGlyph
 import io.github.davinkaru.anyversary.ui.components.PrivacyGlyphKind
 import io.github.davinkaru.anyversary.ui.components.QuietButton
-import io.github.davinkaru.anyversary.ui.components.ThreadDot
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.frauncesDisplay
 import io.github.davinkaru.anyversary.ui.theme.frauncesItalic
@@ -163,27 +162,30 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
 @Composable
 private fun Welcome() {
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
-        // The thread: three moments on one line, today glowing. Decorative.
-        Box(Modifier.size(width = 92.dp, height = 220.dp).clearAndSetSemantics { }, contentAlignment = Alignment.Center) {
-            val line = palette.controlEdge
-            Canvas(Modifier.fillMaxSize()) {
-                drawLine(line, Offset(size.width / 2, 0f), Offset(size.width / 2, size.height), strokeWidth = 1.5.dp.toPx())
-            }
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                ThreadDot(MomentColour.ROSE.toColor(), glow = false)
-                ThreadDot(MomentColour.AMBER.toColor(), glow = true, modifier = Modifier.size(92.dp))
-                ThreadDot(MomentColour.LILAC.toColor(), glow = false)
-            }
+        // The thread: three moments on one fine line, today glowing in the middle. Decorative.
+        val line = palette.hairline
+        val before = MomentColour.ROSE.toColor()
+        val today = MomentColour.AMBER.toColor()
+        val after = MomentColour.LILAC.toColor()
+        Canvas(Modifier.size(width = 120.dp, height = 250.dp).clearAndSetSemantics { }) {
+            val x = size.width / 2
+            val u = size.height / 250f
+            drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
+            drawCircle(before, 6.dp.toPx(), Offset(x, 52 * u))
+            drawCircle(today.copy(alpha = 0.12f), 26.dp.toPx(), Offset(x, 125 * u))
+            drawCircle(today.copy(alpha = 0.22f), 15.dp.toPx(), Offset(x, 125 * u))
+            drawCircle(today, 8.dp.toPx(), Offset(x, 125 * u))
+            drawCircle(after, 6.dp.toPx(), Offset(x, 198 * u))
         }
         Spacer(Modifier.height(28.dp))
         Text(
             text = stringResource(Res.string.app_name),
-            style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 52.sp, lineHeight = 60.sp),
+            style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 52.sp, lineHeight = 52.sp),
             color = palette.text,
             textAlign = TextAlign.Center,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(8.dp))
+        Spacer(Modifier.height(10.dp))
         Text(
             stringResource(Res.string.onboarding_tagline),
             style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp),
