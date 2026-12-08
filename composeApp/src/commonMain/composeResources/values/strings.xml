@@ -269,6 +269,7 @@
     <string name="milestones_months_calendar_note">The same date each month, counted from the day itself.</string>
     <string name="milestones_months_moons_note">Each full moon since the day itself, about every 29½ days, so the numbers run slightly ahead of calendar months.</string>
     <string name="milestones_notify_note">Which of these send a notification is set in %1$s.</string>
+    <string name="milestones_just_added">just added</string>
     <string name="milestones_notify_link">Notifications</string>
     <string name="moment_milestones_title">Milestones for %1$s</string>
     <string name="moment_milestones_intro">What appears on your timeline for this moment only.</string>

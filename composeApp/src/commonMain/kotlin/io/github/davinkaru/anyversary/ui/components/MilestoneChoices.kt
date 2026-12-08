@@ -6,6 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import io.github.davinkaru.anyversary.resources.milestones_just_added
+import androidx.compose.ui.semantics.stateDescription
+import androidx.compose.ui.semantics.liveRegion
+import androidx.compose.ui.semantics.LiveRegionMode
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.unit.sp
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
@@ -224,41 +230,59 @@ fun MilestonesComingUp(
         (base.dropLast(guaranteed.size.coerceAtMost(base.size)) + guaranteed).sortedBy { it.date }
     }
 
+    val shape = RoundedCornerShape(20.dp)
+    val justAdded = stringResource(Res.string.milestones_just_added)
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(palette.tintedSurface(accent, 0.10f))
-            .border(1.dp, accent.copy(alpha = 0.35f), RoundedCornerShape(24.dp))
-            .padding(horizontal = 18.dp, vertical = 14.dp),
+            .shadow(10.dp, shape)
+            .clip(shape)
+            // A shade lighter than the cards around it, leaning to the accent.
+            .background(accent.copy(alpha = 0.06f).compositeOver(palette.raised))
+            .border(1.dp, accent.copy(alpha = 0.25f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.titleSmall, color = accent, modifier = Modifier.semantics { heading() })
+        Text(
+            title,
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = accent,
+            modifier = Modifier.semantics { heading() },
+        )
         Spacer(Modifier.height(4.dp))
-        rows.forEach { milestone ->
-            val tinted = fresh.any { it.date == milestone.date }
-            val background by animateColorAsState(
-                if (tinted) accent.copy(alpha = 0.18f) else Color.Transparent,
-                animationSpec = io.github.davinkaru.anyversary.ui.theme.motionSpec(tween(400)),
-                label = "fresh",
-            )
-            Row(
-                Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(10.dp))
-                    .background(background)
-                    .semantics(mergeDescendants = true) { }
-                    .padding(vertical = 7.dp, horizontal = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Box(Modifier.size(8.dp).clip(CircleShape).background(accent).clearAndSetSemantics { })
-                Spacer(Modifier.width(14.dp))
-                Text(
-                    milestone.value?.let { MomentWording.count(milestone.unit, it) } ?: MomentWording.milestoneLine(moment, milestone),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.text,
-                    modifier = Modifier.weight(1f),
+        // Announced as it changes; a row just switched on says so.
+        Column(Modifier.semantics { liveRegion = LiveRegionMode.Polite }) {
+            rows.forEach { milestone ->
+                val tinted = fresh.any { it.date == milestone.date }
+                val background by animateColorAsState(
+                    if (tinted) accent.copy(alpha = 0.12f) else Color.Transparent,
+                    animationSpec = io.github.davinkaru.anyversary.ui.theme.motionSpec(tween(400)),
+                    label = "fresh",
                 )
-                Text(MomentWording.monthYear(milestone.date), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary, textAlign = TextAlign.End)
+                Row(
+                    Modifier
+                        .fillMaxWidth()
+                        .heightIn(min = 30.dp)
+                        .clip(RoundedCornerShape(8.dp))
+                        .background(background)
+                        .semantics(mergeDescendants = true) { if (tinted) stateDescription = justAdded }
+                        .padding(vertical = 5.dp, horizontal = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    Box(Modifier.size(8.dp).clip(CircleShape).background(accent).clearAndSetSemantics { })
+                    Spacer(Modifier.width(10.dp))
+                    Text(
+                        milestone.value?.let { MomentWording.count(milestone.unit, it) } ?: MomentWording.milestoneLine(moment, milestone),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                        color = palette.text,
+                        modifier = Modifier.weight(1f),
+                    )
+                    Text(
+                        MomentWording.monthYear(milestone.date),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                        color = palette.textSecondary,
+                        textAlign = TextAlign.End,
+                    )
+                }
             }
         }
         Spacer(Modifier.height(6.dp))
@@ -280,8 +304,8 @@ fun MilestonesComingUp(
                     append(note.substring(at + link.length))
                 }
             },
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textOnTint,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+            color = palette.textSecondary,
         )
     }
 }
