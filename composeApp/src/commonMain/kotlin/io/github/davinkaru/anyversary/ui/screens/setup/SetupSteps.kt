@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.ColourFlood
 import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.layout.onGloballyPositioned
@@ -119,7 +120,7 @@ private fun StepPage(
                 headline,
                 style = MaterialTheme.typography.headlineMedium,
                 color = palette.text,
-                modifier = Modifier.semantics { heading() },
+                modifier = Modifier.focusOnOpen().semantics { heading() },
             )
             if (subline != null) {
                 Spacer(Modifier.height(8.dp))

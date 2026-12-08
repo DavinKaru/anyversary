@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
 import io.github.davinkaru.anyversary.ui.components.floodBackground
 import io.github.davinkaru.anyversary.ui.components.ColourFlood
@@ -268,7 +269,7 @@ fun MomentSettingsScreen(
                         stringResource(Res.string.setup_headsup_headline),
                         style = MaterialTheme.typography.headlineMedium,
                         color = palette.text,
-                        modifier = Modifier.semantics { heading() },
+                        modifier = Modifier.focusOnOpen().semantics { heading() },
                     )
                     Spacer(Modifier.height(8.dp))
                     Text(stringResource(Res.string.setup_headsup_subline), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
@@ -357,7 +358,7 @@ private fun MainPage(
             moment.title,
             style = MaterialTheme.typography.headlineSmall,
             color = palette.text,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
         )
         QuietButton(stringResource(Res.string.action_save), onClick = onSave)
     }
@@ -552,7 +553,7 @@ private fun MomentMilestones(moment: Moment, onChange: (Moment) -> Unit, onOpenN
             stringResource(Res.string.moment_milestones_title, moment.title),
             style = MaterialTheme.typography.headlineMedium,
             color = palette.text,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.focusOnOpen().semantics { heading() },
         )
         Spacer(Modifier.height(8.dp))
         Text(stringResource(Res.string.moment_milestones_intro), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)

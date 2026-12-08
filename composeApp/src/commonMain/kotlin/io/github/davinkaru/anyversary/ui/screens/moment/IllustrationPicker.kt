@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
@@ -125,7 +126,7 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
                 stringResource(Res.string.moment_row_illustration),
                 style = MaterialTheme.typography.headlineSmall,
                 color = palette.text,
-                modifier = Modifier.weight(1f).semantics { heading() },
+                modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
             )
             QuietButton(stringResource(Res.string.action_done), onClick = { onDone(chosen) })
         }

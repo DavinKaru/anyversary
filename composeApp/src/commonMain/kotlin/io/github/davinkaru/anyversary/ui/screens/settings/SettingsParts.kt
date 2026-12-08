@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -76,7 +77,7 @@ internal fun SettingsHeader(title: String, onBack: () -> Unit) {
             title,
             style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.SemiBold, fontSize = 30.sp, lineHeight = 36.sp),
             color = palette.text,
-            modifier = Modifier.weight(1f).semantics { heading() },
+            modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
         )
     }
 }
