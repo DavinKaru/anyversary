@@ -62,6 +62,19 @@ class MomentWordingTest {
     }
 
     @Test
+    fun `a share card refers back to its moment in the first person`() {
+        assertEquals("since I started running", MomentWording.sinceInFirstPerson(moment(MomentKind.STARTED, phrase = "running")))
+        assertEquals("since I was born", MomentWording.sinceInFirstPerson(moment(MomentKind.BIRTHDAY)))
+        assertEquals("since Sam was born", MomentWording.sinceInFirstPerson(moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"))))
+        assertEquals(
+            "since we got married",
+            MomentWording.sinceInFirstPerson(moment(MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"), occasion = AnniversaryOccasion.WEDDING)),
+        )
+        assertEquals("since I ran my first marathon", MomentWording.sinceInFirstPerson(moment(MomentKind.ACHIEVED, phrase = "ran my first marathon")))
+        assertEquals("since then", MomentWording.sinceInFirstPerson(moment(MomentKind.OTHER)))
+    }
+
+    @Test
     fun `timeline lines split around the number`() {
         val married = moment(MomentKind.ANNIVERSARY, occasion = AnniversaryOccasion.WEDDING)
         assertEquals(MilestoneSentence("", "6 years", " married"), timeline(married, CountingUnit.YEARS, 6))

@@ -41,14 +41,17 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
      * @param units metric or imperial, from the phone's region.
      * @param since how the facts refer back to the moment; "since then" under a card that already
      *   names it.
+     * @param firstPerson the facts spoken by the person whose moment it is, as on their share card:
+     *   "I've lived through…", "Earth has carried me…" ("we" and "us" for a shared moment).
      */
     fun deck(
         moment: Moment,
         today: LocalDate,
         units: MeasurementSystem = MeasurementSystem.METRIC,
         since: String = "since then",
+        firstPerson: Boolean = false,
     ): FactDeck {
-        val cards = cards(moment, today, units, since)
+        val cards = cards(moment, today, units, since, firstPerson)
         if (cards.isEmpty()) return FactDeck(emptyList())
         val shuffled = cards.shuffled(Random(seed(moment.id.value)))
         return FactDeck(arrange(shuffled))
@@ -60,14 +63,15 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
         today: LocalDate,
         units: MeasurementSystem = MeasurementSystem.METRIC,
         since: String = "since then",
+        firstPerson: Boolean = false,
     ): List<FactCard> {
         if (moment.kind == MomentKind.REMEMBRANCE) return emptyList()
         if (moment.datePrecision == DatePrecision.NO_YEAR) return emptyList()
         if (moment.date >= today) return emptyList()
-        return library.facts.mapNotNull { fact -> card(fact, moment, today, units, since) }
+        return library.facts.mapNotNull { fact -> card(fact, moment, today, units, since, firstPerson) }
     }
 
-    private fun card(fact: FactDefinition, moment: Moment, today: LocalDate, units: MeasurementSystem, since: String): FactCard? {
+    private fun card(fact: FactDefinition, moment: Moment, today: LocalDate, units: MeasurementSystem, since: String, firstPerson: Boolean): FactCard? {
         val days = moment.date.daysUntil(today)
         if (fact.minDays != null && days < fact.minDays) return null
         if (fact.maxDays != null && days > fact.maxDays) return null
@@ -76,7 +80,7 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
         if (fact.kinds != null && moment.kind !in fact.kinds) return null
 
         val values = mutableMapOf("since" to since)
-        values += person(moment.owner)
+        values += person(moment.owner, firstPerson)
         var one = false
         var source = fact.source
         var howWeKnow = if (units == MeasurementSystem.IMPERIAL) fact.howWeKnowImperial ?: fact.howWeKnow else fact.howWeKnow
@@ -138,11 +142,16 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
         )
     }
 
-    /** Words for the person whose moment it is; never a pronoun for someone else. */
-    private fun person(owner: Owner): Map<String, String> = when (owner) {
-        Owner.Mine -> mapOf("you" to "you", "you_have" to "you’ve", "you_were" to "you were")
-        is Owner.Someone -> mapOf("you" to owner.name, "you_have" to "${owner.name} has", "you_were" to "${owner.name} was")
-        is Owner.Ours -> "you & ${owner.withName}".let { mapOf("you" to it, "you_have" to "$it have", "you_were" to "$it were") }
+    /**
+     * Words for the person whose moment it is; never a pronoun for someone else. In the
+     * [firstPerson], the person speaks: "me", "I've", "I was" ("us", "we've", "we were" together).
+     */
+    private fun person(owner: Owner, firstPerson: Boolean): Map<String, String> = when {
+        owner is Owner.Someone -> mapOf("you" to owner.name, "you_have" to "${owner.name} has", "you_were" to "${owner.name} was")
+        firstPerson && owner is Owner.Ours -> mapOf("you" to "us", "you_have" to "we’ve", "you_were" to "we were")
+        firstPerson -> mapOf("you" to "me", "you_have" to "I’ve", "you_were" to "I was")
+        owner is Owner.Ours -> "you & ${owner.withName}".let { mapOf("you" to it, "you_have" to "$it have", "you_were" to "$it were") }
+        else -> mapOf("you" to "you", "you_have" to "you’ve", "you_were" to "you were")
     }
 
     private fun fill(template: String, values: Map<String, String>): String =

@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.core.perspective
 
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.DatePrecision
@@ -170,6 +171,23 @@ class PerspectiveFactsTest {
         assertEquals(
             "You & Alex have lived through one Friday the 13th since then.",
             text(moment(LocalDate(2026, 4, 1), kind = MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex")), "friday-13"),
+        )
+    }
+
+    @Test
+    fun onTheirOwnShareCardThePersonSpeaks() {
+        val start = LocalDate(2026, 1, 1)
+        fun firstPerson(moment: Moment) = facts.cards(moment, today, since = MomentWording.sinceInFirstPerson(moment), firstPerson = true)
+            .single { it.id == "friday-13" }.text
+        assertEquals("I’ve lived through three Friday the 13ths since I started learning the piano.", firstPerson(moment(start)))
+        assertEquals(
+            "We’ve lived through one Friday the 13th since we got married.",
+            firstPerson(moment(LocalDate(2026, 4, 1), kind = MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"))),
+        )
+        // Someone else's moment still names them.
+        assertEquals(
+            "Sam has lived through three Friday the 13ths since Sam started learning the piano.",
+            firstPerson(moment(start, owner = Owner.Someone("Sam"))),
         )
     }
 

@@ -215,6 +215,34 @@ object MomentWording {
     }
 
     /**
+     * How a moment's own share card refers back to it, in the first person, closing a perspective
+     * line ("Two total solar eclipses since I started running."): "since I was born", "since we got
+     * married", "since Sam started learning the piano". "since then" when there's nothing to say it
+     * with.
+     */
+    fun sinceInFirstPerson(moment: Moment): String {
+        val owner = moment.owner
+        val who = when (owner) {
+            Owner.Mine -> "I"
+            is Owner.Someone -> owner.name
+            is Owner.Ours -> "we"
+        }
+        val phrase = moment.phrase?.trim()?.takeIf { it.isNotEmpty() }
+        return when (moment.kind) {
+            MomentKind.BIRTHDAY -> "since $who ${if (owner is Owner.Mine) "was" else if (owner is Owner.Ours) "were" else "was"} born"
+            MomentKind.ANNIVERSARY -> when (moment.anniversaryOf) {
+                AnniversaryOccasion.WEDDING -> "since $who got married"
+                AnniversaryOccasion.GETTING_TOGETHER -> "since $who got together"
+                AnniversaryOccasion.ENGAGEMENT -> "since $who got engaged"
+                AnniversaryOccasion.OTHER, null -> phrase?.let { "since $who $it" } ?: "since then"
+            }
+            MomentKind.STARTED -> phrase?.let { "since $who started $it" } ?: "since then"
+            MomentKind.ACHIEVED, MomentKind.OTHER -> phrase?.let { "since $who $it" } ?: "since then"
+            MomentKind.REMEMBRANCE -> "since then"
+        }
+    }
+
+    /**
      * Under a celebration's number: when it all began. "since 11 March 2024"; for a birthday,
      * "Sam was born on 2 August 1999".
      */
