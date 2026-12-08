@@ -125,7 +125,7 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
             if (remembrance) {
                 Text(stringResource(Res.string.reveal_remembrance_note), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
                 engine.nextMilestone(shown, today, CountingUnit.YEARS)?.let { next ->
-                    NextCard(stringResource(Res.string.reveal_next_remembrance), next, today, palette.raised)
+                    NextCard(stringResource(Res.string.reveal_next_remembrance), next, today, accent = null)
                 }
             } else {
                 factUnits()?.let { units ->
@@ -167,7 +167,7 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
                     ExtrasTip(onOpenMilestones)
                 }
                 engine.nextMilestone(shown, today)?.let { next ->
-                    NextCard(stringResource(Res.string.reveal_next_up), next, today, palette.tintedSurface(colour, 0.16f))
+                    NextCard(stringResource(Res.string.reveal_next_up), next, today, accent = colour)
                 }
             }
         }
@@ -257,23 +257,37 @@ private fun PassedRow(moment: Moment, milestone: Milestone, colour: Color) {
     }
 }
 
-/** "Next up: 500 days, in 7 weeks · Wednesday 27 January 2027". */
+/**
+ * "Next up" over "500 days, in 7 weeks" in Fraunces, then "Wednesday 27 January 2027" on its own
+ * line, in a card washed with the moment's [accent]. A remembrance ([accent] null) is quiet: a
+ * neutral card that names the count ("12 years") and the day, never a countdown.
+ */
 @Composable
-private fun NextCard(title: String, next: Milestone, today: LocalDate, surface: Color) {
+private fun NextCard(title: String, next: Milestone, today: LocalDate, accent: Color?) {
     // A birthday without a year has no count: its milestone is just "Sam’s birthday".
-    val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(next.moment, next)
-    val line = "$what, ${MomentWording.inTime(today.daysUntil(next.date).toLong())} · " +
-        MomentWording.fullDate(next.date)
+    val what = MomentWording.milestoneName(next.moment, next) ?: MomentWording.milestoneLine(next.moment, next)
+    val line = if (accent == null) what else "$what, ${MomentWording.inTime(today.daysUntil(next.date).toLong())}"
+    val shape = RoundedCornerShape(20.dp)
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
-            .background(surface)
+            .clip(shape)
+            .background(accent?.copy(alpha = 0.15f) ?: palette.raised)
+            .border(1.dp, accent?.copy(alpha = 0.4f) ?: palette.hairline, shape)
             .semantics(mergeDescendants = true) { }
-            .padding(18.dp),
+            .padding(horizontal = 18.dp, vertical = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
-        Text(title, style = MaterialTheme.typography.labelLarge, color = palette.textOnTint)
-        Spacer(Modifier.height(4.dp))
-        Text(line, style = MaterialTheme.typography.titleMedium, color = palette.text)
+        Text(
+            title,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+            color = accent ?: palette.textSecondary,
+        )
+        Text(line, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
+        Text(
+            MomentWording.fullDate(next.date),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = if (accent == null) palette.textSecondary else palette.textOnTint,
+        )
     }
 }
