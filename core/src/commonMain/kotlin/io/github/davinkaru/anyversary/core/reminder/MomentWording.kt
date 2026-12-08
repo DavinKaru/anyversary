@@ -273,6 +273,28 @@ object MomentWording {
     /** "Wednesday 27 January 2027". */
     fun fullDate(date: LocalDate): String = "${dayName(date.dayOfWeek)} ${date.day} ${monthName(date.month)} ${date.year}"
 
+    /**
+     * A milestone's short name, as "Coming up", the celebration's "Next:" line and the reveal list
+     * it: "10,000 days", "100 full moons", and a birthday's years as the birthday itself, "28th
+     * birthday". Null for a milestone with no count (a birthday without a year).
+     */
+    fun milestoneName(moment: Moment, milestone: Milestone): String? {
+        val value = milestone.value ?: return null
+        return if (moment.kind == MomentKind.BIRTHDAY && milestone.unit == CountingUnit.YEARS) "${ordinal(value)} birthday" else count(milestone.unit, value)
+    }
+
+    /** "1st", "2nd", "3rd", "11th", "28th", "101st". */
+    fun ordinal(value: Long): String {
+        val suffix = when {
+            value % 100 in 11..13 -> "th"
+            value % 10 == 1L -> "st"
+            value % 10 == 2L -> "nd"
+            value % 10 == 3L -> "rd"
+            else -> "th"
+        }
+        return number(value) + suffix
+    }
+
     /** "1,000 days", "1 year", "100 full moons"; with [spellSmallNumbers], "six years". */
     fun count(unit: CountingUnit, value: Long, spellSmallNumbers: Boolean = false): String {
         val number = if (spellSmallNumbers && value in 1..9) SMALL_NUMBERS[value.toInt()] else number(value)

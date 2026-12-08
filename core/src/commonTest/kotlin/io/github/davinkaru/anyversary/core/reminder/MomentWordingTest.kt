@@ -52,6 +52,16 @@ class MomentWordingTest {
         MomentWording.timelineLine(moment, Milestone(moment, moment.date, unit, value, MilestoneSize.BIG), past)
 
     @Test
+    fun `a birthday's years read as the birthday - other milestones as their count`() {
+        val birthday = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"))
+        assertEquals("28th birthday", MomentWording.milestoneName(birthday, Milestone(birthday, birthday.date, CountingUnit.YEARS, 28, MilestoneSize.BIG)))
+        assertEquals("10,000 days", MomentWording.milestoneName(birthday, Milestone(birthday, birthday.date, CountingUnit.DAYS, 10_000, MilestoneSize.BIG)))
+        val running = moment(MomentKind.STARTED, phrase = "running")
+        assertEquals("3 years", MomentWording.milestoneName(running, Milestone(running, running.date, CountingUnit.YEARS, 3, MilestoneSize.BIG)))
+        assertEquals(listOf("1st", "2nd", "3rd", "4th", "11th", "12th", "13th", "21st", "22nd", "101st", "111th"), listOf(1L, 2, 3, 4, 11, 12, 13, 21, 22, 101, 111).map { MomentWording.ordinal(it) })
+    }
+
+    @Test
     fun `timeline lines split around the number`() {
         val married = moment(MomentKind.ANNIVERSARY, occasion = AnniversaryOccasion.WEDDING)
         assertEquals(MilestoneSentence("", "6 years", " married"), timeline(married, CountingUnit.YEARS, 6))
