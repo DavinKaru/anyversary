@@ -6,6 +6,16 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.resources.setup_date_achieved_ours
+import io.github.davinkaru.anyversary.resources.setup_date_started_ours
+import io.github.davinkaru.anyversary.resources.setup_phrase_helper
+import io.github.davinkaru.anyversary.resources.setup_phrase_achieved_ours
+import io.github.davinkaru.anyversary.resources.setup_phrase_achieved_them
+import io.github.davinkaru.anyversary.resources.setup_phrase_achieved_someone
+import io.github.davinkaru.anyversary.resources.setup_phrase_started_ours
+import io.github.davinkaru.anyversary.resources.setup_phrase_started_them
+import io.github.davinkaru.anyversary.resources.setup_phrase_started_someone
+import io.github.davinkaru.anyversary.resources.setup_who
 import io.github.davinkaru.anyversary.ui.components.FieldShape
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.TextUnit
@@ -154,14 +164,36 @@ private fun StepPage(
     }
 }
 
-/** A question above its answers, as a small heading. */
+/** A question above its answers, in Fraunces, as a small heading. */
 @Composable
 private fun Question(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
+        style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp),
         color = palette.text,
-        modifier = Modifier.padding(top = 20.dp, bottom = 10.dp).semantics { heading() },
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 8.dp).semantics { heading() },
+    )
+}
+
+/** A field's question as a small grey label above it (the field itself carries the question too). */
+@Composable
+private fun FieldLabel(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+        color = palette.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 22.dp, bottom = 8.dp).semantics { heading() },
+    )
+}
+
+/** A short note under a field, in small grey. */
+@Composable
+private fun Helper(text: String) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+        color = palette.textSecondary,
+        modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
     )
 }
 
@@ -172,7 +204,7 @@ private fun Problem(text: String) {
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = palette.warning,
-        modifier = Modifier.padding(top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
     )
 }
 
@@ -305,13 +337,19 @@ internal fun DetailsStep(
         }
 
         if (draft.asksName) {
-            val label = stringResource(if (draft.kind == MomentKind.ANNIVERSARY) Res.string.setup_their_names else Res.string.setup_their_name)
-            Spacer(Modifier.height(12.dp))
+            val label = stringResource(
+                when (draft.kind) {
+                    MomentKind.ANNIVERSARY -> Res.string.setup_their_names
+                    MomentKind.BIRTHDAY, MomentKind.REMEMBRANCE -> Res.string.setup_their_name
+                    else -> Res.string.setup_who
+                },
+            )
+            Spacer(Modifier.height(22.dp))
             TextInput(label, draft.name) { onChange(draft.copy(name = it)) }
             if (DraftProblem.NEEDS_NAME in problems) Problem(stringResource(Res.string.problem_name))
         }
         if (draft.asksWithName) {
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(22.dp))
             TextInput(stringResource(Res.string.setup_you_and), draft.withName) { onChange(draft.copy(withName = it)) }
             if (DraftProblem.NEEDS_WITH_NAME in problems) Problem(stringResource(Res.string.problem_with_name))
         }
@@ -332,21 +370,23 @@ internal fun DetailsStep(
         }
 
         if (draft.asksPhrase) {
-            Question(stringResource(phraseQuestion(draft.kind)))
+            val asked = phraseQuestion(draft)
+            Question(asked)
             TextInput(
                 label = null,
                 value = draft.phrase,
                 prefix = phrasePrefix(draft),
-                accessibleLabel = stringResource(phraseQuestion(draft.kind)),
+                accessibleLabel = asked,
                 capitalise = false,
                 textSize = 17.sp,
                 edge = colour,
             ) { onChange(draft.copy(phrase = it)) }
             if (DraftProblem.NEEDS_PHRASE in problems) Problem(stringResource(Res.string.problem_phrase))
+            Helper(stringResource(Res.string.setup_phrase_helper))
         }
 
         val question = dateQuestion(draft)
-        Question(question)
+        FieldLabel(question)
         DateField(
             question = question,
             day = draft.day,
@@ -360,8 +400,7 @@ internal fun DetailsStep(
             DraftProblem.NO_SUCH_DATE in problems -> Problem(stringResource(Res.string.problem_no_such_date))
             DraftProblem.IN_THE_FUTURE in problems -> Problem(stringResource(Res.string.problem_future))
         }
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(dateHelper(draft.kind)), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+        Helper(stringResource(dateHelper(draft.kind)))
     }
 }
 
@@ -463,11 +502,24 @@ private fun ownerLabel(kind: MomentKind, owner: OwnerChoice): StringResource {
     }
 }
 
-private fun phraseQuestion(kind: MomentKind) = when (kind) {
-    MomentKind.STARTED -> Res.string.setup_phrase_started
-    MomentKind.ACHIEVED -> Res.string.setup_phrase_achieved
-    MomentKind.ANNIVERSARY -> Res.string.setup_phrase_anniversary
-    else -> Res.string.setup_phrase_other
+/** The phrase question, for whoever did it: "What did you start?", "What did Sam start?", "What did you start together?". */
+@Composable
+private fun phraseQuestion(draft: MomentDraft): String {
+    val name = draft.name.trim()
+    return when (draft.kind) {
+        MomentKind.STARTED -> when (draft.ownerChoice) {
+            OwnerChoice.OURS -> stringResource(Res.string.setup_phrase_started_ours)
+            OwnerChoice.SOMEONE -> if (name.isEmpty()) stringResource(Res.string.setup_phrase_started_them) else stringResource(Res.string.setup_phrase_started_someone, name)
+            else -> stringResource(Res.string.setup_phrase_started)
+        }
+        MomentKind.ACHIEVED -> when (draft.ownerChoice) {
+            OwnerChoice.OURS -> stringResource(Res.string.setup_phrase_achieved_ours)
+            OwnerChoice.SOMEONE -> if (name.isEmpty()) stringResource(Res.string.setup_phrase_achieved_them) else stringResource(Res.string.setup_phrase_achieved_someone, name)
+            else -> stringResource(Res.string.setup_phrase_achieved)
+        }
+        MomentKind.ANNIVERSARY -> stringResource(Res.string.setup_phrase_anniversary)
+        else -> stringResource(Res.string.setup_phrase_other)
+    }
 }
 
 /** The fixed start of the sentence the person finishes: "I started", "Sam started", "The day we". */
@@ -512,8 +564,20 @@ private fun dateQuestion(draft: MomentDraft): String {
                 else -> Res.string.setup_date_anniversary_other
             },
         )
-        MomentKind.STARTED -> stringResource(if (someone) Res.string.setup_date_started_them else Res.string.setup_date_started_mine)
-        MomentKind.ACHIEVED -> stringResource(if (someone) Res.string.setup_date_achieved_them else Res.string.setup_date_achieved_mine)
+        MomentKind.STARTED -> stringResource(
+            when {
+                someone -> Res.string.setup_date_started_them
+                draft.ownerChoice == OwnerChoice.OURS -> Res.string.setup_date_started_ours
+                else -> Res.string.setup_date_started_mine
+            },
+        )
+        MomentKind.ACHIEVED -> stringResource(
+            when {
+                someone -> Res.string.setup_date_achieved_them
+                draft.ownerChoice == OwnerChoice.OURS -> Res.string.setup_date_achieved_ours
+                else -> Res.string.setup_date_achieved_mine
+            },
+        )
         MomentKind.REMEMBRANCE -> stringResource(Res.string.setup_date_remembrance)
         MomentKind.OTHER -> stringResource(Res.string.setup_date_other)
     }

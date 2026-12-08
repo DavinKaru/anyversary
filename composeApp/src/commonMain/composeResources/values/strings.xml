@@ -150,6 +150,7 @@
     <string name="setup_their_name">Their name</string>
     <string name="setup_their_names">Their names</string>
     <string name="setup_you_and">You and…</string>
+    <string name="setup_who">Who?</string>
     <string name="setup_remembering">Who are you remembering?</string>
     <string name="setup_occasion_question">What are you celebrating?</string>
     <string name="setup_occasion_wedding">Our wedding</string>
@@ -157,9 +158,16 @@
     <string name="setup_occasion_engagement">Our engagement</string>
     <string name="setup_occasion_other">Something else</string>
     <string name="setup_phrase_started">What did you start?</string>
+    <string name="setup_phrase_started_someone">What did %1$s start?</string>
+    <string name="setup_phrase_started_them">What did they start?</string>
+    <string name="setup_phrase_started_ours">What did you start together?</string>
     <string name="setup_phrase_achieved">What did you do?</string>
+    <string name="setup_phrase_achieved_someone">What did %1$s do?</string>
+    <string name="setup_phrase_achieved_them">What did they do?</string>
+    <string name="setup_phrase_achieved_ours">What did you do together?</string>
     <string name="setup_phrase_other">What happened?</string>
     <string name="setup_phrase_anniversary">What are you marking?</string>
+    <string name="setup_phrase_helper">Finish the sentence. We’ll use it to talk about it naturally.</string>
     <string name="setup_prefix_i_started">I started</string>
     <string name="setup_prefix_we_started">We started</string>
     <string name="setup_prefix_someone_started">%1$s started</string>
@@ -181,8 +189,10 @@
     <string name="setup_date_anniversary_other">When was it?</string>
     <string name="setup_date_started_mine">When did you start it?</string>
     <string name="setup_date_started_them">When did they start it?</string>
+    <string name="setup_date_started_ours">When did you start it together?</string>
     <string name="setup_date_achieved_mine">When did you do it?</string>
     <string name="setup_date_achieved_them">When did they do it?</string>
+    <string name="setup_date_achieved_ours">When did you do it together?</string>
     <string name="setup_date_remembrance">Which day would you like to remember?</string>
     <string name="setup_date_other">When was it?</string>
     <string name="setup_helper_birthday">We’ll celebrate every birthday, plus the round numbers in between.</string>
