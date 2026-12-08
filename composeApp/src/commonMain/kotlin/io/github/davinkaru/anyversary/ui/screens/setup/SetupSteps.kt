@@ -197,10 +197,10 @@ internal fun KindStep(onPick: (MomentKind) -> Unit) {
         val perRow = if (LocalDensity.current.fontScale > 1.3f) 1 else 2
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             KindOptions.chunked(perRow).forEach { row ->
-                // Cards in a row share one height, and every row is at least as tall as the tallest
-                // card at the usual text size, so the grid reads as even tiles.
+                // Cards in a row share one height, at least 128 dp, so the grid reads as even tiles and
+                // grows rather than clips when the text is large.
                 Row(Modifier.height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { option -> KindCard(option, Modifier.weight(1f).fillMaxHeight().heightIn(min = 184.dp)) { onPick(option.kind) } }
+                    row.forEach { option -> KindCard(option, Modifier.weight(1f).fillMaxHeight().heightIn(min = 128.dp)) { onPick(option.kind) } }
                     if (row.size < perRow) Spacer(Modifier.weight(1f))
                 }
             }
@@ -213,25 +213,28 @@ private fun KindCard(option: KindOption, modifier: Modifier, onClick: () -> Unit
     val colour = option.kind.defaultColour.toColor()
     val title = stringResource(option.title)
     val subtitle = stringResource(option.subtitle)
+    val shape = RoundedCornerShape(22.dp)
     Column(
         modifier
-            .focusRing(20.dp)
-            .clip(RoundedCornerShape(20.dp))
-            .background(palette.tintedSurface(colour, 0.16f))
+            .focusRing(22.dp)
+            .clip(shape)
+            .background(colour.copy(alpha = 0.10f))
+            .border(1.dp, colour.copy(alpha = 0.25f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = "$title. $subtitle" }
-            .padding(14.dp),
+            .padding(18.dp),
         verticalArrangement = Arrangement.SpaceBetween,
     ) {
-        // The illustration sits above the words, never under them. The sprig never moves.
+        // The illustration sits above the words, never under them, tucked into the corner. The
+        // sprig never moves.
         Illustration(
             id = option.kind.defaultIllustrationId,
             colour = colour,
             still = option.kind == MomentKind.REMEMBRANCE,
-            modifier = Modifier.size(64.dp),
+            modifier = Modifier.offset(x = (-6).dp, y = (-6).dp).size(46.dp),
         )
-        Column(Modifier.padding(top = 8.dp)) {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text)
+        Column(Modifier.padding(top = 8.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp, lineHeight = 21.sp, fontWeight = FontWeight.Medium), color = palette.text)
             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = palette.textOnTint)
         }
     }
