@@ -6,6 +6,16 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.ui.text.TextStyle
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.FlowRow
+import io.github.davinkaru.anyversary.ui.components.RowDivider
+import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.AppSwitch
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
@@ -340,6 +350,7 @@ private fun SubPage(onBack: () -> Unit, content: @Composable () -> Unit) {
     }
 }
 
+@OptIn(ExperimentalLayoutApi::class)
 @Composable
 private fun MainPage(
     moment: Moment,
@@ -355,16 +366,19 @@ private fun MainPage(
     val settings by services.preferences.settings.collectAsState()
     val colour = moment.colour.toColor()
 
-    Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // Back, the moment's name centred, and Save in the moment's colour.
+    Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
         IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
-        Spacer(Modifier.width(4.dp))
         Text(
             moment.title,
-            style = MaterialTheme.typography.headlineSmall,
+            style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 26.sp),
             color = palette.text,
-            modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
+            textAlign = TextAlign.Center,
+            maxLines = 2,
+            overflow = TextOverflow.Ellipsis,
+            modifier = Modifier.weight(1f).padding(horizontal = 4.dp).focusOnOpen().semantics { heading() },
         )
-        QuietButton(stringResource(Res.string.action_save), onClick = onSave)
+        QuietButton(stringResource(Res.string.action_save), onClick = onSave, colour = colour, weight = FontWeight.SemiBold)
     }
     Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
         if (saveFailed) {
@@ -375,43 +389,64 @@ private fun MainPage(
                 modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
             )
         }
-        SettingsRow(stringResource(Res.string.moment_row_date), MomentWording.date(moment)) { onOpen(SettingsPage.DETAILS) }
-        SettingsRow(stringResource(Res.string.moment_row_kind), kindValue(moment)) { onOpen(SettingsPage.KIND) }
-        val illustration = moment.illustrationId?.let { IllustrationCatalog[it] }
-        SettingsRow(
-            stringResource(Res.string.moment_row_illustration),
-            illustration?.name ?: stringResource(Res.string.moment_row_no_illustration),
-            leading = illustration?.let { info -> @Composable { Illustration(info.id, colour, Modifier.size(40.dp).clearAndSetSemantics { }, still = true) } },
-        ) { onOpen(SettingsPage.ILLUSTRATION) }
-        SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp)) { onOpen(SettingsPage.HEADS_UP) }
-        val rules = MilestoneRules.forMoment(moment, settings.milestones)
-        SettingsRow(
-            stringResource(Res.string.settings_milestones_row),
-            milestonesSummary(rules),
-            detail = stringResource(if (moment.followsDefaults) Res.string.moment_milestones_defaults else Res.string.moment_milestones_own),
-        ) { onOpen(SettingsPage.MILESTONES) }
-        if (moment.kind == MomentKind.REMEMBRANCE) {
-            SwitchRow(stringResource(Res.string.moment_row_quote), moment.remembranceQuotes) { onChange(moment.copy(remembranceQuotes = it)) }
+        // One card of rows: what each part is on the left, its value on the right.
+        ChoicesCard {
+            SettingsRow(stringResource(Res.string.moment_row_date), MomentWording.date(moment)) { onOpen(SettingsPage.DETAILS) }
+            RowDivider()
+            SettingsRow(stringResource(Res.string.moment_row_kind), kindValue(moment)) { onOpen(SettingsPage.KIND) }
+            RowDivider()
+            val rules = MilestoneRules.forMoment(moment, settings.milestones)
+            SettingsRow(
+                stringResource(Res.string.settings_milestones_row),
+                milestonesSummary(rules),
+                detail = stringResource(if (moment.followsDefaults) Res.string.moment_milestones_defaults else Res.string.moment_milestones_own),
+                chevron = true,
+            ) { onOpen(SettingsPage.MILESTONES) }
+            RowDivider()
+            val illustration = moment.illustrationId?.let { IllustrationCatalog[it] }
+            SettingsRow(
+                stringResource(Res.string.moment_row_illustration),
+                illustration?.name ?: stringResource(Res.string.moment_row_no_illustration),
+                thumbnail = illustration?.let { info -> @Composable { Illustration(info.id, colour, Modifier.size(30.dp).clearAndSetSemantics { }, still = true) } },
+            ) { onOpen(SettingsPage.ILLUSTRATION) }
+            RowDivider()
+            SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp)) { onOpen(SettingsPage.HEADS_UP) }
+            if (moment.kind == MomentKind.REMEMBRANCE) {
+                RowDivider()
+                SwitchRow(stringResource(Res.string.moment_row_quote), moment.remembranceQuotes) { onChange(moment.copy(remembranceQuotes = it)) }
+            }
         }
 
         Text(
             stringResource(Res.string.moment_row_colour),
-            style = MaterialTheme.typography.titleMedium,
-            color = palette.text,
-            modifier = Modifier.padding(top = 24.dp, bottom = 12.dp).semantics { heading() },
+            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = palette.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
         )
-        val perRow = if (LocalDensity.current.fontScale > 1.3f) 2 else 3
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
-            MomentColour.entries.chunked(perRow).forEach { row ->
-                Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    row.forEach { option -> Swatch(option, option == moment.colour, Modifier.weight(1f), flood) { onChange(moment.copy(colour = option)) } }
-                    repeat(perRow - row.size) { Spacer(Modifier.weight(1f)) }
-                }
+        // All six in one row, as small circles; the name is read out rather than shown.
+        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            MomentColour.entries.forEach { option ->
+                Swatch(option, option == moment.colour, Modifier, flood, compact = true) { onChange(moment.copy(colour = option)) }
             }
         }
 
         Spacer(Modifier.height(28.dp))
-        QuietButton(stringResource(Res.string.moment_delete), onClick = onDelete, colour = palette.warning)
+        // Centred across the page, quietly in the warning colour.
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = MinTouchTarget)
+                .focusRing(12.dp)
+                .clip(RoundedCornerShape(12.dp))
+                .clickable(role = Role.Button, onClick = onDelete),
+            contentAlignment = Alignment.Center,
+        ) {
+            Text(
+                stringResource(Res.string.moment_delete),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                color = palette.warning,
+            )
+        }
         Spacer(Modifier.height(32.dp))
     }
 }
@@ -419,36 +454,48 @@ private fun MainPage(
 private val Moment.followsDefaults: Boolean
     get() = countingIn == null && milestoneExtras == null
 
-/** A row that opens a part of the settings: its name, its current value, read as one button. */
+/**
+ * A row that opens a part of the settings: what it is on the left, its value on the right (after a
+ * small [thumbnail] for the illustration), read as one button. Only rows that open a page of
+ * choices of their own ([chevron]) show a chevron.
+ */
 @Composable
 private fun SettingsRow(
     title: String,
     value: String,
     detail: String? = null,
-    leading: (@Composable () -> Unit)? = null,
+    thumbnail: (@Composable () -> Unit)? = null,
+    chevron: Boolean = false,
     onClick: () -> Unit,
 ) {
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 64.dp)
-            .focusRing(14.dp)
-            .clip(RoundedCornerShape(14.dp))
+            .heightIn(min = 54.dp)
+            .focusRing(16.dp)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
-            .padding(vertical = 10.dp, horizontal = 4.dp),
+            .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (leading != null) {
-            leading()
-            Spacer(Modifier.width(12.dp))
+        Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.textSecondary)
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), horizontalAlignment = Alignment.End) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                if (thumbnail != null) {
+                    thumbnail()
+                    Spacer(Modifier.width(8.dp))
+                }
+                Text(value, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text, textAlign = TextAlign.End)
+            }
+            if (detail != null) {
+                Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = palette.textSecondary, textAlign = TextAlign.End)
+            }
         }
-        Column(Modifier.weight(1f)) {
-            Text(title, style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
-            Text(value, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-            if (detail != null) Text(detail, style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        if (chevron) {
+            Spacer(Modifier.width(8.dp))
+            ForwardGlyph(palette.textSecondary, Modifier.size(16.dp).clearAndSetSemantics { })
         }
-        ForwardGlyph(palette.textSecondary, Modifier.size(20.dp).clearAndSetSemantics { })
     }
 }
 

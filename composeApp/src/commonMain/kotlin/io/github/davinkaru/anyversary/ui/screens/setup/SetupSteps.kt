@@ -568,7 +568,18 @@ internal fun ColourStep(draft: MomentDraft, flood: ColourFlood?, onChange: (Mome
 }
 
 @Composable
-internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier, flood: ColourFlood? = null, onClick: () -> Unit) {
+internal fun Swatch(
+    colour: MomentColour,
+    selected: Boolean,
+    modifier: Modifier,
+    flood: ColourFlood? = null,
+    compact: Boolean = false,
+    onClick: () -> Unit,
+) {
+    if (compact) {
+        CompactSwatch(colour, selected, modifier, flood, onClick)
+        return
+    }
     val name = stringResource(ColourNames.getValue(colour))
     // The circle's centre on screen, where the page's new colour floods from.
     val centre = remember { mutableStateOf(Offset.Unspecified) }
@@ -599,6 +610,41 @@ internal fun Swatch(colour: MomentColour, selected: Boolean, modifier: Modifier,
         }
         Spacer(Modifier.height(6.dp))
         Text(name, style = MaterialTheme.typography.labelLarge, color = palette.text)
+    }
+}
+
+/**
+ * A swatch for a row of all six colours (a moment's settings): a 44 dp circle with no name shown
+ * (it's still read out), the chosen one inside a 3 dp cream ring, with a tick so the choice never
+ * rests on colour alone. The target is 48 dp.
+ */
+@Composable
+private fun CompactSwatch(colour: MomentColour, selected: Boolean, modifier: Modifier, flood: ColourFlood?, onClick: () -> Unit) {
+    val name = stringResource(ColourNames.getValue(colour))
+    val centre = remember { mutableStateOf(Offset.Unspecified) }
+    Box(
+        modifier
+            .size(MinTouchTarget)
+            .focusRing()
+            .clip(CircleShape)
+            .selectable(selected = selected, role = Role.RadioButton) {
+                if (flood != null && centre.value.isSpecified) flood.from = centre.value
+                onClick()
+            }
+            .semantics { contentDescription = name },
+        contentAlignment = Alignment.Center,
+    ) {
+        Box(
+            Modifier
+                .size(44.dp)
+                .onGloballyPositioned { centre.value = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
+                .clip(CircleShape)
+                .background(colour.toColor())
+                .then(if (selected) Modifier.border(3.dp, palette.text, CircleShape) else Modifier),
+            contentAlignment = Alignment.Center,
+        ) {
+            if (selected) CheckGlyph(palette.background, Modifier.size(18.dp))
+        }
     }
 }
 
