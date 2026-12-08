@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Anyversary app icon, "The thread": not covered by the MPL-2.0; see branding/LICENSE. Drawn from branding/android/ic_launcher_monochrome.svg. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <path
+        android:pathData="M54,0V108"
+        android:strokeColor="#FFFFFF"
+        android:strokeAlpha="0.55"
+        android:strokeWidth="2.16"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M38.16,54a15.84,15.84 0,1 0,31.68,0a15.84,15.84 0,1 0,-31.68,0"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.16" />
+    <path
+        android:pathData="M43.56,54a10.44,10.44 0,1 0,20.88,0a10.44,10.44 0,1 0,-20.88,0"
+        android:fillColor="#FFFFFF"
+        android:fillAlpha="0.34" />
+    <path
+        android:pathData="M50.4,30.24a3.6,3.6 0,1 0,7.2,0a3.6,3.6 0,1 0,-7.2,0"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M48.24,54a5.76,5.76 0,1 0,11.52,0a5.76,5.76 0,1 0,-11.52,0"
+        android:fillColor="#FFFFFF" />
+    <path
+        android:pathData="M50.4,77.76a3.6,3.6 0,1 0,7.2,0a3.6,3.6 0,1 0,-7.2,0"
+        android:fillColor="#FFFFFF" />
+</vector>

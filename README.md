@@ -81,4 +81,6 @@ Anyversary's code is licensed under the [Mozilla Public License 2.0](LICENSE) (M
 
 The illustrations in [`art/`](art/) are dedicated to the public domain under [CC0 1.0 Universal](https://creativecommons.org/publicdomain/zero/1.0/); see [`art/LICENSE`](art/LICENSE).
 
+The Anyversary name and app icon are not covered by the MPL-2.0 or CC0 licences: all rights reserved, used to identify the official app, and forks must use a different name and icon; see [`branding/LICENSE`](branding/LICENSE).
+
 It bundles the [Fraunces](https://github.com/google/fonts/tree/main/ofl/fraunces) and [Inter](https://github.com/google/fonts/tree/main/ofl/inter) typefaces, both under the SIL Open Font License 1.1; see [`fonts/`](fonts/).

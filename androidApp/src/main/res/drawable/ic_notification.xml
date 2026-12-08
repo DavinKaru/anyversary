@@ -1,16 +1,24 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Small notification icon: the Anyversary ring and moment, in white (the system tints it). -->
+<!-- The Anyversary app icon, "The thread": not covered by the MPL-2.0; see branding/LICENSE. Drawn from branding/android/ic_notification.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="24dp"
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <path
-        android:fillColor="#00000000"
-        android:pathData="M4.5,12 a7.5,7.5 0 1,0 15,0 a7.5,7.5 0 1,0 -15,0"
-        android:strokeWidth="2"
-        android:strokeColor="#FFFFFFFF" />
-    <path
-        android:fillColor="#FFFFFFFF"
-        android:pathData="M15.3,6.7 a2.2,2.2 0 1,0 4.4,0 a2.2,2.2 0 1,0 -4.4,0" />
+    <group android:scaleX="0.24" android:scaleY="0.24">
+        <path
+            android:pathData="M50,6v88"
+            android:strokeColor="#FFFFFF"
+            android:strokeWidth="8"
+            android:strokeLineCap="round" />
+        <path
+            android:pathData="M41,17a9,9 0,1 0,18,0a9,9 0,1 0,-18,0"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M35,50a15,15 0,1 0,30,0a15,15 0,1 0,-30,0"
+            android:fillColor="#FFFFFF" />
+        <path
+            android:pathData="M41,83a9,9 0,1 0,18,0a9,9 0,1 0,-18,0"
+            android:fillColor="#FFFFFF" />
+    </group>
 </vector>

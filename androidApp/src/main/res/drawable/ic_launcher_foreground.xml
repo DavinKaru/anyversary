@@ -1,16 +1,31 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Placeholder mark: an amber ring with a single moment on it. -->
+<!-- The Anyversary app icon, "The thread": not covered by the MPL-2.0; see branding/LICENSE. Drawn from branding/android/ic_launcher_foreground.svg. -->
 <vector xmlns:android="http://schemas.android.com/apk/res/android"
     android:width="108dp"
     android:height="108dp"
     android:viewportWidth="108"
     android:viewportHeight="108">
     <path
-        android:fillColor="#00000000"
-        android:pathData="M32,54 a22,22 0 1,0 44,0 a22,22 0 1,0 -44,0"
-        android:strokeWidth="5"
-        android:strokeColor="@color/amber" />
+        android:pathData="M54,0V108"
+        android:strokeColor="#F3F0EC"
+        android:strokeAlpha="0.35"
+        android:strokeWidth="2.16"
+        android:strokeLineCap="round" />
     <path
-        android:fillColor="@color/text_primary"
-        android:pathData="M63.56,38.44 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0" />
+        android:pathData="M37.44,54a16.56,16.56 0,1 0,33.12,0a16.56,16.56 0,1 0,-33.12,0"
+        android:fillColor="#F2B35C"
+        android:fillAlpha="0.14" />
+    <path
+        android:pathData="M43.2,54a10.8,10.8 0,1 0,21.6,0a10.8,10.8 0,1 0,-21.6,0"
+        android:fillColor="#F2B35C"
+        android:fillAlpha="0.25" />
+    <path
+        android:pathData="M50.4,30.24a3.6,3.6 0,1 0,7.2,0a3.6,3.6 0,1 0,-7.2,0"
+        android:fillColor="#E98A9A" />
+    <path
+        android:pathData="M48.24,54a5.76,5.76 0,1 0,11.52,0a5.76,5.76 0,1 0,-11.52,0"
+        android:fillColor="#F2B35C" />
+    <path
+        android:pathData="M50.4,77.76a3.6,3.6 0,1 0,7.2,0a3.6,3.6 0,1 0,-7.2,0"
+        android:fillColor="#B8A4E8" />
 </vector>

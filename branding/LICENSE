@@ -1,0 +1,13 @@
+Anyversary name and app icon
+
+Copyright (c) 2026 the Anyversary project. All rights reserved.
+
+The Anyversary name and the app icon ("The thread") are not covered by the Mozilla Public
+License 2.0 that covers Anyversary's code, nor by the CC0 1.0 dedication that covers the
+illustrations in art/. This applies to every file in this folder and to the copies of the icon
+elsewhere in this repository: the Android launcher and notification drawables
+(androidApp/src/main/res) and the iOS app icon (iosApp/iosApp/Assets.xcassets/AppIcon.appiconset).
+
+They identify the official Anyversary app. You may use them to refer to it, but not for anything
+else. If you distribute a modified version of Anyversary (a fork), it must use a different name
+and a different icon.
