@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.davinkaru.anyversary.resources.setup_colour_celebration
 import io.github.davinkaru.anyversary.resources.setup_colour_preview
@@ -863,8 +864,10 @@ internal fun HeadsUpStep(
             if (willAsk) {
                 Text(
                     stringResource(Res.string.setup_headsup_permission),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
                     color = palette.textOnTint,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp),
                 )
             }
             if (saveFailed) Problem(stringResource(Res.string.setup_save_failed))
@@ -882,20 +885,21 @@ internal fun HeadsUpStep(
                     subtitle = stringResource(subtitle),
                     selected = draft.headsUpOrDefault == choice,
                     colour = colour,
+                    titleSize = 16.sp,
                 ) { onChange(draft.copy(headsUp = choice)) }
             }
         }
         val shown = time
         if (shown != null) {
-            Spacer(Modifier.height(20.dp))
+            Spacer(Modifier.height(24.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     stringResource(Res.string.setup_headsup_time, clockTime(shown)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.text,
-                    modifier = Modifier.weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                    color = palette.textOnTint,
+                    modifier = Modifier.padding(start = 4.dp).weight(1f).semantics { liveRegion = LiveRegionMode.Polite },
                 )
-                QuietButton(stringResource(Res.string.setup_headsup_change_time), onClick = { changingTime = !changingTime })
+                QuietButton(stringResource(Res.string.setup_headsup_change_time), onClick = { changingTime = !changingTime }, size = 14.sp, underline = true)
             }
             if (changingTime) {
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -913,7 +917,7 @@ internal fun HeadsUpStep(
 }
 
 @Composable
-internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, onClick: () -> Unit) {
+internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, titleSize: TextUnit = 15.sp, onClick: () -> Unit) {
     // Chosen: a light wash of the colour (cream at 8%, a moment's colour at 12%) and its edge;
     // otherwise clear, with the 3:1 control edge.
     val wash = colour.copy(alpha = if (colour == palette.text) 0.08f else 0.12f)
@@ -937,7 +941,7 @@ internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colou
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = palette.text)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = titleSize, lineHeight = titleSize * 1.35f, fontWeight = FontWeight.Medium), color = palette.text)
             Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textSecondary)
         }
     }
