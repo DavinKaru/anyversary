@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.resources.motion_preview_label
+import androidx.compose.ui.draw.rotate
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -47,7 +52,6 @@ import io.github.davinkaru.anyversary.resources.motion_still
 import io.github.davinkaru.anyversary.resources.motion_still_sub
 import io.github.davinkaru.anyversary.resources.settings_motion
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
-import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
 import io.github.davinkaru.anyversary.ui.screens.setup.RadioCard
 import io.github.davinkaru.anyversary.ui.theme.IllustrationPlayback
 import io.github.davinkaru.anyversary.ui.theme.LocalIllustrationPlayback
@@ -71,24 +75,44 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
 
     SettingsPage(stringResource(Res.string.settings_motion), onBack) {
         val playback = IllustrationPlayback.resolve(settings.motion, rememberSystemReducedMotion())
+        // The preview: a card tinted amber, the running shoe in its own colours bleeding off the
+        // top-right corner and moving as the choice says.
+        val shape = RoundedCornerShape(22.dp)
         Box(
-            Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(24.dp)).background(amber).clearAndSetSemantics { },
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 150.dp)
+                .clip(shape)
+                .background(amber.copy(alpha = 0.12f).compositeOver(palette.background))
+                .border(1.dp, amber.copy(alpha = 0.25f), shape)
+                .clearAndSetSemantics { },
         ) {
             CompositionLocalProvider(LocalIllustrationPlayback provides playback) {
-                // A new choice starts the preview afresh, so Gentle plays its two cycles again.
+                // A new choice starts the preview afresh, so Gentle plays again.
                 key(settings.motion) {
-                    Illustration("shoe", amber, Modifier.align(Alignment.CenterEnd).offset(x = 24.dp).size(150.dp), mode = IllustrationMode.POSTER)
+                    Illustration(
+                        "shoe",
+                        amber,
+                        Modifier.align(Alignment.TopEnd).offset(x = 110.dp, y = (-30).dp).size(width = 259.dp, height = 200.dp).rotate(-8f),
+                    )
                 }
             }
-            Text(
-                stringResource(Res.string.motion_preview),
-                style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp),
-                color = palette.background,
-                modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp, end = 150.dp),
-            )
+            Column(Modifier.align(Alignment.BottomStart).padding(start = 16.dp, top = 16.dp, bottom = 16.dp, end = 96.dp)) {
+                Text(
+                    stringResource(Res.string.motion_preview_label),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                    color = palette.textOnTint,
+                )
+                Text(
+                    stringResource(Res.string.motion_preview),
+                    style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp),
+                    color = palette.text,
+                )
+            }
         }
 
-        Spacer(Modifier.height(20.dp))
+        // The choices, named as a group.
+        GroupLabel(stringResource(Res.string.settings_motion))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(MotionPreference.FOLLOW_PHONE, Res.string.motion_follow, Res.string.motion_follow_sub),

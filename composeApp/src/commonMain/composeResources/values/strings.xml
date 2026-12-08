@@ -409,6 +409,7 @@
     <string name="motion_still">Still</string>
     <string name="motion_still_sub">Nothing moves, anywhere in the app.</string>
     <string name="motion_note">Remembrance moments never move, whatever you choose here.</string>
+    <string name="motion_preview_label">Preview</string>
     <string name="motion_preview">1,000 days of running</string>
     <string name="notify_when">When reminders arrive</string>
     <string name="notify_time_note">One gentle notification on the day, at this time.</string>
