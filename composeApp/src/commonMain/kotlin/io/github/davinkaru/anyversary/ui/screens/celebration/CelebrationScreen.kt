@@ -6,6 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import androidx.compose.ui.unit.em
+import io.github.davinkaru.anyversary.core.moment.MomentColour
+import kotlin.math.sin
+import kotlin.math.PI
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.layout.layout
@@ -170,7 +176,7 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
 
     val words = remember(moment, milestone) { MomentWording.celebration(moment, milestone) }
     val since = remember(moment) { MomentWording.celebrationSince(moment) }
-    val sentence = listOfNotNull(words.sentence, since).joinToString(", ")
+    val sentence = listOfNotNull(words.sentence, since).joinToString(" ")
     val next = remember(moment, milestone) { engine.nextMilestone(moment, milestone.date) }
 
     Column(Modifier.fillMaxSize().background(palette.tinted(colour)).safeDrawingPadding()) {
@@ -178,74 +184,89 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            Column {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     if (milestone.date == today) stringResource(Res.string.celebration_today) else MomentWording.fullDate(milestone.date),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = palette.textOnTint,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    color = palette.textSecondary,
                 )
                 Text(
                     moment.title,
-                    style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 30.sp),
+                    style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
                     color = palette.text,
                     modifier = Modifier.semantics { heading() },
                 )
             }
             Stage(moment, colour)
-            Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence }) {
-                val wordsStyle = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp)
+            Column(
+                Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence },
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                val wordsStyle = TextStyle(fontFamily = frauncesText(), fontSize = 26.sp, lineHeight = 32.sp)
                 if (words.lead.isNotEmpty()) Text(words.lead, style = wordsStyle, color = palette.text)
-                Text(words.number, style = numberStyle().copy(fontSize = 96.sp, lineHeight = 100.sp), color = colour)
+                Text(words.number, style = numberStyle().copy(fontSize = 96.sp, lineHeight = 0.95.em, letterSpacing = (-3).sp), color = colour)
                 if (words.rest.isNotEmpty()) Text(words.rest, style = wordsStyle, color = palette.text)
                 if (since != null) {
-                    Spacer(Modifier.height(4.dp))
-                    Text(since, style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+                    Text(since, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp), color = palette.textSecondary)
                 }
             }
             factUnits()?.let { units ->
                 val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
                 PerspectiveDeck(deck, colour)
             }
-            if (next != null) {
-                val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(moment, next)
-                Text(
-                    stringResource(Res.string.celebration_next, what, MomentWording.date(next.date)),
-                    style = MaterialTheme.typography.bodyLarge,
-                    color = palette.textOnTint,
-                )
-            }
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            // "Next: 28th birthday on 2 August 2027", centred just above the buttons.
+            if (next != null) {
+                val what = MomentWording.milestoneName(moment, next) ?: MomentWording.milestoneLine(moment, next)
+                Text(
+                    stringResource(Res.string.celebration_next, what, MomentWording.date(next.date)),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    color = palette.textSecondary,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
             val share = when (val owner = moment.owner) {
                 is Owner.Someone -> stringResource(Res.string.celebration_send_to, owner.name)
                 is Owner.Ours -> stringResource(Res.string.celebration_send_to, owner.withName)
                 Owner.Mine -> stringResource(Res.string.celebration_share)
             }
             PrimaryButton(share, onClick = onShare, colour = colour)
-            SecondaryButton(doneLabel, onClick = onDone)
+            // A quiet text button, as the design draws it.
+            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                QuietButton(doneLabel, onClick = onDone, colour = palette.text)
+            }
         }
     }
 }
 
 /**
- * The stage, the full width of the screen: the illustration performing boldly on its right,
- * bleeding off the edge, over a soft ground shadow in the moment's colour, with a few pieces of
- * confetti drifting down. A running shoe sprints with speed streaks sliding in from the left edge
- * behind it. Everything stays inside the stage, clear of the number. Confetti and streaks follow
- * the motion setting: move for a few seconds then rest (Gentle), keep moving (loop), or hold still.
+ * The stage, the full width of the screen: the illustration performing boldly on its right, tilted
+ * and bleeding off the edge, over a soft ground shadow in the moment's colour, with a few pieces of
+ * confetti bobbing in place above it. A running shoe sprints with speed streaks rushing past it
+ * from right to left, each fading in and out. Everything stays inside the stage, clear of the
+ * number. Confetti and streaks follow the motion setting: move for a few seconds then rest
+ * (Gentle), keep moving (loop), or hold still.
  */
 @Composable
 private fun Stage(moment: Moment, colour: Color) {
     val playback = LocalIllustrationPlayback.current
-    val fall = remember { Animatable(0f) }
+    val clock = remember { Animatable(0f) }
     LaunchedEffect(playback) {
         when (playback) {
-            IllustrationPlayback.STILL -> fall.snapTo(0.6f)
-            IllustrationPlayback.GENTLE -> fall.animateTo(1f, tween(5_000, easing = LinearEasing))
-            IllustrationPlayback.LOOP -> fall.animateTo(1f, infiniteRepeatable(tween(5_000, easing = LinearEasing), RepeatMode.Restart))
+            IllustrationPlayback.STILL -> clock.snapTo(0f)
+            // Gentle never runs past five seconds.
+            IllustrationPlayback.GENTLE -> clock.animateTo(STAGE_SECONDS, tween((STAGE_SECONDS * 1000).toInt(), easing = LinearEasing))
+            IllustrationPlayback.LOOP -> clock.animateTo(
+                STAGE_SECONDS,
+                infiniteRepeatable(tween((STAGE_SECONDS * 1000).toInt(), easing = LinearEasing), RepeatMode.Restart),
+            )
         }
     }
-    val pieces = listOf(colour, palette.text, palette.candleLight)
+    val moving = clock.isRunning
+    val lighter = lerp(colour, palette.text, 0.45f)
+    val pieces = listOf(colour, palette.text, MomentColour.ROSE.toColor(), MomentColour.SKY.toColor())
     val streaks = moment.illustrationId == "shoe"
     Box(
         Modifier
@@ -263,41 +284,47 @@ private fun Stage(moment: Moment, colour: Color) {
         contentAlignment = Alignment.CenterEnd,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            // A soft ground shadow under the illustration, in the moment's colour.
-            val shadowWidth = 210.dp.toPx()
+            val t = clock.value
+            // A soft ground shadow on the stage's floor, under the illustration.
+            val shadowWidth = 220.dp.toPx()
             drawOval(
                 colour.copy(alpha = 0.16f),
-                topLeft = Offset(size.width - shadowWidth - 8.dp.toPx(), size.height - 28.dp.toPx()),
-                size = Size(shadowWidth, 20.dp.toPx()),
+                topLeft = Offset(size.width - shadowWidth - 10.dp.toPx(), size.height - 22.dp.toPx()),
+                size = Size(shadowWidth, 22.dp.toPx()),
             )
-            // Speed streaks behind a running shoe, sliding in from the left edge.
+            // Speed streaks behind a running shoe, rushing right to left and fading in and out.
             if (streaks) {
-                val slide = when (playback) {
-                    IllustrationPlayback.LOOP -> (fall.value * 3f) % 1f
-                    else -> fall.value
-                }
-                val drift = -28.dp.toPx() * (1f - slide)
-                STREAKS.forEach { (y, from, length, alpha) ->
-                    val start = Offset(from * size.width + drift, y * size.height)
+                STREAKS.forEachIndexed { i, streak ->
+                    val phase = if (moving) (((t - streak.delay) / STREAK_SECONDS) % 1f + 1f) % 1f else 0.5f
+                    val shown = if (moving && t < streak.delay) 0f else sin(phase * PI.toFloat())
+                    val drift = (50f - 130f * phase).dp.toPx()
+                    val start = Offset(streak.from * size.width + drift, streak.y * size.height)
                     drawLine(
-                        colour.copy(alpha = alpha),
+                        (if (i % 2 == 0) colour else lighter).copy(alpha = 0.85f * shown),
                         start = start,
-                        end = start + Offset(length * size.width, 0f),
-                        strokeWidth = 7.dp.toPx(),
+                        end = start + Offset(streak.length * size.width, 0f),
+                        strokeWidth = streak.thickness.dp.toPx(),
                         cap = StrokeCap.Round,
                     )
                 }
             }
-            // Confetti: each piece falls from above the stage to below it, wrapping round.
-            CONFETTI.forEachIndexed { i, (x, start, turn) ->
-                val y = ((start + fall.value) % 1f) * (size.height + 40f) - 20f
-                rotate(turn * 360f * fall.value + i * 40f, pivot = Offset(x * size.width, y)) {
-                    drawRect(pieces[i % pieces.size].copy(alpha = 0.85f), topLeft = Offset(x * size.width, y), size = Size(6.dp.toPx(), 10.dp.toPx()))
+            // Confetti bobbing in place, up and to the right, above the illustration.
+            CONFETTI.forEachIndexed { i, piece ->
+                val wave = sin((t / CONFETTI_SECONDS + piece.phase) * 2f * PI.toFloat())
+                val x = piece.x * size.width + 2.dp.toPx() * wave
+                val y = piece.y * size.height - 6.dp.toPx() * wave
+                rotate(25f * wave + piece.turn, pivot = Offset(x, y)) {
+                    drawRoundRect(
+                        pieces[i % pieces.size].copy(alpha = 0.9f),
+                        topLeft = Offset(x, y),
+                        size = Size(piece.w.dp.toPx(), piece.h.dp.toPx()),
+                        cornerRadius = CornerRadius(1.5.dp.toPx()),
+                    )
                 }
             }
         }
         moment.illustrationId?.let { id ->
-            Illustration(id, colour, Modifier.size(StageIllustration).offset(x = StageBleed, y = (-8).dp))
+            Illustration(id, colour, Modifier.size(StageIllustration).offset(x = StageBleed, y = (-8).dp).rotate(-9f))
         }
     }
 }
@@ -307,21 +334,35 @@ private val StageMargin = 20.dp
 private val StageIllustration = 230.dp
 private val StageBleed = 36.dp
 
-/** Speed streaks: how far down the stage (0–1), where they start and how long they are (0–1 of its width), and how strong. */
-private data class Streak(val y: Float, val from: Float, val length: Float, val alpha: Float)
+/** How long the stage moves under Gentle (no more than five seconds), a streak's pass, and a confetti bob. */
+private const val STAGE_SECONDS = 5f
+private const val STREAK_SECONDS = 2.6f
+private const val CONFETTI_SECONDS = 4f
+
+/**
+ * Speed streaks: how far down the stage (0–1), where they start and how long they are (0–1 of its
+ * width), how thick (dp), and how long after the others each sets off (s).
+ */
+private data class Streak(val y: Float, val from: Float, val length: Float, val thickness: Float, val delay: Float)
 
 private val STREAKS = listOf(
-    Streak(0.46f, -0.05f, 0.40f, 0.55f),
-    Streak(0.57f, 0.08f, 0.30f, 0.75f),
-    Streak(0.69f, -0.05f, 0.46f, 0.45f),
-    Streak(0.80f, 0.03f, 0.35f, 0.65f),
-    Streak(0.91f, -0.05f, 0.28f, 0.45f),
+    Streak(0.46f, -0.05f, 0.40f, 8f, 0f),
+    Streak(0.57f, 0.08f, 0.30f, 6f, 0.35f),
+    Streak(0.69f, -0.05f, 0.46f, 10f, 0.15f),
+    Streak(0.80f, 0.03f, 0.35f, 6f, 0.7f),
+    Streak(0.91f, -0.05f, 0.28f, 8f, 0.5f),
 )
 
-/** Confetti: across the stage (0–1), where in its fall it starts (0–1), and how far it turns. */
+/** Confetti: where it rests (0–1 across and down the stage), its size (dp), tilt and where in its bob it starts. */
+private data class Confetto(val x: Float, val y: Float, val w: Float, val h: Float, val turn: Float, val phase: Float)
+
 private val CONFETTI = listOf(
-    Triple(0.12f, 0.1f, 1.0f), Triple(0.24f, 0.55f, -0.8f), Triple(0.38f, 0.3f, 0.6f),
-    Triple(0.66f, 0.75f, -1.2f), Triple(0.78f, 0.2f, 0.9f), Triple(0.9f, 0.6f, -0.5f),
+    Confetto(0.52f, 0.10f, 10f, 5f, 12f, 0.0f),
+    Confetto(0.62f, 0.28f, 7f, 7f, -20f, 0.3f),
+    Confetto(0.70f, 0.06f, 6f, 6f, 30f, 0.55f),
+    Confetto(0.80f, 0.22f, 10f, 5f, -8f, 0.2f),
+    Confetto(0.88f, 0.12f, 6f, 6f, 18f, 0.75f),
+    Confetto(0.58f, 0.36f, 7f, 7f, -32f, 0.45f),
 )
 
 /**
