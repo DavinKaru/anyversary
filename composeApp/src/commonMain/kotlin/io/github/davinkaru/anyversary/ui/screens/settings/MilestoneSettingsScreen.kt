@@ -6,6 +6,19 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.resources.milestones_months_examples
+import io.github.davinkaru.anyversary.resources.milestones_weeks_examples
+import io.github.davinkaru.anyversary.resources.milestones_days_examples
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
+import kotlinx.datetime.plus
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -39,10 +52,8 @@ import io.github.davinkaru.anyversary.resources.milestones_intro
 import io.github.davinkaru.anyversary.resources.milestones_sample_coming_up
 import io.github.davinkaru.anyversary.resources.milestones_title
 import io.github.davinkaru.anyversary.ui.MomentsState
-import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.MilestoneChoices
 import io.github.davinkaru.anyversary.ui.components.MilestonesComingUp
-import io.github.davinkaru.anyversary.ui.components.milestoneHint
 import io.github.davinkaru.anyversary.ui.rememberMoments
 import io.github.davinkaru.anyversary.ui.screens.rememberToday
 import io.github.davinkaru.anyversary.ui.theme.palette
@@ -67,28 +78,36 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
     val engine = services.reminders.milestones
     val today = rememberToday { services.reminders.today() }
     val rules = settings.milestones
-    // The sample: Sam, 9,988 days old today, so something is always about to arrive.
+    // The sample: something started eight years ago, two weeks from today's date, so its eighth
+    // year is about to arrive and its days and weeks have round numbers soon after.
     val sample = remember(today) {
         Moment(
             id = MomentId("sample"),
-            title = "Sam’s birthday",
-            phrase = null,
-            date = today.minus(9_988, DateTimeUnit.DAY),
-            kind = MomentKind.BIRTHDAY,
-            owner = Owner.Someone("Sam"),
+            title = "A moment",
+            phrase = "something",
+            date = today.plus(14, DateTimeUnit.DAY).minus(8, DateTimeUnit.YEAR),
+            kind = MomentKind.STARTED,
+            owner = Owner.Mine,
             headsUp = HeadsUp.NONE,
         )
     }
+    val sampleMonth = MomentWording.date(sample.copy(datePrecision = DatePrecision.MONTH))
     val custom = (moments as? MomentsState.Loaded)?.moments?.count { MilestoneDifferences.hasOwnChoices(it) } ?: 0
     // Opening Extras retires the reveal's tip about them for good.
     LaunchedEffect(Unit) {
         if (!services.preferences.settings.value.extrasTipDone) services.preferences.update { it.copy(extrasTipDone = true) }
     }
     val sticky = LocalDensity.current.fontScale < 1.5f
+    val examples = mapOf(
+        CountingUnit.DAYS to stringResource(Res.string.milestones_days_examples),
+        CountingUnit.WEEKS to stringResource(Res.string.milestones_weeks_examples),
+        CountingUnit.MONTHS to stringResource(Res.string.milestones_months_examples),
+        CountingUnit.FULL_MOONS to stringResource(Res.string.milestones_months_examples),
+    )
 
     @Composable
     fun ComingUp() = MilestonesComingUp(
-        title = stringResource(Res.string.milestones_sample_coming_up),
+        title = stringResource(Res.string.milestones_sample_coming_up, sampleMonth),
         moment = sample,
         rules = rules,
         engine = engine,
@@ -100,13 +119,25 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
     Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
         SettingsHeader(stringResource(Res.string.milestones_title), onBack)
         Column(Modifier.padding(horizontal = 20.dp)) {
-            Text(stringResource(Res.string.milestones_intro), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
-            if (custom > 0) {
-                Spacer(Modifier.height(8.dp))
-                ChoicesCard {
-                    NavRow(pluralStringResource(Res.plurals.milestones_custom_count, custom, custom), onClick = onOpenCustom)
-                }
-            }
+            // The intro, then (when some moments have their own choices) a link to them in the same line.
+            val intro = stringResource(Res.string.milestones_intro)
+            val customLink = if (custom > 0) pluralStringResource(Res.plurals.milestones_custom_count, custom, custom) else null
+            Text(
+                buildAnnotatedString {
+                    append(intro)
+                    if (customLink != null) {
+                        append(" ")
+                        withLink(
+                            LinkAnnotation.Clickable(
+                                tag = "custom",
+                                styles = TextLinkStyles(SpanStyle(color = palette.text, textDecoration = TextDecoration.Underline)),
+                            ) { onOpenCustom() },
+                        ) { append(customLink) }
+                    }
+                },
+                style = MaterialTheme.typography.bodyLarge,
+                color = palette.textOnTint,
+            )
             Spacer(Modifier.height(16.dp))
             if (sticky) ComingUp()
         }
@@ -120,7 +151,8 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
                         services.reminders.refresh()
                     }
                 },
-                hint = { unit -> milestoneHint(sample, rules, engine, today, unit) },
+                // The defaults show what each way of counting brings, on or off.
+                hint = { unit -> examples[unit] },
             )
             Spacer(Modifier.height(40.dp))
         }

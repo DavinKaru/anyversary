@@ -426,7 +426,10 @@
         <item quantity="one">%1$d moment uses custom settings</item>
         <item quantity="other">%1$d moments use custom settings</item>
     </plurals>
-    <string name="milestones_sample_coming_up">Coming up for a moment like Sam’s birthday</string>
+    <string name="milestones_sample_coming_up">Coming up for a moment from %1$s</string>
+    <string name="milestones_days_examples">1,000 days · 3,000 days · 10,000 days</string>
+    <string name="milestones_weeks_examples">100 weeks · 300 weeks</string>
+    <string name="milestones_months_examples">100 months · 200 months</string>
     <string name="custom_title">Custom settings</string>
     <string name="custom_reset_all">Reset all to my defaults</string>
     <string name="custom_view">View</string>

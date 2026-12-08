@@ -304,7 +304,8 @@ private fun firstWith(moment: Moment, engine: MilestoneEngine, today: LocalDate,
 private fun GroupTitle(text: String) {
     Text(
         text,
-        style = MaterialTheme.typography.titleMedium,
+        style = MaterialTheme.typography.titleSmall,
+        // The lighter secondary tone, so it holds its contrast on a moment's tinted page too.
         color = palette.textOnTint,
         modifier = Modifier.padding(top = 24.dp, bottom = 4.dp).semantics { heading() },
     )
