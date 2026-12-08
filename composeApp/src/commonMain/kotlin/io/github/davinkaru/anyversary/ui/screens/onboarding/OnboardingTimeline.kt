@@ -16,7 +16,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.wrapContentHeight
@@ -45,7 +44,6 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -53,15 +51,9 @@ import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.core.moment.MomentColour
-import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_description
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_1
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_10
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_11
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_12
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_13
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_14
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_15
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_2
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_3
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_4
@@ -70,49 +62,70 @@ import io.github.davinkaru.anyversary.resources.onboarding_snippet_6
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_7
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_8
 import io.github.davinkaru.anyversary.resources.onboarding_snippet_9
-import io.github.davinkaru.anyversary.resources.onboarding_snippet_description
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_10
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_11
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_12
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_13
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_14
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_15
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_1
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_2
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_3
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_4
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_5
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_6
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_7
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_8
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_9
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_10
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_11
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_12
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_13
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_14
+import io.github.davinkaru.anyversary.resources.onboarding_snippet_when_15
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
-import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
 import kotlinx.coroutines.delay
-import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** One row of the snippet: its sentence, colour, illustration and date. */
-private class SnippetRow(val text: StringResource, val colour: MomentColour, val illustration: String, val date: LocalDate)
+/** One row of the snippet: its sentence, when it falls, colour and illustration. */
+private class SnippetRow(val text: StringResource, val whenItFalls: StringResource, val colour: MomentColour, val illustration: String)
 
-/** Fifteen moments, ending on the three the snippet comes to rest on. */
+/**
+ * Fifteen moments, newest first: a few still to come, then back into the past, ending on the three
+ * the snippet comes to rest on.
+ */
 private val ROWS = listOf(
-    SnippetRow(Res.string.onboarding_snippet_1, MomentColour.ROSE, "cake", LocalDate(2026, 3, 4)),
-    SnippetRow(Res.string.onboarding_snippet_2, MomentColour.SAND, "pot", LocalDate(2026, 3, 29)),
-    SnippetRow(Res.string.onboarding_snippet_3, MomentColour.SKY, "box", LocalDate(2026, 4, 17)),
-    SnippetRow(Res.string.onboarding_snippet_4, MomentColour.ROSE, "balloons", LocalDate(2026, 5, 9)),
-    SnippetRow(Res.string.onboarding_snippet_5, MomentColour.AMBER, "keys", LocalDate(2026, 6, 2)),
-    SnippetRow(Res.string.onboarding_snippet_6, MomentColour.SAGE, "gradcap", LocalDate(2026, 6, 28)),
-    SnippetRow(Res.string.onboarding_snippet_7, MomentColour.LILAC, "footprints", LocalDate(2026, 7, 21)),
-    SnippetRow(Res.string.onboarding_snippet_8, MomentColour.LILAC, "hearts", LocalDate(2026, 8, 14)),
-    SnippetRow(Res.string.onboarding_snippet_9, MomentColour.SAGE, "lotus", LocalDate(2026, 9, 3)),
-    SnippetRow(Res.string.onboarding_snippet_10, MomentColour.SKY, "guitar", LocalDate(2026, 9, 26)),
-    SnippetRow(Res.string.onboarding_snippet_11, MomentColour.AMBER, "briefcase", LocalDate(2026, 10, 12)),
-    SnippetRow(Res.string.onboarding_snippet_12, MomentColour.SKY, "book", LocalDate(2026, 11, 1)),
-    SnippetRow(Res.string.onboarding_snippet_13, MomentColour.LILAC, "rings", LocalDate(2026, 11, 19)),
-    SnippetRow(Res.string.onboarding_snippet_14, MomentColour.AMBER, "shoe", LocalDate(2026, 12, 6)),
-    SnippetRow(Res.string.onboarding_snippet_15, MomentColour.SKY, "house", LocalDate(2026, 12, 18)),
+    SnippetRow(Res.string.onboarding_snippet_1, Res.string.onboarding_snippet_when_1, MomentColour.ROSE, "balloons"),
+    SnippetRow(Res.string.onboarding_snippet_2, Res.string.onboarding_snippet_when_2, MomentColour.AMBER, "keys"),
+    SnippetRow(Res.string.onboarding_snippet_3, Res.string.onboarding_snippet_when_3, MomentColour.SKY, "plane"),
+    SnippetRow(Res.string.onboarding_snippet_4, Res.string.onboarding_snippet_when_4, MomentColour.ROSE, "campfire"),
+    SnippetRow(Res.string.onboarding_snippet_5, Res.string.onboarding_snippet_when_5, MomentColour.SAGE, "sprout"),
+    SnippetRow(Res.string.onboarding_snippet_6, Res.string.onboarding_snippet_when_6, MomentColour.LILAC, "rings"),
+    SnippetRow(Res.string.onboarding_snippet_7, Res.string.onboarding_snippet_when_7, MomentColour.LILAC, "book"),
+    SnippetRow(Res.string.onboarding_snippet_8, Res.string.onboarding_snippet_when_8, MomentColour.SAGE, "medal"),
+    SnippetRow(Res.string.onboarding_snippet_9, Res.string.onboarding_snippet_when_9, MomentColour.AMBER, "dog"),
+    SnippetRow(Res.string.onboarding_snippet_10, Res.string.onboarding_snippet_when_10, MomentColour.SAGE, "gradcap"),
+    SnippetRow(Res.string.onboarding_snippet_11, Res.string.onboarding_snippet_when_11, MomentColour.SAND, "sprig"),
+    SnippetRow(Res.string.onboarding_snippet_12, Res.string.onboarding_snippet_when_12, MomentColour.ROSE, "guitar"),
+    SnippetRow(Res.string.onboarding_snippet_13, Res.string.onboarding_snippet_when_13, MomentColour.LILAC, "hearts"),
+    SnippetRow(Res.string.onboarding_snippet_14, Res.string.onboarding_snippet_when_14, MomentColour.AMBER, "shoe"),
+    SnippetRow(Res.string.onboarding_snippet_15, Res.string.onboarding_snippet_when_15, MomentColour.SKY, "house"),
 )
 
 /** How many rows the window shows. */
 private const val WINDOW_ROWS = 3
 
-/** The first run of digits (with their commas): the number to colour. */
-private val NUMBER = Regex("[0-9][0-9,]*")
+/** The number and its unit ("1,000 days", or just "5" in "Mia turns 5"): the part to colour. */
+private val NUMBER = Regex("[0-9][0-9,]*(?: (?:days?|weeks?|months?|years?|full moons?)\\b)?")
 
 /**
  * Onboarding's timeline snippet: fifteen moments in the Timeline's own style (the thread, a still
- * illustration on each row, the number in the moment's colour, the date on the right) in a window
- * three rows tall with faded edges. It holds for 1.6 s, then glides down the thread over about
+ * illustration on each row, the number and its unit in the moment's colour, when it falls on the
+ * right) in a window three rows tall with faded edges. It holds for 1.6 s, then glides down the thread over about
  * 3.4 s (quick at first, then a long settle) to rest on the last three. It plays once. With
  * reduced motion it shows the last three straight away. Screen readers hear one description of
  * those three.
@@ -121,8 +134,8 @@ private val NUMBER = Regex("[0-9][0-9,]*")
 internal fun OnboardingTimeline(modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     val density = LocalDensity.current
-    // Rows keep one height (one line each) so the window is exactly three rows, at any text size.
-    val rowHeight = 56.dp * density.fontScale.coerceAtLeast(1f)
+    // Rows keep one height (room for two lines) so the window is exactly three rows, at any text size.
+    val rowHeight = 72.dp * density.fontScale.coerceAtLeast(1f)
     val travel = with(density) { (rowHeight * (ROWS.size - WINDOW_ROWS)).toPx() }
     var played by rememberSaveable { mutableStateOf(false) }
     val progress = remember { Animatable(if (played || reduced) 1f else 0f) }
@@ -149,7 +162,7 @@ internal fun OnboardingTimeline(modifier: Modifier = Modifier) {
             .drawWithContent {
                 drawContent()
                 drawRect(
-                    Brush.verticalGradient(0f to Color.Transparent, 0.22f to Color.Black, 0.78f to Color.Black, 1f to Color.Transparent),
+                    Brush.verticalGradient(0f to Color.Transparent, 0.22f to Color.Black, 0.82f to Color.Black, 1f to Color.Transparent),
                     blendMode = BlendMode.DstIn,
                 )
             },
@@ -161,8 +174,8 @@ internal fun OnboardingTimeline(modifier: Modifier = Modifier) {
                 .graphicsLayer { translationY = -travel * progress.value }
                 // The thread runs behind every row's illustration.
                 .drawBehind {
-                    val x = 20.dp.toPx() + 17.dp.toPx()
-                    drawLine(thread, Offset(x, 0f), Offset(x, size.height), 1.5.dp.toPx())
+                    val x = 20.dp.toPx()
+                    drawLine(thread, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
                 },
         ) {
             ROWS.forEach { row -> SnippetLine(row, rowHeight) }
@@ -175,12 +188,12 @@ private fun SnippetLine(row: SnippetRow, height: androidx.compose.ui.unit.Dp) {
     val colour = row.colour.toColor()
     val text = stringResource(row.text)
     val number = NUMBER.find(text)
-    Row(
-        Modifier.fillMaxWidth().height(height).padding(horizontal = 20.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(34.dp).background(palette.background, CircleShape), contentAlignment = Alignment.Center) {
-            Illustration(row.illustration, colour, Modifier.size(30.dp), still = true)
+    Row(Modifier.fillMaxWidth().height(height), verticalAlignment = Alignment.CenterVertically) {
+        // A 40 dp column with the thread through its middle and a 36 dp disc over it.
+        Box(Modifier.width(40.dp), contentAlignment = Alignment.Center) {
+            Box(Modifier.size(36.dp).background(palette.background, CircleShape), contentAlignment = Alignment.Center) {
+                Illustration(row.illustration, colour, Modifier.size(30.dp), still = true)
+            }
         }
         Spacer(Modifier.width(14.dp))
         Text(
@@ -193,13 +206,18 @@ private fun SnippetLine(row: SnippetRow, height: androidx.compose.ui.unit.Dp) {
                     append(text.substring(number.range.last + 1))
                 }
             },
-            style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.sp),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 17.sp, lineHeight = 23.sp),
             color = palette.text,
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.weight(1f),
         )
-        Spacer(Modifier.width(12.dp))
-        Text(MomentWording.shortDate(row.date), style = MaterialTheme.typography.bodySmall, color = palette.textSecondary, maxLines = 1)
+        Spacer(Modifier.width(14.dp))
+        Text(
+            stringResource(row.whenItFalls),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = palette.textSecondary,
+            maxLines = 1,
+        )
     }
 }
