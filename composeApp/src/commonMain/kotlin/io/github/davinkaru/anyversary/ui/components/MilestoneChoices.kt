@@ -410,12 +410,13 @@ fun <T> Segmented(
 ) {
     Row(
         modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(RoundedCornerShape(14.dp))
             .background(palette.background)
-            .border(1.5.dp, palette.controlEdge, RoundedCornerShape(18.dp))
-            .padding(4.dp)
+            // A 3:1 edge, as every control's is (the design's hairline edge is too faint).
+            .border(1.dp, palette.controlEdge, RoundedCornerShape(14.dp))
+            .padding(3.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(4.dp),
+        horizontalArrangement = Arrangement.spacedBy(3.dp),
     ) {
         options.forEach { (value, optionLabel) ->
             val on = value == selected
@@ -424,17 +425,17 @@ fun <T> Segmented(
                 Modifier
                     .weight(1f)
                     .heightIn(min = MinTouchTarget)
-                    .focusRing(14.dp)
-                    .clip(RoundedCornerShape(14.dp))
+                    .focusRing(11.dp)
+                    .clip(RoundedCornerShape(11.dp))
                     .background(if (on) accent else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
                     .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
-                    .padding(horizontal = 8.dp, vertical = 10.dp),
+                    .padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text(
                     optionLabel,
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
                     color = if (on) palette.background else palette.text,
                     textAlign = TextAlign.Center,
                     // Read once, through the choice's description, when it has one.
