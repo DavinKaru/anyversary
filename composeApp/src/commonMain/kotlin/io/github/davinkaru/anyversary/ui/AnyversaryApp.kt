@@ -13,10 +13,10 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.SharedTransitionLayout
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.navigation.pageSlide
+import io.github.davinkaru.anyversary.ui.navigation.SwipeBackContent
 import io.github.davinkaru.anyversary.ui.navigation.NavigationMove
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.background
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.tween
@@ -88,7 +88,6 @@ fun AnyversaryApp() {
         if (!onboardingSeen && navigator.current != Screen.Onboarding) navigator.resetTo(Screen.Onboarding)
     }
 
-    PlatformBackHandler(enabled = navigator.canGoBack) { navigator.back() }
 
     // A tapped notification opens its screen: the celebration (or remembrance day) on the day,
     // the moment itself for a heads-up. Placeholders until Phase 6.
@@ -109,9 +108,12 @@ fun AnyversaryApp() {
       // Lets a moment's title, number and illustration travel from home into its card and back.
       SharedTransitionLayout(Modifier.fillMaxSize()) {
       CompositionLocalProvider(LocalSharedTransitionScope provides this) {
-        AnimatedContent(
-            targetState = navigator.current,
-            transitionSpec = {
+        // The back stack's pages; a back swipe (iOS edge, Android predictive back) drags the top one away.
+        SwipeBackContent(
+            current = navigator.current,
+            previous = navigator.screens.getOrNull(navigator.screens.lastIndex - 1),
+            onBack = { navigator.back() },
+            transitionSpec = { swipingBack ->
                 when {
                     // Opening a moment from home (and going back): the pages cross-fade while the
                     // moment's parts travel between the tapped row or tile and the card.
@@ -121,6 +123,7 @@ fun AnyversaryApp() {
                         } else {
                             fadeIn(tween(durationMillis = MOMENT_OPEN_MILLIS)) togetherWith fadeOut(tween(durationMillis = MOMENT_OPEN_MILLIS))
                         }
+                    swipingBack -> pageSlide(forward = false, still = reducedMotion)
                     // Opening a screen slides it in; going back slides it away, as the phone's own pages do.
                     navigator.lastMove == NavigationMove.FORWARD -> pageSlide(forward = true, still = reducedMotion)
                     navigator.lastMove == NavigationMove.BACK -> pageSlide(forward = false, still = reducedMotion)

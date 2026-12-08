@@ -12,7 +12,7 @@ import io.github.davinkaru.anyversary.ui.components.floodBackground
 import io.github.davinkaru.anyversary.ui.components.ColourFlood
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.navigation.pageSlide
-import androidx.compose.animation.AnimatedContent
+import io.github.davinkaru.anyversary.ui.navigation.SwipeBackContent
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -194,7 +194,9 @@ fun MomentSettingsScreen(
     fun leave() {
         if (changed) confirmDiscard = true else onBack()
     }
-    PlatformBackHandler(enabled = true) { if (page != SettingsPage.MAIN) page = SettingsPage.MAIN else leave() }
+    // On the list, back with unsaved changes asks first; without, the app's own back swipe takes it.
+    // A part of the settings swipes back to the list (below).
+    PlatformBackHandler(enabled = page == SettingsPage.MAIN && changed) { leave() }
 
     val colour = moment.colour.toColor()
     val background = if (moment.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(colour)
@@ -202,10 +204,13 @@ fun MomentSettingsScreen(
     val reducedMotion = LocalReducedMotion.current
     // Picking a colour floods the page from the swatch tapped.
     val flood = rememberColourFlood(background)
-    // A part of the settings slides in over the list and slides away again, as the app's own pages do.
-    AnimatedContent(
-        targetState = page,
-        transitionSpec = { pageSlide(forward = targetState != SettingsPage.MAIN, still = reducedMotion) },
+    // A part of the settings slides in over the list and slides (or is swiped) away again, as the
+    // app's own pages do.
+    SwipeBackContent(
+        current = page,
+        previous = if (page != SettingsPage.MAIN) SettingsPage.MAIN else null,
+        onBack = { page = SettingsPage.MAIN },
+        transitionSpec = { swipingBack -> pageSlide(forward = !swipingBack && targetState != SettingsPage.MAIN, still = reducedMotion) },
         modifier = Modifier.fillMaxSize().floodBackground(flood),
         label = "settings page",
     ) { shown ->

@@ -7,11 +7,19 @@
 package io.github.davinkaru.anyversary.ui
 
 import androidx.compose.runtime.Composable
+import androidx.navigationevent.NavigationEventInfo
+import androidx.navigationevent.compose.NavigationBackHandler
+import androidx.navigationevent.compose.rememberNavigationEventState
 
 /**
- * Platform seam: the system back action. Android: the back button and gesture (including
- * predictive back). iOS has no system back button, so this does nothing there; every screen has its
- * own Back button.
+ * The system back action, for a step back inside one screen (a setup step, an onboarding page,
+ * leaving unsaved changes): Android's back button and gesture, and the iOS swipe from the left
+ * edge. Compose delivers both as the same back events, so there's no platform code. The latest
+ * enabled handler composed wins, so a screen's own handler goes before the app's. Pages that slide
+ * with the finger use [io.github.davinkaru.anyversary.ui.navigation.SwipeBackContent] instead.
  */
 @Composable
-internal expect fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit)
+internal fun PlatformBackHandler(enabled: Boolean, onBack: () -> Unit) {
+    val state = rememberNavigationEventState(NavigationEventInfo.None)
+    NavigationBackHandler(state = state, isBackEnabled = enabled, onBackCompleted = onBack)
+}
