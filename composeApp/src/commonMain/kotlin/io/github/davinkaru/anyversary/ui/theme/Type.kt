@@ -85,14 +85,17 @@ fun inter(): FontFamily = FontFamily(
     inter(FontWeight.SemiBold),
 )
 
-/** Big milestone numbers ("1,000"), with lining, tabular figures so counts don't jitter. */
+/**
+ * Big milestone numbers ("1,000"): Fraunces at its regular weight, drawn a little tight, with
+ * lining, tabular figures so counts don't jitter.
+ */
 @Composable
 fun numberStyle(): TextStyle = TextStyle(
     fontFamily = frauncesDisplay(),
-    fontWeight = FontWeight.SemiBold,
+    fontWeight = FontWeight.Normal,
     fontSize = 96.sp,
     lineHeight = 100.sp,
-    letterSpacing = (-1).sp,
+    letterSpacing = (-2).sp,
     fontFeatureSettings = "lnum, tnum",
 )
 
