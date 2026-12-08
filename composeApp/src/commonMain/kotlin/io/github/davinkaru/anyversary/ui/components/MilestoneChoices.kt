@@ -355,20 +355,32 @@ fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = pa
             if (hint != null) Text(hint, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp), color = palette.textSecondary)
         }
         Spacer(Modifier.width(12.dp))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            modifier = Modifier.clearAndSetSemantics { },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = palette.background,
-                checkedTrackColor = accent,
-                checkedBorderColor = accent,
-                uncheckedThumbColor = palette.controlEdge,
-                uncheckedTrackColor = palette.background,
-                uncheckedBorderColor = palette.controlEdge,
-            ),
-        )
+        AppSwitch(checked, accent, Modifier.clearAndSetSemantics { })
     }
+}
+
+/**
+ * The app's switch, as the design draws it: a 52 × 32 dp track with a 2 dp edge and a 24 dp knob
+ * in both states (Material's off knob is smaller, so it's given empty thumb content to keep it full
+ * size). Off: a clear track showing the card through, edge and knob in the 3:1 control edge. On:
+ * the track in [accent], the knob in the page's dark ink. The row around it is what's tapped.
+ */
+@Composable
+fun AppSwitch(checked: Boolean, accent: Color, modifier: Modifier = Modifier) {
+    Switch(
+        checked = checked,
+        onCheckedChange = null,
+        modifier = modifier,
+        thumbContent = { Spacer(Modifier.size(SwitchDefaults.IconSize)) },
+        colors = SwitchDefaults.colors(
+            checkedThumbColor = palette.background,
+            checkedTrackColor = accent,
+            checkedBorderColor = accent,
+            uncheckedThumbColor = palette.controlEdge,
+            uncheckedTrackColor = Color.Transparent,
+            uncheckedBorderColor = palette.controlEdge,
+        ),
+    )
 }
 
 /**

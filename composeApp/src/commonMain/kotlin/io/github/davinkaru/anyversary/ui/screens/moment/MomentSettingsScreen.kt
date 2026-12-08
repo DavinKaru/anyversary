@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.components.AppSwitch
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
 import io.github.davinkaru.anyversary.ui.components.floodBackground
@@ -35,8 +36,6 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -467,19 +466,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text, modifier = Modifier.weight(1f))
-        Switch(
-            checked = checked,
-            onCheckedChange = null,
-            modifier = Modifier.clearAndSetSemantics { },
-            colors = SwitchDefaults.colors(
-                checkedThumbColor = palette.background,
-                checkedTrackColor = palette.text,
-                checkedBorderColor = palette.text,
-                uncheckedThumbColor = palette.controlEdge,
-                uncheckedTrackColor = palette.background,
-                uncheckedBorderColor = palette.controlEdge,
-            ),
-        )
+        AppSwitch(checked, palette.text, Modifier.clearAndSetSemantics { })
     }
 }
 
