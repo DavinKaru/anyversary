@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.ui.text.style.TextOverflow
+import io.github.davinkaru.anyversary.resources.setup_colour_celebration
+import io.github.davinkaru.anyversary.resources.setup_colour_preview
 import io.github.davinkaru.anyversary.resources.setup_date_achieved_ours
 import io.github.davinkaru.anyversary.resources.setup_date_started_ours
 import io.github.davinkaru.anyversary.resources.setup_phrase_helper
@@ -684,7 +687,7 @@ internal fun ColourStep(draft: MomentDraft, flood: ColourFlood?, onChange: (Mome
                 }
             }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         ColourPreview(draft, colour, services)
     }
 }
@@ -717,21 +720,21 @@ internal fun Swatch(
             .padding(vertical = 6.dp),
         horizontalAlignment = Alignment.CenterHorizontally,
     ) {
+        // The chosen colour fills right up to a 3 dp cream ring.
         Box(
             Modifier
                 .size(68.dp)
                 .onGloballyPositioned { centre.value = it.positionInRoot() + Offset(it.size.width / 2f, it.size.height / 2f) }
-                .then(if (selected) Modifier.border(2.dp, palette.text, CircleShape) else Modifier)
-                .padding(if (selected) 5.dp else 0.dp)
                 .clip(CircleShape)
-                .background(colour.toColor()),
+                .background(colour.toColor())
+                .then(if (selected) Modifier.border(3.dp, palette.text, CircleShape) else Modifier),
             contentAlignment = Alignment.Center,
         ) {
             // A tick as well as the ring, so the choice never rests on colour alone.
-            if (selected) CheckGlyph(palette.background, Modifier.size(26.dp))
+            if (selected) CheckGlyph(palette.background, Modifier.size(24.dp))
         }
-        Spacer(Modifier.height(6.dp))
-        Text(name, style = MaterialTheme.typography.labelLarge, color = palette.text)
+        Spacer(Modifier.height(8.dp))
+        Text(name, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.text)
     }
 }
 
@@ -770,7 +773,10 @@ private fun CompactSwatch(colour: MomentColour, selected: Boolean, modifier: Mod
     }
 }
 
-/** A mini tile and a celebration chip in the chosen colour, from the real milestone engine. */
+/**
+ * "Preview": a mini tile and a celebration card side by side in the chosen colour, from the real
+ * milestone engine.
+ */
 @Composable
 private fun ColourPreview(draft: MomentDraft, colour: Color, services: io.github.davinkaru.anyversary.AppServices) {
     val today = remember { services.reminders.today() }
@@ -778,27 +784,49 @@ private fun ColourPreview(draft: MomentDraft, colour: Color, services: io.github
     val engine = services.reminders.milestones
     val days = remember(moment) { engine.countAt(moment, CountingUnit.DAYS, today) }
     val next = remember(moment) { engine.nextMilestone(moment, today) }
-    val number = days?.let { MomentWording.count(CountingUnit.DAYS, it) } ?: MomentWording.reveal(moment, 0).number
-    Row(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.CenterVertically, modifier = Modifier.semantics(mergeDescendants = true) { }) {
-        Column(
-            Modifier
-                .weight(1f)
-                .clip(RoundedCornerShape(18.dp))
-                .background(palette.tintedSurface(colour, 0.16f))
-                .padding(14.dp),
+    val number = days?.let { MomentWording.number(it) } ?: MomentWording.reveal(moment, 0).number
+    val unit = days?.let { MomentWording.count(CountingUnit.DAYS, it).substringAfter(' ') }
+    val small = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
+    Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Text(stringResource(Res.string.setup_colour_preview), style = small, color = palette.textSecondary, modifier = Modifier.padding(start = 4.dp))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
+            modifier = Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { },
         ) {
-            Text(moment.title, style = MaterialTheme.typography.titleSmall, color = palette.text)
-            Text(number, style = numberStyle().copy(fontSize = 28.sp, lineHeight = 34.sp), color = colour)
-        }
-        if (next != null) {
-            Box(
-                Modifier.clip(CircleShape).background(colour).padding(horizontal = 16.dp, vertical = 10.dp),
+            val shape = RoundedCornerShape(18.dp)
+            Column(
+                Modifier
+                    .weight(1f)
+                    .fillMaxHeight()
+                    .clip(shape)
+                    .background(palette.tintedSurface(colour, 0.16f))
+                    .border(1.dp, palette.tintedSurface(colour, 0.32f), shape)
+                    .padding(14.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
             ) {
-                Text(
-                    next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(next.moment, next),
-                    style = MaterialTheme.typography.titleSmall.copy(fontWeight = FontWeight.SemiBold),
-                    color = palette.background,
-                )
+                Text(moment.title, style = small, color = palette.textOnTint, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                Row(verticalAlignment = Alignment.Bottom, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Text(number, style = numberStyle().copy(fontSize = 34.sp, lineHeight = 34.sp, letterSpacing = 0.sp), color = colour, modifier = Modifier.alignByBaseline())
+                    if (unit != null) Text(unit, style = small, color = palette.textOnTint, modifier = Modifier.alignByBaseline())
+                }
+            }
+            if (next != null) {
+                Column(
+                    Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                        .clip(shape)
+                        .background(colour)
+                        .padding(14.dp),
+                    verticalArrangement = Arrangement.SpaceBetween,
+                ) {
+                    Text(stringResource(Res.string.setup_colour_celebration), style = small.copy(fontWeight = FontWeight.SemiBold), color = palette.background)
+                    Text(
+                        next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(next.moment, next),
+                        style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 24.sp),
+                        color = palette.background,
+                    )
+                }
             }
         }
     }

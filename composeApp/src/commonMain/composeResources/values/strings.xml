@@ -242,6 +242,7 @@
     <string name="colour_sage">Sage</string>
     <string name="colour_sand">Sand</string>
     <string name="setup_colour_preview">Preview</string>
+    <string name="setup_colour_celebration">Celebration</string>
 
     <!-- 1.5 · Heads-up -->
     <string name="setup_headsup_headline">Would you like a heads-up?</string>
