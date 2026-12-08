@@ -6,6 +6,14 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import io.github.davinkaru.anyversary.ui.components.ChoiceChip
+import androidx.compose.foundation.selection.selectableGroup
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.foundation.background
@@ -83,11 +91,9 @@ import io.github.davinkaru.anyversary.resources.share_style
 import io.github.davinkaru.anyversary.resources.share_title
 import io.github.davinkaru.anyversary.ui.MomentsState
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
-import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
-import io.github.davinkaru.anyversary.ui.components.Segmented
 import io.github.davinkaru.anyversary.ui.components.SwitchRow
 import io.github.davinkaru.anyversary.ui.encodePng
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
@@ -156,10 +162,17 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
     }
 
     Column(Modifier.fillMaxSize().background(palette.tinted(colour)).safeDrawingPadding()) {
-        Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Back, and the title centred.
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, top = 4.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
-            Spacer(Modifier.width(4.dp))
-            Text(stringResource(Res.string.share_title), style = MaterialTheme.typography.headlineSmall, color = palette.text, modifier = Modifier.focusOnOpen().semantics { heading() })
+            Text(
+                stringResource(Res.string.share_title),
+                style = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 26.sp),
+                color = palette.text,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
+            )
+            Spacer(Modifier.width(MinTouchTarget))
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
@@ -181,33 +194,43 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                 ShareCard(moment, words, style, withPerspective)
             }
             Column(Modifier.fillMaxWidth()) {
-                Text(stringResource(Res.string.share_style), style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
-                Spacer(Modifier.height(8.dp))
-                Segmented(
-                    options = listOf(CardStyle.BOLD to stringResource(Res.string.share_bold), CardStyle.QUIET to stringResource(Res.string.share_quiet)),
-                    selected = style,
-                    accent = colour,
-                    label = stringResource(Res.string.share_style),
-                    onSelect = { style = it },
+                val styleLabel = stringResource(Res.string.share_style)
+                Text(
+                    styleLabel,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    color = palette.textSecondary,
+                    modifier = Modifier.padding(start = 4.dp),
                 )
-            }
-            if (words.perspective != null) {
-                ChoicesCard {
-                    SwitchRow(stringResource(Res.string.share_perspective), null, withPerspective, colour) { withPerspective = it }
+                Spacer(Modifier.height(8.dp))
+                // Two pills, the chosen one filled cream.
+                Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                    listOf(CardStyle.BOLD to Res.string.share_bold, CardStyle.QUIET to Res.string.share_quiet).forEach { (option, name) ->
+                        ChoiceChip(stringResource(name), selected = style == option, onClick = { style = option }, colour = palette.text)
+                    }
                 }
             }
-            Text(stringResource(Res.string.share_note), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+            if (words.perspective != null) {
+                SwitchRow(stringResource(Res.string.share_perspective), null, withPerspective, colour) { withPerspective = it }
+            }
             status?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
             }
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            PrimaryButton(stringResource(Res.string.share_image), onClick = {
-                render { png -> status = if (sharer.share(png, words.text(withPerspective))) null else shareFailed }
-            }, colour = colour)
-            SecondaryButton(stringResource(Res.string.share_save), onClick = {
-                render { png -> status = if (sharer.save(png, "Anyversary ${moment.title} ${today}.png")) saved else saveFailed }
-            })
+            Text(
+                stringResource(Res.string.share_note),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textSecondary,
+            )
+            // Side by side: share takes the room, Save fits its word.
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(stringResource(Res.string.share_image), onClick = {
+                    render { png -> status = if (sharer.share(png, words.text(withPerspective))) null else shareFailed }
+                }, colour = colour, modifier = Modifier.weight(1f))
+                SecondaryButton(stringResource(Res.string.share_save), onClick = {
+                    render { png -> status = if (sharer.save(png, "Anyversary ${moment.title} ${today}.png")) saved else saveFailed }
+                }, modifier = Modifier.width(IntrinsicSize.Max))
+            }
         }
     }
 }
@@ -230,7 +253,7 @@ private fun wordsFor(
     val dates = if (moment.datePrecision == io.github.davinkaru.anyversary.core.moment.DatePrecision.NO_YEAR) {
         MomentWording.shortDate(until)
     } else {
-        "${MomentWording.shortDate(moment.date)} – ${MomentWording.shortDate(until)}"
+        "${MomentWording.shortDate(moment.date)} → ${MomentWording.shortDate(until)}"
     }
     // The strongest fact for the day, worded about the moment rather than "you".
     val perspective = units?.let { PerspectiveFacts().deck(moment, until, it).cards.firstOrNull()?.text }
@@ -247,6 +270,8 @@ private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, withPe
     val colour = moment.colour.toColor()
     val bold = style == CardStyle.BOLD
     val ink = if (bold) palette.background else palette.text
+    // The perspective line and dates, a step quieter than the words.
+    val quiet = if (bold) palette.background.copy(alpha = 0.8f) else palette.textSecondary
     val shape = RoundedCornerShape(28.dp)
     val density = LocalDensity.current
     CompositionLocalProvider(LocalDensity provides Density(density.density, fontScale = 1f)) {
@@ -255,7 +280,7 @@ private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, withPe
                 .fillMaxSize()
                 .clip(shape)
                 .background(if (bold) colour else palette.background)
-                .then(if (bold) Modifier else Modifier.border(1.dp, palette.hairline, shape)),
+                .then(if (bold) Modifier else Modifier.border(1.dp, palette.controlEdge, shape)),
         ) {
             moment.illustrationId?.let { id ->
                 Illustration(
@@ -263,32 +288,43 @@ private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, withPe
                     colour = colour,
                     mode = if (bold) IllustrationMode.WATERMARK else IllustrationMode.DIM,
                     still = true,
+                    // Large, tilted, bleeding off the card's left and bottom edges behind the words.
                     modifier = Modifier
-                        .align(Alignment.BottomEnd)
-                        .offset(x = 70.dp, y = 40.dp)
-                        .size(280.dp)
-                        .rotate(8f)
+                        .align(Alignment.TopStart)
+                        .offset(x = (-70).dp, y = 96.dp)
+                        .size(400.dp)
+                        .rotate(-16f)
                         .alpha(if (bold) 1f else 0.6f),
                 )
             }
-            Column(Modifier.fillMaxSize().padding(22.dp)) {
-                Text(words.title, style = MaterialTheme.typography.titleMedium.copy(fontSize = 16.sp), color = ink)
+            Column(Modifier.fillMaxSize().padding(horizontal = 24.dp, vertical = 26.dp)) {
+                Text(
+                    words.title,
+                    style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 25.sp),
+                    color = ink,
+                )
                 Spacer(Modifier.weight(1f))
                 val sentence = words.sentence
-                val text = TextStyle(fontFamily = frauncesText(), fontSize = 19.sp, lineHeight = 25.sp)
+                val text = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp)
                 if (sentence.lead.isNotEmpty()) Text(sentence.lead, style = text, color = ink)
-                Text(sentence.number, style = numberStyle().copy(fontSize = 68.sp, lineHeight = 74.sp), color = if (bold) ink else colour)
+                // One line always: a long number shrinks to fit the card.
+                BasicText(
+                    sentence.number,
+                    style = numberStyle().copy(fontSize = 96.sp, lineHeight = 1.em, color = if (bold) ink else colour),
+                    maxLines = 1,
+                    autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = 96.sp, stepSize = 2.sp),
+                )
                 if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = text, color = ink)
                 if (withPerspective && words.perspective != null) {
                     Spacer(Modifier.height(10.dp))
-                    Text(words.perspective, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp), color = ink)
+                    Text(words.perspective, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.6.sp), color = quiet)
                 }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.Bottom) {
-                    Text(words.dates, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = ink, modifier = Modifier.weight(1f))
+                    Text(words.dates, style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.Medium), color = quiet, modifier = Modifier.weight(1f))
                     Text(
                         stringResource(Res.string.app_name),
-                        style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 16.sp),
+                        style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 14.sp),
                         color = ink,
                     )
                 }
