@@ -411,14 +411,14 @@
     <string name="motion_note">Remembrance moments never move, whatever you choose here.</string>
     <string name="motion_preview">1,000 days of running</string>
     <string name="notify_when">When reminders arrive</string>
-    <string name="notify_time_note">One gentle reminder on the day, at this time.</string>
+    <string name="notify_time_note">One gentle notification on the day, at this time.</string>
     <string name="notify_me_for">Notify me for</string>
     <string name="notify_big">Big milestones</string>
     <string name="notify_big_sub">Anniversaries, 100 · 1,000 · 10,000, and repeating numbers and sequences when they’re on.</string>
     <string name="notify_every">Every milestone</string>
-    <string name="notify_every_sub">Every milestone on your timeline sends a reminder.</string>
+    <string name="notify_every_sub">Also 100 days, 3,000 days, 300 weeks and the rest. Can be a lot.</string>
     <string name="notify_anniversaries">Anniversaries only</string>
-    <string name="notify_anniversaries_sub">One reminder a year for each moment.</string>
+    <string name="notify_anniversaries_sub">Once a year for each moment</string>
     <string name="notify_quiet_note">Everything else still appears quietly on your timeline. Remembrance days are always quiet.</string>
     <string name="notify_headsups">Default heads-up</string>
     <string name="notify_headsups_mine">Your own moments</string>

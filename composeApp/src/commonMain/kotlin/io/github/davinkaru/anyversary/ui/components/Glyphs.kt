@@ -69,6 +69,15 @@ fun SearchGlyph(color: Color, modifier: Modifier = Modifier.size(20.dp)) {
     }
 }
 
+/** A short level line: one step down ("Earlier"). */
+@Composable
+fun MinusGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
+    Canvas(modifier) {
+        val mid = size.minDimension / 2
+        drawLine(color, Offset(size.minDimension * 0.2f, mid), Offset(size.minDimension * 0.8f, mid), 2.dp.toPx(), StrokeCap.Round)
+    }
+}
+
 /** A left-pointing chevron: back. */
 @Composable
 fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
