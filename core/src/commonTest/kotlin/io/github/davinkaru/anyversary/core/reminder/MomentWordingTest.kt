@@ -224,6 +224,15 @@ class MomentWordingTest {
     }
 
     @Test
+    fun `a moment's name reads naturally mid-sentence`() {
+        assertEquals("your first marathon", MomentWording.titleInSentence(moment(MomentKind.ACHIEVED, title = "My first marathon")))
+        assertEquals("Sam’s birthday", MomentWording.titleInSentence(moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), title = "Sam’s birthday")))
+        assertEquals("your wedding", MomentWording.titleInSentence(moment(MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"), title = "Our wedding")))
+        assertEquals("Running", MomentWording.titleInSentence(moment(MomentKind.STARTED, title = "Running")))
+        assertEquals("Nana", MomentWording.titleInSentence(moment(MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"), title = "Remembering Nana")))
+    }
+
+    @Test
     fun `remembrance is quiet and uses the name`() {
         val nana = moment(MomentKind.REMEMBRANCE, owner = Owner.Someone("Nana"), title = "Remembering Nana", date = LocalDate(2015, 12, 6))
         assertEquals("11 years since Nana", line(nana, CountingUnit.YEARS, 11))

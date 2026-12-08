@@ -351,6 +351,19 @@ object MomentWording {
     fun dayOfYear(date: LocalDate): String = "${dayName(date.dayOfWeek)} ${date.day} ${monthName(date.month)}"
 
     /**
+     * A moment's name in the middle of a sentence ("including Nana, Sam's birthday and your first
+     * marathon"): a remembrance by the person's name, the person's own titles in the second person,
+     * lowered only where the first word was turned ("My first marathon" → "your first marathon").
+     */
+    fun titleInSentence(moment: Moment): String {
+        if (moment.kind == MomentKind.REMEMBRANCE) return rememberedName(moment)
+        val title = moment.title.trim()
+        val turned = ownWords(moment.owner, title)
+        val first = title.substringBefore(' ')
+        return if (ownWords(moment.owner, first) != first) turned.replaceFirstChar { it.lowercaseChar() } else turned
+    }
+
+    /**
      * The person's own words, turned from first to second person for their own and shared moments
      * ("ran my first marathon" → "ran your first marathon"). Someone else's moments are written about
      * them already, so they are left as they are.
