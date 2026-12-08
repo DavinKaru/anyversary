@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.ui.text.font.FontWeight
 import io.github.davinkaru.anyversary.resources.milestones_moons_examples
 import androidx.compose.ui.unit.sp
@@ -72,6 +77,7 @@ import org.jetbrains.compose.resources.stringResource
  * "N moments use custom settings" leads to those moments. Changes apply at once, and reminders are
  * planned again.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpenNotifications: () -> Unit) {
     val services = LocalAppServices.current
@@ -121,44 +127,49 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
 
     Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
         SettingsHeader(stringResource(Res.string.milestones_title), onBack, titleSize = 24.sp)
-        Column(Modifier.padding(horizontal = 20.dp)) {
-            // The intro, then (when some moments have their own choices) a link to them in the same line.
-            val intro = stringResource(Res.string.milestones_intro)
-            val customLink = if (custom > 0) pluralStringResource(Res.plurals.milestones_custom_count, custom, custom) else null
-            Text(
-                buildAnnotatedString {
-                    append(intro)
-                    if (customLink != null) {
-                        append(" ")
-                        withLink(
-                            LinkAnnotation.Clickable(
-                                tag = "custom",
-                                styles = TextLinkStyles(SpanStyle(color = palette.text, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
-                            ) { onOpenCustom() },
-                        ) { append(customLink) }
-                    }
-                },
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
-                color = palette.textOnTint,
-                modifier = Modifier.padding(horizontal = 4.dp),
-            )
-            Spacer(Modifier.height(16.dp))
-            if (sticky) ComingUp()
-        }
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
-            if (!sticky) ComingUp()
-            MilestoneChoices(
-                rules = rules,
-                onChange = { changed ->
-                    scope.launch {
-                        services.preferences.update { it.copy(milestones = changed) }
-                        services.reminders.refresh()
-                    }
-                },
-                // The defaults show what each way of counting brings, on or off.
-                hint = { unit -> examples[unit] },
-            )
-            Spacer(Modifier.height(40.dp))
+        // The whole page scrolls; once the intro has gone, the Coming up card stays at the top
+        // (unless the text is so large the card would crowd out the choices).
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp)) {
+            item {
+                // The intro, then (when some moments have their own choices) a link to them in the same line.
+                val intro = stringResource(Res.string.milestones_intro)
+                val customLink = if (custom > 0) pluralStringResource(Res.plurals.milestones_custom_count, custom, custom) else null
+                Text(
+                    buildAnnotatedString {
+                        append(intro)
+                        if (customLink != null) {
+                            append(" ")
+                            withLink(
+                                LinkAnnotation.Clickable(
+                                    tag = "custom",
+                                    styles = TextLinkStyles(SpanStyle(color = palette.text, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
+                                ) { onOpenCustom() },
+                            ) { append(customLink) }
+                        }
+                    },
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+                    color = palette.textOnTint,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
+            if (sticky) {
+                stickyHeader { Box(Modifier.fillMaxWidth().background(palette.background).padding(vertical = 12.dp)) { ComingUp() } }
+            } else {
+                item { Box(Modifier.padding(vertical = 12.dp)) { ComingUp() } }
+            }
+            item {
+                MilestoneChoices(
+                    rules = rules,
+                    onChange = { changed ->
+                        scope.launch {
+                            services.preferences.update { it.copy(milestones = changed) }
+                            services.reminders.refresh()
+                        }
+                    },
+                    // The defaults show what each way of counting brings, on or off.
+                    hint = { unit -> examples[unit] },
+                )
+            }
         }
     }
 }

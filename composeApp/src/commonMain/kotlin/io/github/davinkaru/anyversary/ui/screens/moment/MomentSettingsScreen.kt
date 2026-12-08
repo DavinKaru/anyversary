@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.ExperimentalFoundationApi
 import io.github.davinkaru.anyversary.ui.screens.settings.SettingsHeader
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.TextStyle
@@ -567,6 +570,7 @@ internal fun milestonesSummary(rules: MilestoneRules): String {
  * on gets a row, briefly tinted), then the same choices as Settings › Milestones, each unit with its
  * next milestone as a hint, and "Use my defaults" to follow the app's again.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 private fun MomentMilestones(moment: Moment, onBack: () -> Unit, onChange: (Moment) -> Unit, onOpenNotifications: () -> Unit) {
     val services = LocalAppServices.current
@@ -593,24 +597,33 @@ private fun MomentMilestones(moment: Moment, onBack: () -> Unit, onChange: (Mome
 
     // Back and the title on one row, as on the app's own Milestones page.
     SettingsHeader(stringResource(Res.string.moment_milestones_title, moment.title), onBack, titleSize = 24.sp)
-    Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
-        Text(
-            stringResource(Res.string.moment_milestones_intro),
-            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
-            color = palette.textOnTint,
-            modifier = Modifier.padding(horizontal = 4.dp),
-        )
-        Spacer(Modifier.height(16.dp))
-        if (sticky) ComingUp()
-        Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
-            if (!sticky) ComingUp()
+    // The whole page scrolls; once the intro has gone, the Coming up card stays at the top (unless
+    // the text is so large it would crowd out the choices). Its band takes the page's own colour.
+    val page = if (moment.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(moment.colour.toColor())
+    LazyColumn(Modifier.fillMaxSize(), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 32.dp)) {
+        item {
+            Text(
+                stringResource(Res.string.moment_milestones_intro),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+                color = palette.textOnTint,
+                modifier = Modifier.padding(horizontal = 4.dp),
+            )
+        }
+        if (sticky) {
+            stickyHeader { Box(Modifier.fillMaxWidth().background(page).padding(vertical = 12.dp)) { ComingUp() } }
+        } else {
+            item { Box(Modifier.padding(vertical = 12.dp)) { ComingUp() } }
+        }
+        item {
             MilestoneChoices(
                 rules = rules,
                 accent = accent,
                 onChange = { changed -> onChange(moment.copy(countingIn = changed.countingIn, milestoneExtras = changed.extras)) },
                 hint = { unit -> milestoneHint(moment, rules, engine, today, unit) },
             )
-            if (!moment.followsDefaults) {
+        }
+        if (!moment.followsDefaults) {
+            item {
                 Spacer(Modifier.height(16.dp))
                 QuietButton(
                     stringResource(Res.string.moment_milestones_use_defaults),
@@ -620,7 +633,6 @@ private fun MomentMilestones(moment: Moment, onBack: () -> Unit, onChange: (Mome
                     underline = true,
                 )
             }
-            Spacer(Modifier.height(32.dp))
         }
     }
 }
