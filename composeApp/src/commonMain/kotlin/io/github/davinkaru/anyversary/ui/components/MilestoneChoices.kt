@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.unit.Dp
 import io.github.davinkaru.anyversary.resources.milestones_just_added
 import androidx.compose.ui.semantics.stateDescription
 import androidx.compose.ui.semantics.liveRegion
@@ -127,11 +128,16 @@ fun MilestoneChoices(
                 onChange(rules.withMonths(it))
             }
             if (rules.months) {
-                Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
+                Column(Modifier.padding(start = 16.dp, end = 16.dp, bottom = 12.dp)) {
                     val monthsBy = stringResource(Res.string.milestones_months_by)
                     // Read through the choices, which carry the question.
-                    Text(monthsBy, style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint, modifier = Modifier.clearAndSetSemantics { })
-                    Spacer(Modifier.height(8.dp))
+                    Text(
+                        monthsBy,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+                        color = palette.textSecondary,
+                        modifier = Modifier.clearAndSetSemantics { },
+                    )
+                    Spacer(Modifier.height(6.dp))
                     Segmented(
                         options = listOf(
                             MonthsBy.CALENDAR to stringResource(Res.string.milestones_months_calendar),
@@ -140,15 +146,16 @@ fun MilestoneChoices(
                         selected = rules.monthsBy,
                         accent = accent,
                         label = monthsBy,
+                        gap = 6.dp,
                         onSelect = { onChange(rules.withMonths(true, it)) },
                     )
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(6.dp))
                     Text(
                         stringResource(
                             if (rules.monthsBy == MonthsBy.FULL_MOONS) Res.string.milestones_months_moons_note else Res.string.milestones_months_calendar_note,
                         ),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = palette.textOnTint,
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 17.sp),
+                        color = palette.textSecondary,
                     )
                 }
             }
@@ -430,6 +437,7 @@ fun <T> Segmented(
     modifier: Modifier = Modifier.fillMaxWidth(),
     label: String? = null,
     spoken: Map<T, String> = emptyMap(),
+    gap: Dp = 3.dp,
     onSelect: (T) -> Unit,
 ) {
     Row(
@@ -440,7 +448,7 @@ fun <T> Segmented(
             .border(1.dp, palette.controlEdge, RoundedCornerShape(14.dp))
             .padding(3.dp)
             .selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(3.dp),
+        horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
         options.forEach { (value, optionLabel) ->
             val on = value == selected

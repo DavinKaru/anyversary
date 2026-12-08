@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.ui.text.font.FontWeight
+import io.github.davinkaru.anyversary.resources.milestones_moons_examples
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.milestones_months_examples
 import io.github.davinkaru.anyversary.resources.milestones_weeks_examples
@@ -103,7 +105,7 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
         CountingUnit.DAYS to stringResource(Res.string.milestones_days_examples),
         CountingUnit.WEEKS to stringResource(Res.string.milestones_weeks_examples),
         CountingUnit.MONTHS to stringResource(Res.string.milestones_months_examples),
-        CountingUnit.FULL_MOONS to stringResource(Res.string.milestones_months_examples),
+        CountingUnit.FULL_MOONS to stringResource(Res.string.milestones_moons_examples),
     )
 
     @Composable
@@ -131,13 +133,14 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
                         withLink(
                             LinkAnnotation.Clickable(
                                 tag = "custom",
-                                styles = TextLinkStyles(SpanStyle(color = palette.text, textDecoration = TextDecoration.Underline)),
+                                styles = TextLinkStyles(SpanStyle(color = palette.text, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline)),
                             ) { onOpenCustom() },
                         ) { append(customLink) }
                     }
                 },
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
                 color = palette.textOnTint,
+                modifier = Modifier.padding(horizontal = 4.dp),
             )
             Spacer(Modifier.height(16.dp))
             if (sticky) ComingUp()

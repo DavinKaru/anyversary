@@ -258,7 +258,7 @@
     <string name="milestones_months">Months</string>
     <string name="milestones_years_always">Years and anniversaries are always counted. Round numbers like 3,000 days or 300 weeks are always included.</string>
     <string name="milestones_extras">Extras</string>
-    <string name="milestones_extras_note">Playful ways to mark time. Off unless you turn them on.</string>
+    <string name="milestones_extras_note">Playful numbers to mark too. Off unless you turn them on.</string>
     <string name="milestones_full_moons">Full moons</string>
     <string name="milestones_repeating">Repeating numbers</string>
     <string name="milestones_repeating_hint">1,111 days · 7,777 days, sometimes called angel numbers</string>
@@ -266,7 +266,7 @@
     <string name="milestones_sequences_hint">1,234 days · 12,345 days</string>
     <string name="milestones_months_by">Count months by</string>
     <string name="milestones_months_calendar">The calendar</string>
-    <string name="milestones_months_calendar_note">The same date each month, counted from the day itself.</string>
+    <string name="milestones_months_calendar_note">Calendar months from the date, like 100 months on the same day of the month.</string>
     <string name="milestones_months_moons_note">Each full moon since the day itself, about every 29½ days, so the numbers run slightly ahead of calendar months.</string>
     <string name="milestones_notify_note">Which of these send a notification is set in %1$s.</string>
     <string name="milestones_just_added">just added</string>
@@ -437,6 +437,7 @@
     <string name="milestones_days_examples">1,000 days · 3,000 days · 10,000 days</string>
     <string name="milestones_weeks_examples">100 weeks · 300 weeks</string>
     <string name="milestones_months_examples">100 months · 200 months</string>
+    <string name="milestones_moons_examples">100 full moons · 200 full moons</string>
     <string name="custom_title">Custom settings</string>
     <string name="custom_intro">These moments don’t follow your defaults. Reset one to bring it back in line.</string>
     <string name="custom_reset_all">Reset all</string>
