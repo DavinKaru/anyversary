@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.onboarding
 
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.draw.drawBehind
@@ -127,7 +128,7 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
                 label = stringResource(Res.string.page_of, page + 1, PAGES),
             )
             Spacer(Modifier.weight(1f))
-            QuietButton(stringResource(Res.string.onboarding_skip), onClick = { onDone(false) }, colour = palette.textSecondary)
+            QuietButton(stringResource(Res.string.onboarding_skip), onClick = { onDone(false) }, colour = palette.textSecondary, weight = FontWeight.Normal)
         }
         HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { shown ->
             Column(
@@ -143,7 +144,7 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
             }
         }
         Column(
-            verticalArrangement = Arrangement.spacedBy(4.dp),
+            verticalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
         ) {
             when (page) {
@@ -153,6 +154,7 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
                     QuietButton(
                         stringResource(Res.string.onboarding_look_around),
                         onClick = { onDone(false) },
+                        weight = FontWeight.Normal,
                         modifier = Modifier.align(Alignment.CenterHorizontally),
                     )
                 }
