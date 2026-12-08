@@ -130,6 +130,15 @@ class MomentCardTest {
     }
 
     @Test
+    fun `a moment in its first year opens in days - never on 0 years`() {
+        // 312 days in: the next milestone is its first year, but the year count is still 0.
+        val marathon = moment("marathon", LocalDate(2026, 1, 28), MomentKind.ACHIEVED, phrase = "ran my first marathon")
+        val card = MomentCards.build(marathon, engine, today)
+        assertEquals(CountingUnit.DAYS, card.unit)
+        assertEquals("312", card.sentence.number)
+    }
+
+    @Test
     fun `a moment that began today begins on the card`() {
         val fresh = moment("fresh", today, MomentKind.STARTED, phrase = "running")
         val card = MomentCards.build(fresh, engine, today)

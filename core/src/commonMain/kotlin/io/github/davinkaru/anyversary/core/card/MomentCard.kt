@@ -81,14 +81,17 @@ object MomentCards {
 
     /**
      * The unit a card opens in: today's milestone if there is one, otherwise the next milestone's,
-     * so the number on the card is the one about to change. Years for a remembrance; null without
-     * a year.
+     * so the number on the card is the one about to change. But never a count of nothing: a moment
+     * whose next milestone is its first year opens in days ("312 days", not "0 years"). Years for a
+     * remembrance; null without a year.
      */
     fun defaultUnit(moment: Moment, engine: MilestoneEngine, today: LocalDate): CountingUnit? {
         if (moment.datePrecision == DatePrecision.NO_YEAR) return null
         if (moment.kind == MomentKind.REMEMBRANCE) return CountingUnit.YEARS
         val todays = engine.milestonesIn(moment, OneDay(today)).firstOrNull()
-        return (todays ?: engine.nextMilestone(moment, today))?.unit ?: CountingUnit.DAYS
+        val unit = (todays ?: engine.nextMilestone(moment, today))?.unit ?: CountingUnit.DAYS
+        val nothingYet = todays == null && unit != CountingUnit.DAYS && (engine.countAt(moment, unit, today) ?: 0L) <= 0L
+        return if (nothingYet) CountingUnit.DAYS else unit
     }
 
     /** The next [count] milestones after [today] across the moment's ways of counting, soonest first. */
