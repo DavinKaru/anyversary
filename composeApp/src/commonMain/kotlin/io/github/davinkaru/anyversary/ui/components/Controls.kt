@@ -125,6 +125,7 @@ fun SecondaryButton(
     modifier: Modifier = Modifier,
     edge: Color = palette.controlEdge,
     contentColour: Color = palette.text,
+    weight: FontWeight = FontWeight.Medium,
 ) {
     Box(
         modifier = modifier
@@ -137,7 +138,7 @@ fun SecondaryButton(
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = contentColour, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = weight), color = contentColour, textAlign = TextAlign.Center)
     }
 }
 

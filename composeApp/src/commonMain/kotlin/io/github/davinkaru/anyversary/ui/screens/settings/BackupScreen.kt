@@ -6,6 +6,16 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import io.github.davinkaru.anyversary.core.reminder.MomentWording
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.material3.BottomSheetDefaults
 import io.github.davinkaru.anyversary.ui.components.WarningGlyph
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -13,7 +23,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -21,10 +30,8 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -206,62 +213,69 @@ private fun Notice(title: String, detail: String) {
     }
 }
 
-/** The no-copy warning inside the delete sheet. */
+/** The no-copy warning inside the delete sheet: one line on a soft amber, no mark. */
 @Composable
 private fun SheetNotice(text: String) {
     val amber = MomentColour.AMBER.toColor()
-    Row(
-        Modifier
+    val shape = RoundedCornerShape(16.dp)
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 21.sp),
+        color = palette.text,
+        modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(palette.tintedSurface(amber, 0.18f))
-            .border(1.dp, amber.copy(alpha = 0.5f), RoundedCornerShape(18.dp))
-            .padding(16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(amber))
-        Spacer(Modifier.width(12.dp))
-        Text(text, style = MaterialTheme.typography.bodyMedium, color = palette.text)
-    }
+            .clip(shape)
+            .background(palette.tintedSurface(amber, 0.08f))
+            .border(1.dp, amber.copy(alpha = 0.33f), shape)
+            .padding(horizontal = 14.dp, vertical = 12.dp),
+    )
 }
 
 /**
- * "Delete all 6 moments?": names up to three real moments, warns when no copy exists, then the
- * buttons safest first: Save a copy first, Delete all (outlined warm red), Cancel.
+ * "Delete all 6 moments?": names up to three real moments as a sentence would ("Nana, Sam’s birthday
+ * and your first marathon"), warns when no copy exists, then the buttons safest first: Save a copy
+ * first, Delete all (outlined warm red), Cancel.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun DeleteAllSheet(moments: List<Moment>, noCopy: Boolean, onSaveFirst: () -> Unit, onDelete: () -> Unit, onCancel: () -> Unit) {
     val count = moments.size
-    val names = moments.take(3).map { it.title }
+    val names = moments.take(3).map { MomentWording.titleInSentence(it) }
     val named = when (names.size) {
         0 -> null
         1 -> names[0]
         else -> stringResource(Res.string.list_and, names.dropLast(1).joinToString(", "), names.last())
     }
+    val shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    val edge = palette.controlEdge
     ModalBottomSheet(
         onDismissRequest = onCancel,
         sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        shape = shape,
         containerColor = palette.raised,
         contentColor = palette.text,
+        scrimColor = palette.background.copy(alpha = 0.72f),
+        dragHandle = { BottomSheetDefaults.DragHandle(width = 40.dp, height = 4.dp, color = edge) },
+        modifier = Modifier.topEdge(edge, 28.dp),
     ) {
         Column(
-            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 24.dp, end = 24.dp, bottom = 16.dp),
-            verticalArrangement = Arrangement.spacedBy(12.dp),
+            Modifier.fillMaxWidth().verticalScroll(rememberScrollState()).navigationBarsPadding().padding(start = 20.dp, end = 20.dp, bottom = 28.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             Text(
                 pluralStringResource(Res.plurals.delete_all_title, count, count),
-                style = MaterialTheme.typography.headlineSmall,
+                style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 24.sp, lineHeight = 29.sp),
                 color = palette.text,
                 modifier = Modifier.semantics { heading() },
             )
-            Text(
-                if (named != null) stringResource(Res.string.delete_all_body, named) else stringResource(Res.string.delete_all_body_plain),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.textOnTint,
-            )
-            if (noCopy) SheetNotice(stringResource(Res.string.delete_all_no_copy))
-            Spacer(Modifier.height(4.dp))
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                Text(
+                    if (named != null) stringResource(Res.string.delete_all_body, named) else stringResource(Res.string.delete_all_body_plain),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+                    color = palette.textOnTint,
+                )
+                if (noCopy) SheetNotice(stringResource(Res.string.delete_all_no_copy))
+            }
             if (noCopy) {
                 PrimaryButton(stringResource(Res.string.delete_all_save_first), onClick = onSaveFirst)
             } else {
@@ -272,10 +286,25 @@ private fun DeleteAllSheet(moments: List<Moment>, noCopy: Boolean, onSaveFirst: 
                 onClick = onDelete,
                 edge = palette.warning,
                 contentColour = palette.warning,
+                weight = FontWeight.SemiBold,
             )
-            QuietButton(stringResource(Res.string.action_cancel), onClick = onCancel, modifier = Modifier.align(Alignment.CenterHorizontally))
+            QuietButton(stringResource(Res.string.action_cancel), onClick = onCancel, modifier = Modifier.fillMaxWidth())
         }
     }
+}
+
+/** A 1 dp line along a sheet's rounded top edge, curving down into its corners. */
+private fun Modifier.topEdge(colour: Color, radius: Dp): Modifier = drawWithContent {
+    drawContent()
+    val r = radius.toPx()
+    val inset = 0.5.dp.toPx()
+    val path = Path().apply {
+        moveTo(inset, r)
+        arcTo(Rect(inset, inset, 2 * r - inset, 2 * r - inset), 180f, 90f, false)
+        lineTo(size.width - r, inset)
+        arcTo(Rect(size.width - 2 * r + inset, inset, size.width - inset, 2 * r - inset), 270f, 90f, false)
+    }
+    drawPath(path, colour, style = Stroke(1.dp.toPx()))
 }
 
 @Composable
