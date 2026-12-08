@@ -6,6 +6,13 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import io.github.davinkaru.anyversary.ui.components.focusRing
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import androidx.compose.ui.unit.sp
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.clickable
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.keyframes
@@ -42,7 +49,6 @@ import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.deleted_message
 import io.github.davinkaru.anyversary.resources.deleted_undo
-import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.stringResource
@@ -77,11 +83,34 @@ internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
             .background(palette.text)
             .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
     ) {
-        Row(Modifier.fillMaxWidth().padding(start = 16.dp, end = 4.dp, top = 4.dp, bottom = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BinGlyph(ink, Modifier.size(20.dp).clearAndSetSemantics { })
             Spacer(Modifier.width(12.dp))
-            Text(stringResource(Res.string.deleted_message), style = MaterialTheme.typography.titleMedium, color = ink, modifier = Modifier.weight(1f))
-            QuietButton(stringResource(Res.string.deleted_undo), onClick = onUndo, colour = ink)
+            Text(
+                stringResource(Res.string.deleted_message),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
+                color = ink,
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(12.dp))
+            // Undo is the one thing to do here, so it's a filled ink button on the cream message.
+            val undoShape = RoundedCornerShape(14.dp)
+            Box(
+                Modifier
+                    .heightIn(min = MinTouchTarget)
+                    .focusRing(14.dp, colour = ink)
+                    .clip(undoShape)
+                    .background(ink)
+                    .clickable(role = Role.Button, onClick = onUndo)
+                    .padding(horizontal = 16.dp),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Res.string.deleted_undo),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold),
+                    color = palette.text,
+                )
+            }
         }
         Box(Modifier.fillMaxWidth().height(3.dp).clearAndSetSemantics { }) {
             Box(Modifier.fillMaxWidth(left.value).height(3.dp).background(ink))

@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.background
@@ -61,11 +62,12 @@ val MinTouchTarget: Dp = 48.dp
 /**
  * The visible focus outline for keyboard, switch access and D-pad users: 2 dp in the text colour
  * with a 3 dp gap around the control. Put it before the modifier that makes the control focusable
- * (`clickable`, `selectable`, `toggleable`). [cornerRadius] follows the control's own shape.
+ * (`clickable`, `selectable`, `toggleable`). [cornerRadius] follows the control's own shape;
+ * [colour] replaces the text colour on a light surface, where it wouldn't show.
  */
-fun Modifier.focusRing(cornerRadius: Dp = 999.dp): Modifier = composed {
+fun Modifier.focusRing(cornerRadius: Dp = 999.dp, colour: Color = Color.Unspecified): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
-    val colour = palette.text
+    val ring = colour.takeOrElse { palette.text }
     this
         .onFocusChanged { focused = it.isFocused || it.hasFocus }
         .drawWithContent {
@@ -76,7 +78,7 @@ fun Modifier.focusRing(cornerRadius: Dp = 999.dp): Modifier = composed {
                 val inset = gap + stroke / 2
                 val radius = (cornerRadius.toPx() + inset).coerceAtMost((size.minDimension / 2) + inset)
                 drawRoundRect(
-                    color = colour,
+                    color = ring,
                     topLeft = Offset(-inset, -inset),
                     size = Size(size.width + inset * 2, size.height + inset * 2),
                     cornerRadius = CornerRadius(radius, radius),
