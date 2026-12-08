@@ -253,18 +253,29 @@ fun PrivacyGlyph(kind: PrivacyGlyphKind, color: Color, modifier: Modifier = Modi
                 drawCircle(color, radius = w * 0.16f, center = Offset(w / 2, h * 0.34f), style = style)
                 drawArc(color, 180f, 180f, false, Offset(w * 0.22f, h * 0.6f), androidx.compose.ui.geometry.Size(w * 0.56f, h * 0.5f), style = style)
             }
-            PrivacyGlyphKind.NO_ADS -> {
-                drawCircle(color, radius = w * 0.32f, center = Offset(w / 2, h / 2), style = style)
-                drawLine(color, Offset(w * 0.4f, h * 0.4f), Offset(w * 0.6f, h * 0.6f), stroke, StrokeCap.Round)
+            PrivacyGlyphKind.OPEN_SOURCE -> {
+                // "</>": the code is open for anyone to read.
+                val u = w / 24f
+                val join = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+                fun chevron(x0: Float, x1: Float) = androidx.compose.ui.graphics.Path().apply {
+                    moveTo(x0 * u, 9 * u)
+                    lineTo(x1 * u, 12 * u)
+                    lineTo(x0 * u, 15 * u)
+                }
+                drawPath(chevron(8f, 4f), color, style = join)
+                drawPath(chevron(16f, 20f), color, style = join)
+                drawLine(color, Offset(13.5f * u, 6 * u), Offset(10.5f * u, 18 * u), stroke, StrokeCap.Round)
             }
         }
-        // Each is something the app doesn't do, so each is crossed out.
-        drawLine(color, Offset(w * 0.15f, h * 0.15f), Offset(w * 0.85f, h * 0.85f), stroke, StrokeCap.Round)
+        // Internet and accounts are things the app doesn't do, so they're crossed out.
+        if (kind != PrivacyGlyphKind.OPEN_SOURCE) {
+            drawLine(color, Offset(w * 0.125f, h * 0.125f), Offset(w * 0.875f, h * 0.875f), stroke, StrokeCap.Round)
+        }
     }
 }
 
 /** Which privacy row a [PrivacyGlyph] is for. */
-enum class PrivacyGlyphKind { NO_INTERNET, NO_ACCOUNT, NO_ADS }
+enum class PrivacyGlyphKind { NO_INTERNET, NO_ACCOUNT, OPEN_SOURCE }
 
 /** Outline icons for onboarding's "helps you hold on" steps. */
 enum class StepGlyphKind { BOOKMARK, SPARKLE, BELL }

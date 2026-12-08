@@ -261,16 +261,19 @@ private fun Privacy() {
     val rows = listOf(
         Triple(PrivacyGlyphKind.NO_INTERNET, Res.string.onboarding_privacy_internet_title, Res.string.onboarding_privacy_internet_body),
         Triple(PrivacyGlyphKind.NO_ACCOUNT, Res.string.onboarding_privacy_accounts_title, Res.string.onboarding_privacy_accounts_body),
-        Triple(PrivacyGlyphKind.NO_ADS, Res.string.onboarding_privacy_ads_title, Res.string.onboarding_privacy_ads_body),
+        Triple(PrivacyGlyphKind.OPEN_SOURCE, Res.string.onboarding_privacy_ads_title, Res.string.onboarding_privacy_ads_body),
     )
     Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
         rows.forEach { (glyph, title, body) ->
             Row(modifier = Modifier.semantics(mergeDescendants = true) { }) {
-                Box(Modifier.size(40.dp).clip(CircleShape).background(palette.raised), contentAlignment = Alignment.Center) {
-                    PrivacyGlyph(glyph, palette.text)
+                Box(
+                    Modifier.size(40.dp).clip(CircleShape).background(palette.raised).border(1.dp, palette.hairline, CircleShape),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    PrivacyGlyph(glyph, palette.text, Modifier.size(18.dp))
                 }
                 Spacer(Modifier.width(14.dp))
-                Column {
+                Column(Modifier.padding(top = 2.dp), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                     Text(stringResource(title), style = OnboardingType.current().privacyTitle, color = palette.text)
                     Text(stringResource(body), style = OnboardingType.current().privacyBody, color = palette.textSecondary)
                 }
