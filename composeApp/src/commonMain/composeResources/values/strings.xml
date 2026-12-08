@@ -344,7 +344,6 @@
     <string name="picker_match_many">%1$d matches for “%2$s”</string>
     <string name="picker_no_match">Nothing matches “%1$s” yet. Try another word, or suggest an illustration.</string>
     <string name="picker_suggested">Suggested for this moment</string>
-    <string name="picker_categories">Categories</string>
     <string name="picker_none">No illustration</string>
     <string name="picker_suggest">Suggest an illustration</string>
     <string name="picker_quiet_note">Remembrance moments use quiet illustrations that never move.</string>

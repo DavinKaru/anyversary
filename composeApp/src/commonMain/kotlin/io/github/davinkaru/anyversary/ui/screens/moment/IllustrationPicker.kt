@@ -6,6 +6,13 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.ui.semantics.selected
+import io.github.davinkaru.anyversary.core.card.MomentCards
+import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.graphics.compositeOver
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -15,7 +22,6 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -65,7 +71,6 @@ import io.github.davinkaru.anyversary.resources.action_back
 import io.github.davinkaru.anyversary.resources.action_done
 import io.github.davinkaru.anyversary.resources.deck_link_failed
 import io.github.davinkaru.anyversary.resources.moment_row_illustration
-import io.github.davinkaru.anyversary.resources.picker_categories
 import io.github.davinkaru.anyversary.resources.picker_match_many
 import io.github.davinkaru.anyversary.resources.picker_match_one
 import io.github.davinkaru.anyversary.resources.picker_no_match
@@ -78,13 +83,11 @@ import io.github.davinkaru.anyversary.resources.picker_suggested
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
 import io.github.davinkaru.anyversary.ui.components.CheckGlyph
 import io.github.davinkaru.anyversary.ui.components.ChoiceChip
-import io.github.davinkaru.anyversary.ui.components.ExternalLinkGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SearchField
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
-import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
@@ -118,23 +121,35 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
     val columns = if (LocalDensity.current.fontScale >= 1.5f) 3 else 4
     val searchLabel = stringResource(Res.string.picker_search_label)
 
+    val quietName = remember(allowed) { IllustrationCatalog.categories.firstOrNull { c -> allowed.any { it.category == c.id } }?.name }
+    val categoryName = categories.firstOrNull { it.id == category }?.name
+
     Column(Modifier.fillMaxSize()) {
-        Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+        // Back, the title centred, and Done in the moment's colour.
+        Row(Modifier.fillMaxWidth().padding(start = 12.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
-            Spacer(Modifier.width(4.dp))
             Text(
                 stringResource(Res.string.moment_row_illustration),
-                style = MaterialTheme.typography.headlineSmall,
+                style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 20.sp, lineHeight = 26.sp),
                 color = palette.text,
+                textAlign = TextAlign.Center,
                 modifier = Modifier.weight(1f).focusOnOpen().semantics { heading() },
             )
-            QuietButton(stringResource(Res.string.action_done), onClick = { onDone(chosen) })
+            QuietButton(stringResource(Res.string.action_done), onClick = { onDone(chosen) }, colour = colour, weight = FontWeight.SemiBold)
         }
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(18.dp),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
             PreviewCard(moment, chosen, colour)
+            if (remembrance) {
+                Text(
+                    stringResource(Res.string.picker_quiet_note),
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
+                    color = palette.textSecondary,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
+            }
             SearchField(
                 value = query,
                 onValueChange = { query = it },
@@ -143,25 +158,27 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             )
             if (searching) {
                 val trimmed = query.trim()
-                Text(
+                GridTitle(
                     when (results.size) {
                         0 -> stringResource(Res.string.picker_no_match, trimmed)
                         1 -> stringResource(Res.string.picker_match_one, trimmed)
                         else -> stringResource(Res.string.picker_match_many, results.size, trimmed)
                     },
-                    style = MaterialTheme.typography.bodyMedium,
-                    color = palette.textOnTint,
-                    modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite },
+                    live = true,
                 )
                 TileGrid(results, chosen, colour, columns) { chosen = it }
             } else {
-                Section(stringResource(Res.string.picker_suggested))
-                TileGrid(suggested, chosen, colour, columns) { chosen = it }
+                Text(
+                    stringResource(Res.string.picker_suggested),
+                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                    color = colour,
+                    modifier = Modifier.semantics { heading() },
+                )
+                SuggestedRow(suggested.take(5), chosen, colour) { chosen = it }
                 if (remembrance) {
-                    Text(stringResource(Res.string.picker_quiet_note), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+                    quietName?.let { GridTitle(it) }
                     TileGrid(allowed, chosen, colour, columns) { chosen = it }
                 } else {
-                    Section(stringResource(Res.string.picker_categories))
                     Row(
                         Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -170,6 +187,7 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
                             ChoiceChip(c.name, selected = c.id == category, onClick = { category = c.id }, colour = colour)
                         }
                     }
+                    categoryName?.let { GridTitle(it) }
                     TileGrid(allowed.filter { it.category == category }, chosen, colour, columns) { chosen = it }
                 }
             }
@@ -182,57 +200,120 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            QuietButton(stringResource(Res.string.picker_none), onClick = { chosen = null })
+            // Chosen, it turns the moment's colour and says so.
+            val none = chosen == null
+            QuietButton(
+                stringResource(Res.string.picker_none),
+                onClick = { chosen = null },
+                colour = if (none) colour else palette.text,
+                modifier = Modifier.semantics { selected = none },
+            )
             QuietButton(
                 stringResource(Res.string.picker_suggest),
                 onClick = { linkFailed = !opener.open(suggestIllustrationLink(query.trim())) },
-                trailing = { ExternalLinkGlyph(palette.text) },
+                colour = palette.textSecondary,
+                size = 13.sp,
+                weight = FontWeight.Normal,
             )
         }
     }
 }
 
+/** Above the grid: the category shown, or how many illustrations match the search (announced). */
 @Composable
-private fun Section(title: String) {
-    Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
+private fun GridTitle(text: String, live: Boolean = false) {
+    Text(
+        text,
+        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+        color = palette.textSecondary,
+        modifier = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
+    )
 }
 
-/** The choice on a card filled with the moment's colour, bleeding off its right edge and moving as it would on the card. */
+/**
+ * The choice on a dark card tinted with the moment's colour, the illustration bleeding off its
+ * top-right corner and moving as it would on the card, with the moment's title and count.
+ */
 @Composable
 private fun PreviewCard(moment: Moment, chosen: String?, colour: Color) {
+    val services = LocalAppServices.current
+    val remembrance = moment.kind == MomentKind.REMEMBRANCE
+    val count = remember(moment) {
+        val sentence = MomentCards.build(moment, services.reminders.milestones, services.reminders.today()).sentence
+        listOf(sentence.number, sentence.rest).filter { it.isNotEmpty() }.joinToString(" ")
+    }
+    val shape = RoundedCornerShape(24.dp)
     Box(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = 150.dp)
-            .clip(RoundedCornerShape(24.dp))
-            .background(colour)
+            .heightIn(min = 132.dp)
+            .clip(shape)
+            .background(if (remembrance) palette.hairline else colour.copy(alpha = 0.10f).compositeOver(palette.background))
+            .border(1.dp, colour.copy(alpha = 0.25f), shape)
             .clearAndSetSemantics { },
     ) {
         if (chosen != null) {
             Illustration(
                 id = chosen,
                 colour = colour,
-                mode = IllustrationMode.POSTER,
-                still = moment.kind == MomentKind.REMEMBRANCE,
-                modifier = Modifier.align(Alignment.CenterEnd).offset(x = 40.dp).size(170.dp).rotate(8f),
+                still = remembrance,
+                modifier = Modifier.align(Alignment.TopEnd).offset(x = 34.dp, y = (-18).dp).size(176.dp).rotate(-8f),
             )
         }
-        Text(
-            moment.title,
-            style = MaterialTheme.typography.headlineSmall,
-            color = palette.background,
-            modifier = Modifier.align(Alignment.BottomStart).padding(start = 20.dp, bottom = 18.dp, end = 150.dp),
-        )
+        Column(Modifier.padding(start = 18.dp, top = 18.dp, bottom = 18.dp, end = 130.dp)) {
+            Text(
+                moment.title,
+                style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 22.sp, lineHeight = 28.sp),
+                color = palette.text,
+            )
+            Spacer(Modifier.height(4.dp))
+            Text(count, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
+        }
     }
 }
 
-/** A calm grid of still tiles, each with its name; the chosen one has a border and a tick. */
+/** The suggestions as one row of small tiles, without names (each is read out). */
+@Composable
+private fun SuggestedRow(items: List<IllustrationInfo>, chosen: String?, colour: Color, onChoose: (String) -> Unit) {
+    if (items.isEmpty()) return
+    Row(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+        items.forEach { item ->
+            val selected = item.id == chosen
+            val shape = RoundedCornerShape(16.dp)
+            Box(
+                Modifier
+                    .size(64.dp)
+                    .focusRing(16.dp)
+                    .clip(shape)
+                    .background(palette.raised)
+                    .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.hairline, shape)
+                    .selectable(selected = selected, role = Role.RadioButton) { onChoose(item.id) }
+                    .semantics { contentDescription = item.name },
+                contentAlignment = Alignment.Center,
+            ) {
+                Illustration(item.id, colour, Modifier.size(52.dp), still = true)
+                if (selected) TickBadge(colour, Modifier.align(Alignment.TopEnd))
+            }
+        }
+    }
+}
+
+/** A tick in the moment's colour, so the choice never rests on the border's colour alone. */
+@Composable
+private fun TickBadge(colour: Color, modifier: Modifier) {
+    Box(
+        modifier.padding(5.dp).size(20.dp).clip(CircleShape).background(colour),
+        contentAlignment = Alignment.Center,
+    ) { CheckGlyph(palette.background, Modifier.size(12.dp)) }
+}
+
+/** A calm grid of still tiles, each with its name inside; the chosen one has a border and a tick. */
 @Composable
 private fun TileGrid(items: List<IllustrationInfo>, chosen: String?, colour: Color, columns: Int, onChoose: (String) -> Unit) {
     if (items.isEmpty()) return
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         items.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 row.forEach { item -> Tile(item, item.id == chosen, colour, Modifier.weight(1f)) { onChoose(item.id) } }
                 repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
             }
@@ -243,40 +324,32 @@ private fun TileGrid(items: List<IllustrationInfo>, chosen: String?, colour: Col
 @Composable
 private fun Tile(item: IllustrationInfo, selected: Boolean, colour: Color, modifier: Modifier, onClick: () -> Unit) {
     val shape = RoundedCornerShape(16.dp)
-    Column(
+    Box(
         modifier
+            .heightIn(min = 92.dp)
             .focusRing(16.dp)
             .clip(shape)
+            .background(palette.raised)
+            .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.hairline, shape)
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .semantics { contentDescription = item.name }
-            .padding(bottom = 4.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+            .semantics(mergeDescendants = true) { contentDescription = item.name },
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(shape)
-                .background(palette.tintedSurface(colour, 0.12f))
-                .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.hairline, shape),
+        Column(
+            Modifier.fillMaxWidth().padding(start = 4.dp, end = 4.dp, top = 6.dp, bottom = 8.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
         ) {
-            Illustration(item.id, colour, Modifier.fillMaxSize().padding(8.dp), still = true)
-            if (selected) {
-                // A tick as well as the border, so the choice never rests on colour alone.
-                Box(
-                    Modifier.align(Alignment.TopEnd).padding(4.dp).size(22.dp).clip(CircleShape).background(colour),
-                    contentAlignment = Alignment.Center,
-                ) { CheckGlyph(palette.background, Modifier.size(16.dp)) }
-            }
+            Illustration(item.id, colour, Modifier.size(58.dp).clearAndSetSemantics { }, still = true)
+            Spacer(Modifier.height(4.dp))
+            Text(
+                item.name,
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
+                color = palette.text,
+                textAlign = TextAlign.Center,
+                maxLines = 2,
+                modifier = Modifier.clearAndSetSemantics { },
+            )
         }
-        Spacer(Modifier.height(4.dp))
-        Text(
-            item.name,
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-            color = palette.text,
-            textAlign = TextAlign.Center,
-            maxLines = 2,
-        )
+        if (selected) TickBadge(colour, Modifier.align(Alignment.TopEnd))
     }
 }
 
