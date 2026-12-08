@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.onboarding
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import io.github.davinkaru.anyversary.ui.components.StepGlyphKind
@@ -195,18 +198,19 @@ private fun Welcome() {
     }
 }
 
+/** A page's headline and paragraph; [tight] sets a short headline on a closer line. */
 @Composable
-private fun Headline(text: StringResource, body: StringResource) {
+private fun Headline(text: StringResource, body: StringResource, tight: Boolean = false, gapBelow: Dp = 24.dp) {
     val type = OnboardingType.current()
     Text(
         stringResource(text),
-        style = type.headline,
+        style = if (tight) type.headline.copy(lineHeight = 44.sp) else type.headline,
         color = palette.text,
         modifier = Modifier.semantics { heading() },
     )
-    Spacer(Modifier.height(14.dp))
-    Text(stringResource(body), style = type.body, color = palette.textSecondary)
-    Spacer(Modifier.height(32.dp))
+    Spacer(Modifier.height(12.dp))
+    Text(stringResource(body), style = type.body, color = palette.textOnTint)
+    Spacer(Modifier.height(gapBelow))
 }
 
 @Composable
@@ -217,21 +221,31 @@ private fun Meaning() {
 
 @Composable
 private fun WhatItDoes() {
-    Headline(Res.string.onboarding_does_headline, Res.string.onboarding_does_body)
+    Headline(Res.string.onboarding_does_headline, Res.string.onboarding_does_body, tight = true, gapBelow = 30.dp)
     val steps = listOf(
         Step(StepGlyphKind.BOOKMARK, MomentColour.ROSE, Res.string.onboarding_does_step1_title, Res.string.onboarding_does_step1_body),
         Step(StepGlyphKind.SPARKLE, MomentColour.SAGE, Res.string.onboarding_does_step2_title, Res.string.onboarding_does_step2_body),
         Step(StepGlyphKind.BELL, MomentColour.LILAC, Res.string.onboarding_does_step3_title, Res.string.onboarding_does_step3_body),
     )
     steps.forEachIndexed { index, step ->
-        // The row is as tall as its words, so the line runs all the way to the next circle.
+        // The row is as tall as its words, so the line runs from just below this circle into the next.
+        val line = palette.hairline
         Row(modifier = Modifier.height(IntrinsicSize.Min).semantics(mergeDescendants = true) { }) {
             Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.width(44.dp)) {
                 StepIcon(step.glyph, step.colour.toColor())
-                if (index < steps.lastIndex) Box(Modifier.width(1.5.dp).weight(1f).background(palette.hairline).clearAndSetSemantics { })
+                if (index < steps.lastIndex) {
+                    Spacer(Modifier.height(4.dp))
+                    Box(
+                        Modifier
+                            .width(2.dp)
+                            .weight(1f)
+                            .drawBehind { drawRect(line, size = Size(size.width, size.height + 6.dp.toPx())) }
+                            .clearAndSetSemantics { },
+                    )
+                }
             }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.padding(top = 4.dp, bottom = 20.dp)) {
+            Spacer(Modifier.width(16.dp))
+            Column(Modifier.padding(top = 2.dp, bottom = 26.dp), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text(stringResource(step.title), style = OnboardingType.current().stepTitle, color = palette.text)
                 Text(stringResource(step.body), style = OnboardingType.current().stepBody, color = palette.textSecondary)
             }
@@ -243,7 +257,7 @@ private class Step(val glyph: StepGlyphKind, val colour: MomentColour, val title
 
 @Composable
 private fun Privacy() {
-    Headline(Res.string.onboarding_privacy_headline, Res.string.onboarding_privacy_body)
+    Headline(Res.string.onboarding_privacy_headline, Res.string.onboarding_privacy_body, tight = true)
     val rows = listOf(
         Triple(PrivacyGlyphKind.NO_INTERNET, Res.string.onboarding_privacy_internet_title, Res.string.onboarding_privacy_internet_body),
         Triple(PrivacyGlyphKind.NO_ACCOUNT, Res.string.onboarding_privacy_accounts_title, Res.string.onboarding_privacy_accounts_body),
@@ -306,7 +320,7 @@ private class OnboardingType(
             val body = MaterialTheme.typography.bodyLarge
             return OnboardingType(
                 headline = TextStyle(fontFamily = frauncesDisplay(), fontSize = 40.sp, lineHeight = 46.sp),
-                body = body.copy(fontSize = 18.sp, lineHeight = 27.sp),
+                body = body.copy(fontSize = 18.sp, lineHeight = 28.sp),
                 listTitle = TextStyle(fontFamily = display, fontSize = 24.sp, lineHeight = 30.sp),
                 listDetail = body.copy(fontSize = 15.sp, lineHeight = 21.sp),
                 stepTitle = TextStyle(fontFamily = display, fontSize = 24.sp, lineHeight = 30.sp),
