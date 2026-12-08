@@ -140,22 +140,30 @@ internal class Pose(
 )
 
 /**
- * Gentle motion: an illustration plays its motion a set number of times when it appears (twice),
- * then rests on its still frame; a tap replays it once. The motion eases in from the still frame
- * and settles back into it, so a part never jumps between its moving and resting poses.
+ * Gentle motion: an illustration plays its motion twice when it appears, then rests on its still
+ * frame; a tap replays it the same way. It never moves for more than [MAX_SECONDS]: when two
+ * cycles don't fit, it plays until then and settles. The motion eases in from the still frame and
+ * settles back into it over [EASE_SECONDS], so a part never jumps between its moving and resting
+ * poses. The cap keeps moving content within five seconds (WCAG 2.2.2) without a pause control.
  */
 internal object GentlePlayback {
     /** Plays when an illustration appears. */
     const val PLAYS_ON_APPEAR = 2
 
-    /** Plays after a tap. */
-    const val PLAYS_ON_TAP = 1
+    /** Plays after a tap: the same as when it appears. */
+    const val PLAYS_ON_TAP = PLAYS_ON_APPEAR
+
+    /** The longest any Gentle play lasts, settling included. */
+    const val MAX_SECONDS = 5f
 
     /** How long the motion takes to ease in from rest, and to settle back. */
     const val EASE_SECONDS = 0.6f
 
-    /** How long [plays] cycles of [drawing] last: its longest moving part sets the pace. */
-    fun seconds(drawing: Drawing, plays: Int): Float = drawing.cycleSeconds * plays
+    /**
+     * How long [plays] cycles of [drawing] last (its longest moving part sets the pace), but no
+     * longer than [MAX_SECONDS].
+     */
+    fun seconds(drawing: Drawing, plays: Int): Float = minOf(drawing.cycleSeconds * plays, MAX_SECONDS)
 
     /**
      * How much of the motion shows at [elapsed] seconds into a play of [total] seconds: 0 is the

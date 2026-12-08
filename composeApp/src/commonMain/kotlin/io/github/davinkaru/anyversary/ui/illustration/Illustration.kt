@@ -48,8 +48,8 @@ import kotlin.math.min
  * Draws illustration [id] at any size, coloured from [colour] in [mode] (art/README.md).
  *
  * How it moves follows [LocalIllustrationPlayback]: Gentle (the default) plays the motion twice when
- * the illustration appears, then rests on its still frame, and a tap replays it once; Follow my phone
- * loops; Still never moves, nor does anything when the phone asks for reduced motion. Set [still]
+ * the illustration appears, but never for more than five seconds, then rests on its still frame, and
+ * a tap replays it the same way; Follow my phone loops; Still never moves, nor does anything when the phone asks for reduced motion. Set [still]
  * for an illustration that must never move whatever the setting (remembrance). Quiet illustrations
  * have no motion to play.
  *

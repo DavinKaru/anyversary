@@ -42,10 +42,21 @@ class GentleMotionTest {
             ),
         )
         assertEquals(Primitive.GLOW.seconds, drawing.cycleSeconds)
-        assertEquals(2 * Primitive.GLOW.seconds, GentlePlayback.seconds(drawing, GentlePlayback.PLAYS_ON_APPEAR))
-        assertEquals(Primitive.GLOW.seconds, GentlePlayback.seconds(drawing, GentlePlayback.PLAYS_ON_TAP))
-        // "About five seconds" for the common primitives.
-        assertTrue(GentlePlayback.seconds(drawing, 2) in 4f..8f)
+        // Two 3.2 s cycles don't fit in five seconds, so it plays until then and settles.
+        assertEquals(GentlePlayback.MAX_SECONDS, GentlePlayback.seconds(drawing, GentlePlayback.PLAYS_ON_APPEAR))
+        // A tap replays the same way.
+        assertEquals(GentlePlayback.MAX_SECONDS, GentlePlayback.seconds(drawing, GentlePlayback.PLAYS_ON_TAP))
+    }
+
+    @Test
+    fun gentlePlaysTwoShortCyclesInFullAndNeverMoreThanFiveSeconds() {
+        val wag = Motion(Primitive.GLOW, delay = 0f, duration = 1.6f, reverse = false, pivotX = 0f, pivotY = 0f)
+        val short = Drawing("dog", 160f, 160f, listOf(Group(null, wag, null, emptyList())))
+        assertEquals(3.2f, GentlePlayback.seconds(short, GentlePlayback.PLAYS_ON_APPEAR))
+        val slow = Motion(Primitive.GLOW, delay = 0f, duration = 6f, reverse = false, pivotX = 0f, pivotY = 0f)
+        val long = Drawing("globe", 160f, 160f, listOf(Group(null, slow, null, emptyList())))
+        assertEquals(5f, GentlePlayback.seconds(long, GentlePlayback.PLAYS_ON_APPEAR))
+        assertTrue(GentlePlayback.seconds(long, 2) <= 5f)
     }
 
     @Test
