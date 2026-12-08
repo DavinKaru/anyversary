@@ -88,6 +88,10 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
+/** Today's card illustration and how far it bleeds past the card's right edge. */
+private val TodayIllustration = 112.dp
+private val TodayBleed = 24.dp
+
 /** How close to the top of the upcoming milestones (in rows) the timeline reaches further ahead. */
 private const val NEAR_TOP = 4
 
@@ -304,11 +308,12 @@ private fun TodayCard(entry: TimelineEntry, onCelebrate: () -> Unit) {
                     colour = colour,
                     mode = if (remembrance) IllustrationMode.NORMAL else IllustrationMode.POSTER,
                     still = remembrance,
-                    modifier = Modifier.align(Alignment.TopEnd).offset(x = 18.dp, y = (-14).dp).size(104.dp).clearAndSetSemantics { },
+                    // Centred down the card's right side, about its height, bleeding off the right edge.
+                    modifier = Modifier.align(Alignment.CenterEnd).offset(x = TodayBleed).size(TodayIllustration).clearAndSetSemantics { },
                 )
             }
             // Clear of the illustration's visible part on the right.
-            Column(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = 96.dp).clearAndSetSemantics { }) {
+            Column(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = TodayIllustration - TodayBleed + 8.dp).clearAndSetSemantics { }) {
                 if (remembrance) {
                     Text(sentence.text, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp), color = ink)
                 } else {
