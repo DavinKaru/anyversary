@@ -291,6 +291,7 @@
     <string name="moment_coming_up">Coming up</string>
     <string name="moment_coming_up_for">Coming up for %1$s</string>
     <string name="moment_days_we_mark">Days we’ll mark</string>
+    <string name="moment_next_remembrance">Next remembrance day: %1$s</string>
     <string name="moment_quote_title">A quote for today</string>
     <string name="moment_another_quote">Another quote</string>
     <string name="moment_remind_me">Remind me</string>

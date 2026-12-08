@@ -110,7 +110,8 @@ class MomentCardTest {
         val card = MomentCards.build(nana, engine, today, CountingUnit.DAYS)
         assertEquals(CountingUnit.YEARS, card.unit)
         assertEquals(emptyList(), card.units)
-        assertEquals("Remembering Nana 11 years since 6 December 2015", card.sentence.sentence)
+        assertEquals("It’s been 11 years since 6 December 2015", card.sentence.sentence)
+        assertEquals("11 years", card.sentence.number)
         assertEquals(MomentCards.DAYS_WE_MARK, card.comingUp.size)
         assertEquals(
             listOf("12 years remembering Nana", "13 years remembering Nana"),

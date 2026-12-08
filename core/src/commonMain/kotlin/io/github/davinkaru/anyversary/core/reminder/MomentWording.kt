@@ -162,7 +162,7 @@ object MomentWording {
     /**
      * The moment card's sentence in [unit], split around its number: "Sam is" / "9,988" /
      * "days old", "It’s been" / "64" / "weeks since you started learning the piano",
-     * "Remembering Nana" / "11" / "years since 6 December 2015". [value] is the count today. A
+     * "It's been" / "11 years" / "since 6 December 2015" for a remembrance. [value] is the count today. A
      * birthday without a year, and a moment that began today, read as on the reveal.
      */
     fun card(moment: Moment, unit: CountingUnit, value: Long?): RevealSentence {
@@ -175,7 +175,8 @@ object MomentWording {
         val phrase = moment.phrase?.let { ownWords(owner, it) }
         val since = "It’s been"
         return when (moment.kind) {
-            MomentKind.REMEMBRANCE -> RevealSentence("Remembering ${rememberedName(moment)}", number, "$units since ${date(moment)}")
+            // A remembrance keeps its unit with the number: "It's been" / "11 years" / "since 6 December 2015".
+            MomentKind.REMEMBRANCE -> RevealSentence(since, "$number $units", "since ${date(moment)}")
             MomentKind.BIRTHDAY -> RevealSentence(if (owner is Owner.Someone) "${owner.name} is" else "You are", number, "$units old")
             MomentKind.ANNIVERSARY -> {
                 val who = when (owner) {

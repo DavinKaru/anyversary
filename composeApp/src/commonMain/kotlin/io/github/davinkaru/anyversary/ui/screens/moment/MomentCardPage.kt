@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.resources.moment_next_remembrance
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.IntrinsicSize
@@ -130,17 +133,16 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The card's illustration: how far it bleeds past the card's right edge (it sits just inside the
- * top, so a cake's candles show whole), how far down it starts, and its tilt.
+ * The card's illustration: its size, how far it bleeds past the card's right edge, how far below
+ * the top it starts (just inside, so a cake's candles show whole), its tilt and how strongly it
+ * shows. The words keep clear of the strip it shows in, down the card's right side.
  */
-private val CardIllustration = 230.dp
-private val BleedRight = 112.dp
-private val TopInset = 4.dp
-private const val Tilt = 8f
+private class CardIllustrationPlace(val size: Dp, val bleedRight: Dp, val top: Dp, val tilt: Float, val alpha: Float)
 
-/** The strip the illustration shows in, down the card's right side, which the words keep clear of. */
-private val IllustrationShowsWide = CardIllustration - BleedRight
-private val IllustrationShowsTall = TopInset + CardIllustration
+private val CardArt = CardIllustrationPlace(230.dp, bleedRight = 112.dp, top = 4.dp, tilt = 8f, alpha = 1f)
+
+/** A remembrance's sprig: faint, tilted the other way, a little lower. */
+private val RemembranceArt = CardIllustrationPlace(220.dp, bleedRight = 130.dp, top = 28.dp, tilt = -6f, alpha = 0.4f)
 private val CardPaddingX = 20.dp
 private val CardPaddingY = 22.dp
 
@@ -176,13 +178,12 @@ internal fun MomentCardPage(
         verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
         MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
+        // A remembrance card has no buttons: nothing to share, and its heads-up is in its settings.
         if (!remembrance) {
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour, modifier = Modifier.weight(1f))
                 SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe, modifier = Modifier.width(IntrinsicSize.Max))
             }
-        } else {
-            SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe)
         }
     }
 }
@@ -201,13 +202,20 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
     val illustration = moment.illustrationId
     val candles = illustration == "cake" && !remembrance
 
+    // A remembrance's card is quiet: neutral grey with a hairline edge, and a faint, still sprig.
+    val art = if (remembrance) RemembranceArt else CardArt
     Box(
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            // The moment's colour at 10% over the page, with a 25% edge.
-            .background(colour.copy(alpha = 0.10f).compositeOver(palette.background))
-            .border(1.dp, colour.copy(alpha = 0.25f), shape)
+            .then(
+                if (remembrance) {
+                    Modifier.background(palette.raised).border(1.dp, palette.hairline, shape)
+                } else {
+                    // The moment's colour at 10% over the page, with a 25% edge.
+                    Modifier.background(colour.copy(alpha = 0.10f).compositeOver(palette.background)).border(1.dp, colour.copy(alpha = 0.25f), shape)
+                },
+            )
             .then(if (candles) Modifier.candleGlow(palette.candleLight) else Modifier),
     ) {
         if (illustration != null) {
@@ -217,10 +225,11 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 still = remembrance,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = BleedRight, y = TopInset)
-                    .size(CardIllustration)
+                    .offset(x = art.bleedRight, y = art.top)
+                    .size(art.size)
                     .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
-                    .rotate(Tilt)
+                    .rotate(art.tilt)
+                    .alpha(art.alpha)
                     .clearAndSetSemantics { },
             )
         }
@@ -232,7 +241,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
             // everything after starts below it.
             Column(
                 if (illustration != null) {
-                    Modifier.padding(end = IllustrationShowsWide - CardPaddingX + 8.dp).heightIn(min = IllustrationShowsTall - CardPaddingY)
+                    Modifier.padding(end = art.size - art.bleedRight - CardPaddingX + 8.dp).heightIn(min = art.top + art.size - CardPaddingY)
                 } else {
                     Modifier
                 },
@@ -265,8 +274,19 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     }
                 }
             }
-            nextLine(card)?.let { line ->
-                Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
+            if (remembrance) {
+                // "Next remembrance day: 6 December 2027".
+                card.next?.let { next ->
+                    Text(
+                        stringResource(Res.string.moment_next_remembrance, MomentWording.date(next.date)),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                        color = palette.textSecondary,
+                    )
+                }
+            } else {
+                nextLine(card)?.let { line ->
+                    Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
+                }
             }
             if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour, onUnit)
             if (!remembrance) {
@@ -407,42 +427,55 @@ private fun QuotePanel(moment: Moment, today: LocalDate) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(22.dp))
-            .background(palette.raised)
-            .padding(start = 18.dp, end = 8.dp, top = 18.dp, bottom = 4.dp),
+            .clip(RoundedCornerShape(18.dp))
+            .background(palette.background.copy(alpha = 0.7f))
+            .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
     ) {
         Text(
             stringResource(Res.string.moment_quote_title),
-            style = MaterialTheme.typography.labelLarge,
-            color = palette.textOnTint,
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+            color = palette.textSecondary,
             modifier = Modifier.semantics { heading() },
         )
-        Spacer(Modifier.height(10.dp))
+        Spacer(Modifier.height(8.dp))
         Column(Modifier.padding(end = 10.dp).semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }) {
             quote.lines.forEach { line ->
-                Text(line, style = TextStyle(fontFamily = frauncesText(), fontSize = 18.sp, lineHeight = 26.sp), color = palette.text)
+                Text(line, style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.5.sp), color = palette.text)
             }
             Spacer(Modifier.height(8.dp))
             Text(
-                if (linkFailed) stringResource(Res.string.deck_link_failed) else quote.attribution,
-                style = MaterialTheme.typography.bodyMedium,
+                if (linkFailed) stringResource(Res.string.deck_link_failed) else shortAttribution(quote.attribution),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                 color = palette.textSecondary,
             )
         }
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
             if (quotes.quotes.size > 1) {
-                QuietButton(stringResource(Res.string.moment_another_quote), onClick = { another++ })
+                QuietButton(
+                    stringResource(Res.string.moment_another_quote),
+                    onClick = { another++ },
+                    colour = palette.textSecondary,
+                    size = 14.sp,
+                    weight = FontWeight.Normal,
+                    underline = true,
+                )
             } else {
                 Spacer(Modifier.size(1.dp))
             }
             QuietButton(
                 quote.sourceLabel,
                 onClick = { linkFailed = !opener.open(currentQuote.sourceUrl) },
-                trailing = { ExternalLinkGlyph(palette.text) },
+                colour = palette.textOnTint,
+                size = 12.sp,
+                weight = FontWeight.SemiBold,
+                leading = { ExternalLinkGlyph(palette.textOnTint, Modifier.size(12.dp)) },
             )
         }
     }
 }
+
+/** "Thomas Campbell, 1825": the author and year, without the work's title. */
+private fun shortAttribution(attribution: String): String = attribution.replace(Regex(",\\s*“[^”]*”"), "")
 
 /** "Someone else's birthday", "Something you started", "Remembrance". */
 private fun kicker(moment: Moment): StringResource {
