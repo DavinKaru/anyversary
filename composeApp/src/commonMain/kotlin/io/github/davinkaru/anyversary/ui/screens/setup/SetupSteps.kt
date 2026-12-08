@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.ColourFlood
 import androidx.compose.ui.layout.positionInRoot
@@ -104,32 +106,44 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** A step's frame: a scrolling body, and its buttons pinned at the bottom. */
+/**
+ * A step's frame: a scrolling body, and its buttons pinned at the bottom. Cards and fields run 20 dp
+ * from the edges; the headline and subline sit 4 dp further in. The headline is Fraunces at 30 (34
+ * on the first step); the subline is 15 sp, in [sublineColour].
+ */
 @Composable
 private fun StepPage(
     headline: String,
     subline: String? = null,
+    headlineSize: TextUnit = 30.sp,
+    sublineColour: Color = palette.textOnTint,
+    sublineGap: Dp = 6.dp,
     buttons: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     Column(Modifier.fillMaxSize()) {
         Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
+            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
             Text(
                 headline,
-                style = MaterialTheme.typography.headlineMedium,
+                style = MaterialTheme.typography.headlineMedium.copy(fontSize = headlineSize, lineHeight = headlineSize * 1.1f),
                 color = palette.text,
-                modifier = Modifier.focusOnOpen().semantics { heading() },
+                modifier = Modifier.padding(horizontal = 4.dp).focusOnOpen().semantics { heading() },
             )
             if (subline != null) {
-                Spacer(Modifier.height(8.dp))
-                Text(subline, style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+                Spacer(Modifier.height(sublineGap))
+                Text(
+                    subline,
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+                    color = sublineColour,
+                    modifier = Modifier.padding(horizontal = 4.dp),
+                )
             }
             Spacer(Modifier.height(24.dp))
             content()
         }
-        Column(Modifier.padding(horizontal = 24.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
+        Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
     }
 }
 
@@ -173,6 +187,10 @@ internal fun KindStep(onPick: (MomentKind) -> Unit) {
     StepPage(
         headline = stringResource(Res.string.setup_kind_headline),
         subline = stringResource(Res.string.setup_kind_subline),
+        headlineSize = 34.sp,
+        // The first step isn't tinted yet, so its subline is the plain secondary grey.
+        sublineColour = palette.textSecondary,
+        sublineGap = 8.dp,
         buttons = {},
     ) {
         // Two across; one across when the text is large, so cards grow rather than clip.
