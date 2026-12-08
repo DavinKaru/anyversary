@@ -186,6 +186,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                     options = listOf(CardStyle.BOLD to stringResource(Res.string.share_bold), CardStyle.QUIET to stringResource(Res.string.share_quiet)),
                     selected = style,
                     accent = colour,
+                    label = stringResource(Res.string.share_style),
                     onSelect = { style = it },
                 )
             }

@@ -121,7 +121,9 @@ fun MilestoneChoices(
             }
             if (rules.months) {
                 Column(Modifier.padding(start = 18.dp, end = 18.dp, bottom = 16.dp)) {
-                    Text(stringResource(Res.string.milestones_months_by), style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+                    val monthsBy = stringResource(Res.string.milestones_months_by)
+                    // Read through the choices, which carry the question.
+                    Text(monthsBy, style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint, modifier = Modifier.clearAndSetSemantics { })
                     Spacer(Modifier.height(8.dp))
                     Segmented(
                         options = listOf(
@@ -130,6 +132,7 @@ fun MilestoneChoices(
                         ),
                         selected = rules.monthsBy,
                         accent = accent,
+                        label = monthsBy,
                         onSelect = { onChange(rules.withMonths(true, it)) },
                     )
                     Spacer(Modifier.height(8.dp))
