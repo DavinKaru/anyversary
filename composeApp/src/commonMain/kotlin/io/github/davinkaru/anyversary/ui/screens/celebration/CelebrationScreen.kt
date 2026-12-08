@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.layout.layout
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.LinearEasing
@@ -225,10 +228,11 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
 }
 
 /**
- * The stage: the illustration performing boldly inside it, over a soft ground shadow, with a few
- * pieces of confetti drifting down. Everything stays inside the stage, clear of the number. The
- * confetti follows the motion setting: drifts for a few seconds then rests (Gentle), keeps
- * drifting (loop), or holds still.
+ * The stage, the full width of the screen: the illustration performing boldly on its right,
+ * bleeding off the edge, over a soft ground shadow in the moment's colour, with a few pieces of
+ * confetti drifting down. A running shoe sprints with speed streaks sliding in from the left edge
+ * behind it. Everything stays inside the stage, clear of the number. Confetti and streaks follow
+ * the motion setting: move for a few seconds then rest (Gentle), keep moving (loop), or hold still.
  */
 @Composable
 private fun Stage(moment: Moment, colour: Color) {
@@ -241,20 +245,49 @@ private fun Stage(moment: Moment, colour: Color) {
             IllustrationPlayback.LOOP -> fall.animateTo(1f, infiniteRepeatable(tween(5_000, easing = LinearEasing), RepeatMode.Restart))
         }
     }
-    val shadow = palette.background.copy(alpha = 0.35f)
     val pieces = listOf(colour, palette.text, palette.candleLight)
+    val streaks = moment.illustrationId == "shoe"
     Box(
         Modifier
-            .fillMaxWidth()
+            // Edge to edge: out past the page's side margins.
+            .layout { measurable, constraints ->
+                val margins = (StageMargin * 2).roundToPx()
+                val width = constraints.maxWidth + margins
+                val placeable = measurable.measure(constraints.copy(minWidth = width, maxWidth = width))
+                layout(constraints.maxWidth, placeable.height) { placeable.place(-margins / 2, 0) }
+            }
             .height(228.dp)
-            .clip(androidx.compose.foundation.shape.RoundedCornerShape(28.dp))
+            .clipToBounds()
             .then(if (moment.illustrationId == "cake") Modifier.candleGlow(palette.candleLight) else Modifier)
             .clearAndSetSemantics { },
-        contentAlignment = Alignment.Center,
+        contentAlignment = Alignment.CenterEnd,
     ) {
         Canvas(Modifier.fillMaxSize()) {
-            // A soft ground shadow under the illustration.
-            drawOval(shadow, topLeft = Offset(size.width / 2 - 80.dp.toPx(), size.height - 34.dp.toPx()), size = Size(160.dp.toPx(), 18.dp.toPx()))
+            // A soft ground shadow under the illustration, in the moment's colour.
+            val shadowWidth = 210.dp.toPx()
+            drawOval(
+                colour.copy(alpha = 0.16f),
+                topLeft = Offset(size.width - shadowWidth - 8.dp.toPx(), size.height - 28.dp.toPx()),
+                size = Size(shadowWidth, 20.dp.toPx()),
+            )
+            // Speed streaks behind a running shoe, sliding in from the left edge.
+            if (streaks) {
+                val slide = when (playback) {
+                    IllustrationPlayback.LOOP -> (fall.value * 3f) % 1f
+                    else -> fall.value
+                }
+                val drift = -28.dp.toPx() * (1f - slide)
+                STREAKS.forEach { (y, from, length, alpha) ->
+                    val start = Offset(from * size.width + drift, y * size.height)
+                    drawLine(
+                        colour.copy(alpha = alpha),
+                        start = start,
+                        end = start + Offset(length * size.width, 0f),
+                        strokeWidth = 7.dp.toPx(),
+                        cap = StrokeCap.Round,
+                    )
+                }
+            }
             // Confetti: each piece falls from above the stage to below it, wrapping round.
             CONFETTI.forEachIndexed { i, (x, start, turn) ->
                 val y = ((start + fall.value) % 1f) * (size.height + 40f) - 20f
@@ -264,10 +297,26 @@ private fun Stage(moment: Moment, colour: Color) {
             }
         }
         moment.illustrationId?.let { id ->
-            Illustration(id, colour, Modifier.size(188.dp).offset(y = (-6).dp))
+            Illustration(id, colour, Modifier.size(StageIllustration).offset(x = StageBleed, y = (-8).dp))
         }
     }
 }
+
+/** The page's side margin the stage reaches past, and its illustration's size and right bleed. */
+private val StageMargin = 20.dp
+private val StageIllustration = 230.dp
+private val StageBleed = 36.dp
+
+/** Speed streaks: how far down the stage (0–1), where they start and how long they are (0–1 of its width), and how strong. */
+private data class Streak(val y: Float, val from: Float, val length: Float, val alpha: Float)
+
+private val STREAKS = listOf(
+    Streak(0.46f, -0.05f, 0.40f, 0.55f),
+    Streak(0.57f, 0.08f, 0.30f, 0.75f),
+    Streak(0.69f, -0.05f, 0.46f, 0.45f),
+    Streak(0.80f, 0.03f, 0.35f, 0.65f),
+    Streak(0.91f, -0.05f, 0.28f, 0.45f),
+)
 
 /** Confetti: across the stage (0–1), where in its fall it starts (0–1), and how far it turns. */
 private val CONFETTI = listOf(
