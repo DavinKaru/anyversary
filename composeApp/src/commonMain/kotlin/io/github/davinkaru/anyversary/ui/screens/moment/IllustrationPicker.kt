@@ -158,14 +158,24 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             )
             if (searching) {
                 val trimmed = query.trim()
-                GridTitle(
-                    when (results.size) {
-                        0 -> stringResource(Res.string.picker_no_match, trimmed)
-                        1 -> stringResource(Res.string.picker_match_one, trimmed)
-                        else -> stringResource(Res.string.picker_match_many, results.size, trimmed)
-                    },
-                    live = true,
-                )
+                if (results.isEmpty()) {
+                    // No count to show: a note in place of the grid, read out as it appears.
+                    Text(
+                        stringResource(Res.string.picker_no_match),
+                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                        color = palette.textOnTint,
+                        modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                    )
+                } else {
+                    GridTitle(
+                        if (results.size == 1) {
+                            stringResource(Res.string.picker_match_one, trimmed)
+                        } else {
+                            stringResource(Res.string.picker_match_many, results.size, trimmed)
+                        },
+                        live = true,
+                    )
+                }
                 TileGrid(results, chosen, colour, columns) { chosen = it }
             } else {
                 Text(

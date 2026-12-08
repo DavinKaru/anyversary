@@ -368,7 +368,7 @@
     <string name="picker_search_label">Search illustrations</string>
     <string name="picker_match_one">1 match for “%1$s”</string>
     <string name="picker_match_many">%1$d matches for “%2$s”</string>
-    <string name="picker_no_match">Nothing matches “%1$s” yet. Try another word, or suggest an illustration.</string>
+    <string name="picker_no_match">Nothing matches yet. Try another word, or suggest a new illustration below.</string>
     <string name="picker_suggested">Suggested for this moment</string>
     <string name="picker_none">No illustration</string>
     <string name="picker_suggest">Suggest an illustration</string>
