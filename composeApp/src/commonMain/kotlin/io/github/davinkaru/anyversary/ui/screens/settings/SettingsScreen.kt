@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.layout.Box
 import io.github.davinkaru.anyversary.resources.settings_miles_short
 import io.github.davinkaru.anyversary.resources.settings_km_short
 import io.github.davinkaru.anyversary.ui.components.Segmented
@@ -31,6 +33,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.perspective.MeasurementSystem
 import io.github.davinkaru.anyversary.core.settings.MotionPreference
@@ -101,13 +104,24 @@ fun SettingsScreen(
     val allowed by produceState<Boolean?>(null) { value = runCatching { reminders.notificationsEnabled() }.getOrNull() }
 
     SettingsPage(stringResource(Res.string.settings), onBack) {
+        // A quiet note: the wifi-off glyph on a small disc, then the line.
         Row(
-            Modifier.fillMaxWidth().clip(RoundedCornerShape(24.dp)).background(palette.raised).padding(horizontal = 18.dp, vertical = 18.dp),
+            Modifier
+                .fillMaxWidth()
+                .clip(RoundedCornerShape(18.dp))
+                .background(palette.text.copy(alpha = 0.05f))
+                .padding(horizontal = 14.dp, vertical = 12.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            PrivacyGlyph(PrivacyGlyphKind.NO_INTERNET, palette.text, Modifier.size(22.dp).clearAndSetSemantics { })
-            Spacer(Modifier.width(16.dp))
-            Text(stringResource(Res.string.settings_privacy), style = MaterialTheme.typography.bodyLarge, color = palette.text)
+            Box(Modifier.size(36.dp).clip(CircleShape).background(palette.raised), contentAlignment = Alignment.Center) {
+                PrivacyGlyph(PrivacyGlyphKind.NO_INTERNET, palette.text, Modifier.size(18.dp).clearAndSetSemantics { })
+            }
+            Spacer(Modifier.width(12.dp))
+            Text(
+                stringResource(Res.string.settings_privacy),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textOnTint,
+            )
         }
 
         GroupLabel(stringResource(Res.string.settings_group_notifications))
