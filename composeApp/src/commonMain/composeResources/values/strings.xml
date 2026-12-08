@@ -302,8 +302,8 @@
     <string name="settings_milestones_row">Milestones</string>
 
     <!-- Reveal tip -->
-    <string name="reveal_extras_tip">Want to count in full moons, or mark numbers like 1,111 days? Choose in Milestones settings.</string>
-    <string name="reveal_extras_open">Open Milestones settings</string>
+    <string name="reveal_extras_tip">Want to count in full moons, or mark numbers like 1,111 days? %1$s.</string>
+    <string name="reveal_extras_link">Choose in Milestones settings</string>
     <string name="reveal_extras_dismiss">Dismiss this tip</string>
 
     <!-- 3.1 A moment -->

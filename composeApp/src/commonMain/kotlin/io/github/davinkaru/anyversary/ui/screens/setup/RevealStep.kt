@@ -6,6 +6,14 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.ui.text.style.TextDecoration
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.withLink
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.TextLinkStyles
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.LinkAnnotation
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.offset
 import io.github.davinkaru.anyversary.ui.components.RowDivider
 import io.github.davinkaru.anyversary.ui.factUnits
@@ -33,7 +41,7 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.resources.reveal_extras_dismiss
-import io.github.davinkaru.anyversary.resources.reveal_extras_open
+import io.github.davinkaru.anyversary.resources.reveal_extras_link
 import io.github.davinkaru.anyversary.resources.reveal_extras_tip
 import io.github.davinkaru.anyversary.ui.components.CloseGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
@@ -126,35 +134,38 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
                 }
                 // Newest first: the three most recent, then the rest on request.
                 val passed = remember(shown) { engine.passedMilestones(shown, today).sortedByDescending { it.date } }
-                if (passed.isNotEmpty()) {
-                    var showAll by remember(shown) { mutableStateOf(false) }
-                    Column {
-                        Text(
-                            stringResource(Res.string.reveal_passed),
-                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                            color = palette.textOnTint,
-                            modifier = Modifier.semantics { heading() }.padding(bottom = 6.dp),
-                        )
-                        val visible = if (showAll) passed else passed.take(RECENT_PASSED)
-                        // A fine line above each row and below the last.
-                        visible.forEach { milestone ->
-                            RowDivider()
-                            PassedRow(shown, milestone, colour)
-                        }
-                        RowDivider()
-                        if (!showAll && passed.size > RECENT_PASSED) {
-                            QuietButton(
-                                stringResource(Res.string.reveal_show_earlier),
-                                onClick = { showAll = true },
-                                colour = palette.textOnTint,
-                                size = 14.sp,
-                                underline = true,
-                                modifier = Modifier.offset(x = (-8).dp),
+                // The tip sits 10 dp under the passed milestones, closer than the page's other parts.
+                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                    if (passed.isNotEmpty()) {
+                        var showAll by remember(shown) { mutableStateOf(false) }
+                        Column {
+                            Text(
+                                stringResource(Res.string.reveal_passed),
+                                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                                color = palette.textOnTint,
+                                modifier = Modifier.semantics { heading() }.padding(bottom = 6.dp),
                             )
+                            val visible = if (showAll) passed else passed.take(RECENT_PASSED)
+                            // A fine line above each row and below the last.
+                            visible.forEach { milestone ->
+                                RowDivider()
+                                PassedRow(shown, milestone, colour)
+                            }
+                            RowDivider()
+                            if (!showAll && passed.size > RECENT_PASSED) {
+                                QuietButton(
+                                    stringResource(Res.string.reveal_show_earlier),
+                                    onClick = { showAll = true },
+                                    colour = palette.textOnTint,
+                                    size = 14.sp,
+                                    underline = true,
+                                    modifier = Modifier.offset(x = (-8).dp),
+                                )
+                            }
                         }
                     }
+                    ExtrasTip(onOpenMilestones)
                 }
-                ExtrasTip(onOpenMilestones)
                 engine.nextMilestone(shown, today)?.let { next ->
                     NextCard(stringResource(Res.string.reveal_next_up), next, today, palette.tintedSurface(colour, 0.16f))
                 }
@@ -171,8 +182,8 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
 }
 
 /**
- * A tip under the passed milestones, once only: after the first moment is added. It can be
- * dismissed; "Open Milestones settings" opens Settings › Milestones.
+ * A tip under the passed milestones, once only: after the first moment is added. Its last words,
+ * "Choose in Milestones settings", are a link to Settings › Milestones; the tip can be dismissed.
  */
 @Composable
 private fun ExtrasTip(onOpenMilestones: () -> Unit) {
@@ -185,20 +196,37 @@ private fun ExtrasTip(onOpenMilestones: () -> Unit) {
     var dismissed by rememberSaveable { mutableStateOf(false) }
     LaunchedEffect(show) { if (show == true) preferences.update { it.copy(extrasTipDone = true) } }
     if (show != true || dismissed) return
+    val link = stringResource(Res.string.reveal_extras_link)
+    val whole = stringResource(Res.string.reveal_extras_tip, link)
+    val linkStyle = TextLinkStyles(SpanStyle(color = palette.text, fontWeight = FontWeight.Medium, textDecoration = TextDecoration.Underline))
+    val text = buildAnnotatedString {
+        val at = whole.indexOf(link)
+        if (at < 0) {
+            append(whole)
+        } else {
+            append(whole.substring(0, at))
+            withLink(LinkAnnotation.Clickable("milestones", linkStyle) { onOpenMilestones() }) { append(link) }
+            append(whole.substring(at + link.length))
+        }
+    }
+    val shape = RoundedCornerShape(16.dp)
     Row(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(shape)
             .background(palette.raised)
-            .padding(start = 18.dp, top = 8.dp, bottom = 8.dp, end = 4.dp),
-        verticalAlignment = Alignment.Top,
+            .border(1.dp, palette.hairline, shape)
+            .padding(start = 14.dp, top = 4.dp, bottom = 4.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(top = 8.dp)) {
-            Text(stringResource(Res.string.reveal_extras_tip), style = MaterialTheme.typography.bodyMedium, color = palette.text)
-            QuietButton(stringResource(Res.string.reveal_extras_open), onClick = onOpenMilestones)
-        }
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+            color = palette.textOnTint,
+            modifier = Modifier.weight(1f).padding(vertical = 8.dp),
+        )
         IconButton(stringResource(Res.string.reveal_extras_dismiss), onClick = { dismissed = true }) {
-            CloseGlyph(palette.textSecondary, Modifier.size(18.dp))
+            CloseGlyph(palette.textSecondary, Modifier.size(16.dp))
         }
     }
 }
