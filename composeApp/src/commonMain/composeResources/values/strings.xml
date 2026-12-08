@@ -385,6 +385,8 @@
     <string name="settings_distances">Distances in</string>
     <string name="settings_kilometres">Kilometres</string>
     <string name="settings_miles">Miles</string>
+    <string name="settings_km_short">km</string>
+    <string name="settings_miles_short">miles</string>
     <string name="settings_group_moments">Your moments</string>
     <string name="settings_backup">Back up and restore</string>
     <string name="settings_last_copy_never">Last copy: never</string>

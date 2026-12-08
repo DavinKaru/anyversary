@@ -43,6 +43,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.LinkAnnotation
@@ -361,12 +362,33 @@ fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = pa
     }
 }
 
-/** Two or three choices side by side in a pill, the chosen one filled; read as radio buttons. */
+/**
+ * What a choice is read as, when it isn't just its visible label: with its group's name ("Distances
+ * in: Kilometres"), or its full name in place of a short label.
+ */
+private fun choiceDescription(group: String?, spoken: String?, visible: String): String? = when {
+    group != null -> "$group: ${spoken ?: visible}"
+    spoken != null -> spoken
+    else -> null
+}
+
+/**
+ * Two or three choices side by side in a pill, the chosen one filled; read as radio buttons. With a
+ * [label] (the row's or question's name), each choice is read with it: "Distances in: Kilometres".
+ * [spoken] gives each choice's full name when its visible label is short ("km").
+ */
 @Composable
-fun <T> Segmented(options: List<Pair<T, String>>, selected: T, accent: Color, onSelect: (T) -> Unit) {
+fun <T> Segmented(
+    options: List<Pair<T, String>>,
+    selected: T,
+    accent: Color,
+    modifier: Modifier = Modifier.fillMaxWidth(),
+    label: String? = null,
+    spoken: Map<T, String> = emptyMap(),
+    onSelect: (T) -> Unit,
+) {
     Row(
-        Modifier
-            .fillMaxWidth()
+        modifier
             .clip(RoundedCornerShape(18.dp))
             .background(palette.background)
             .border(1.5.dp, palette.controlEdge, RoundedCornerShape(18.dp))
@@ -374,8 +396,9 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, accent: Color, on
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(4.dp),
     ) {
-        options.forEach { (value, label) ->
+        options.forEach { (value, optionLabel) ->
             val on = value == selected
+            val description = choiceDescription(label, spoken[value], optionLabel)
             Box(
                 Modifier
                     .weight(1f)
@@ -384,10 +407,18 @@ fun <T> Segmented(options: List<Pair<T, String>>, selected: T, accent: Color, on
                     .clip(RoundedCornerShape(14.dp))
                     .background(if (on) accent else Color.Transparent)
                     .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
+                    .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
                     .padding(horizontal = 8.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
-                Text(label, style = MaterialTheme.typography.titleMedium, color = if (on) palette.background else palette.text, textAlign = TextAlign.Center)
+                Text(
+                    optionLabel,
+                    style = MaterialTheme.typography.titleMedium,
+                    color = if (on) palette.background else palette.text,
+                    textAlign = TextAlign.Center,
+                    // Read once, through the choice's description, when it has one.
+                    modifier = if (description != null) Modifier.clearAndSetSemantics { } else Modifier,
+                )
             }
         }
     }

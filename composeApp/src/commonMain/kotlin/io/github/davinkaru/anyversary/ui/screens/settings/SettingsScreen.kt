@@ -6,28 +6,26 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.resources.settings_miles_short
+import io.github.davinkaru.anyversary.resources.settings_km_short
+import io.github.davinkaru.anyversary.ui.components.Segmented
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.background
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -37,7 +35,6 @@ import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.perspective.MeasurementSystem
 import io.github.davinkaru.anyversary.core.settings.MotionPreference
 import io.github.davinkaru.anyversary.resources.Res
-import io.github.davinkaru.anyversary.resources.action_done
 import io.github.davinkaru.anyversary.resources.motion_follow
 import io.github.davinkaru.anyversary.resources.motion_gentle
 import io.github.davinkaru.anyversary.resources.motion_still
@@ -73,12 +70,10 @@ import io.github.davinkaru.anyversary.resources.settings_version
 import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.PrivacyGlyph
 import io.github.davinkaru.anyversary.ui.components.PrivacyGlyphKind
-import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.RowDivider
 import io.github.davinkaru.anyversary.ui.components.SwitchRow
 import io.github.davinkaru.anyversary.ui.regionDistances
 import io.github.davinkaru.anyversary.ui.screens.moment.milestonesSummary
-import io.github.davinkaru.anyversary.ui.screens.setup.RadioCard
 import io.github.davinkaru.anyversary.ui.screens.setup.clockTime
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
@@ -104,7 +99,6 @@ fun SettingsScreen(
     val scope = rememberCoroutineScope()
     val time by produceState<String?>(null) { value = clockTime(reminders.settings().deliveryTime) }
     val allowed by produceState<Boolean?>(null) { value = runCatching { reminders.notificationsEnabled() }.getOrNull() }
-    var choosingDistances by rememberSaveable { mutableStateOf(false) }
 
     SettingsPage(stringResource(Res.string.settings), onBack) {
         Row(
@@ -159,7 +153,9 @@ fun SettingsScreen(
                 scope.launch { preferences.update { it.copy(showFacts = on) } }
             }
             RowDivider()
-            NavRow(stringResource(Res.string.settings_distances), value = stringResource(distanceName(settings.distances ?: regionDistances())), onClick = { choosingDistances = true })
+            DistancesRow(settings.distances ?: regionDistances()) { system ->
+                scope.launch { preferences.update { it.copy(distances = system) } }
+            }
         }
 
         GroupLabel(stringResource(Res.string.settings_group_moments))
@@ -182,26 +178,6 @@ fun SettingsScreen(
             }
         }
     }
-
-    if (choosingDistances) {
-        val current = settings.distances ?: regionDistances()
-        AlertDialog(
-            onDismissRequest = { choosingDistances = false },
-            containerColor = palette.raised,
-            title = { Text(stringResource(Res.string.settings_distances), style = MaterialTheme.typography.headlineSmall, color = palette.text) },
-            text = {
-                Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                    MeasurementSystem.entries.forEach { system ->
-                        RadioCard(stringResource(distanceName(system)), "", system == current, palette.text) {
-                            scope.launch { preferences.update { it.copy(distances = system) } }
-                            choosingDistances = false
-                        }
-                    }
-                }
-            },
-            confirmButton = { QuietButton(stringResource(Res.string.action_done), onClick = { choosingDistances = false }) },
-        )
-    }
 }
 
 internal fun motionName(motion: MotionPreference) = when (motion) {
@@ -210,7 +186,34 @@ internal fun motionName(motion: MotionPreference) = when (motion) {
     MotionPreference.STILL -> Res.string.motion_still
 }
 
-private fun distanceName(system: MeasurementSystem) = when (system) {
-    MeasurementSystem.METRIC -> Res.string.settings_kilometres
-    MeasurementSystem.IMPERIAL -> Res.string.settings_miles
+/**
+ * "Distances in" with a one-tap km | miles choice at the row's end, the chosen one filled cream. A
+ * radio group named by the row, so screen readers say "Distances in: Kilometres, selected".
+ */
+@Composable
+private fun DistancesRow(current: MeasurementSystem, onChange: (MeasurementSystem) -> Unit) {
+    val title = stringResource(Res.string.settings_distances)
+    Row(
+        Modifier.fillMaxWidth().heightIn(min = 56.dp).padding(horizontal = 18.dp, vertical = 8.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        // Read through the choices, which carry the row's name.
+        Text(title, style = MaterialTheme.typography.bodyLarge, color = palette.text, modifier = Modifier.weight(1f).clearAndSetSemantics { })
+        Spacer(Modifier.width(12.dp))
+        Segmented(
+            options = listOf(
+                MeasurementSystem.METRIC to stringResource(Res.string.settings_km_short),
+                MeasurementSystem.IMPERIAL to stringResource(Res.string.settings_miles_short),
+            ),
+            selected = current,
+            accent = palette.text,
+            modifier = Modifier.width(IntrinsicSize.Max),
+            label = title,
+            spoken = mapOf(
+                MeasurementSystem.METRIC to stringResource(Res.string.settings_kilometres),
+                MeasurementSystem.IMPERIAL to stringResource(Res.string.settings_miles),
+            ),
+            onSelect = onChange,
+        )
+    }
 }
