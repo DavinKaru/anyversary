@@ -232,8 +232,9 @@ private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Uni
             },
             style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.sp),
             color = if (past) palette.textSecondary else palette.text,
-            // The sentence, with its number, grows into the card's number.
-            modifier = Modifier.weight(1f).sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+            // The row's number is the next milestone, not the card's count, so it stays put; only
+            // the illustration travels to the card.
+            modifier = Modifier.weight(1f),
         )
         Spacer(Modifier.width(12.dp))
         Column(horizontalAlignment = Alignment.End) {
