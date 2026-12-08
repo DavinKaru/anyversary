@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.foundation.layout.offset
+import io.github.davinkaru.anyversary.ui.components.RowDivider
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -101,15 +103,15 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
             val sentence = remember(shown, days) { MomentWording.reveal(shown, days) }
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = sentence.sentence; heading() }) {
                 if (sentence.lead.isNotEmpty()) {
-                    Text(sentence.lead, style = TextStyle(fontFamily = frauncesText(), fontSize = 24.sp, lineHeight = 32.sp), color = palette.text)
+                    Text(sentence.lead, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
                 }
                 Text(
                     sentence.number,
-                    style = numberStyle().copy(fontSize = 64.sp, lineHeight = 72.sp),
+                    style = numberStyle().copy(fontSize = 68.sp, lineHeight = 72.sp),
                     // A remembrance's number is never in a bright colour.
                     color = if (remembrance) palette.text else colour,
                 )
-                Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 24.sp, lineHeight = 32.sp), color = palette.text)
+                Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 24.sp, lineHeight = 30.sp), color = palette.text)
             }
 
             if (remembrance) {
@@ -129,14 +131,26 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
                     Column {
                         Text(
                             stringResource(Res.string.reveal_passed),
-                            style = MaterialTheme.typography.titleMedium,
-                            color = palette.text,
-                            modifier = Modifier.semantics { heading() }.padding(bottom = 8.dp),
+                            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                            color = palette.textOnTint,
+                            modifier = Modifier.semantics { heading() }.padding(bottom = 6.dp),
                         )
                         val visible = if (showAll) passed else passed.take(RECENT_PASSED)
-                        visible.forEach { milestone -> PassedRow(milestone, colour) }
+                        // A fine line above each row and below the last.
+                        visible.forEach { milestone ->
+                            RowDivider()
+                            PassedRow(shown, milestone, colour)
+                        }
+                        RowDivider()
                         if (!showAll && passed.size > RECENT_PASSED) {
-                            QuietButton(stringResource(Res.string.reveal_show_earlier), onClick = { showAll = true })
+                            QuietButton(
+                                stringResource(Res.string.reveal_show_earlier),
+                                onClick = { showAll = true },
+                                colour = palette.textOnTint,
+                                size = 14.sp,
+                                underline = true,
+                                modifier = Modifier.offset(x = (-8).dp),
+                            )
                         }
                     }
                 }
@@ -192,21 +206,26 @@ private fun ExtrasTip(onOpenMilestones: () -> Unit) {
 /** How many passed milestones the reveal shows before "Show earlier milestones". */
 private const val RECENT_PASSED = 3
 
+/** A passed milestone: a tick, its name in Fraunces ("28th birthday", "1,000 days") and its short date. */
 @Composable
-private fun PassedRow(milestone: Milestone, colour: Color) {
+private fun PassedRow(moment: Moment, milestone: Milestone, colour: Color) {
     Row(
-        Modifier.fillMaxWidth().padding(vertical = 8.dp).semantics(mergeDescendants = true) { },
+        Modifier.fillMaxWidth().padding(vertical = 10.dp).semantics(mergeDescendants = true) { },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        CheckGlyph(colour, Modifier.size(20.dp).clearAndSetSemantics { })
+        CheckGlyph(colour, Modifier.size(18.dp).clearAndSetSemantics { })
         Spacer(Modifier.width(12.dp))
         Text(
-            MomentWording.count(milestone.unit, milestone.value ?: 0L),
-            style = MaterialTheme.typography.bodyLarge,
+            MomentWording.milestoneName(moment, milestone) ?: MomentWording.count(milestone.unit, milestone.value ?: 0L),
+            style = TextStyle(fontFamily = frauncesText(), fontSize = 19.sp, lineHeight = 25.sp),
             color = palette.text,
             modifier = Modifier.weight(1f),
         )
-        Text(MomentWording.date(milestone.date), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+        Text(
+            MomentWording.shortDate(milestone.date),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+            color = palette.textOnTint,
+        )
     }
 }
 
