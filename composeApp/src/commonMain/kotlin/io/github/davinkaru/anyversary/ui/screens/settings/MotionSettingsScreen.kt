@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -44,12 +45,7 @@ import io.github.davinkaru.anyversary.resources.motion_note
 import io.github.davinkaru.anyversary.resources.motion_preview
 import io.github.davinkaru.anyversary.resources.motion_still
 import io.github.davinkaru.anyversary.resources.motion_still_sub
-import io.github.davinkaru.anyversary.resources.settings_group_display
-import io.github.davinkaru.anyversary.resources.settings_higher_contrast
-import io.github.davinkaru.anyversary.resources.settings_higher_contrast_long
 import io.github.davinkaru.anyversary.resources.settings_motion
-import io.github.davinkaru.anyversary.ui.components.ChoicesCard
-import io.github.davinkaru.anyversary.ui.components.SwitchRow
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
 import io.github.davinkaru.anyversary.ui.screens.setup.RadioCard
@@ -63,8 +59,8 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * Settings › Motion and display: a live preview (the running shoe, "1,000 days of running") that
- * moves as the choice says, the three motion choices, and Higher contrast.
+ * Settings › Motion: a live preview (the running shoe, "1,000 days of running") that moves as the
+ * choice says, and the three motion choices. Higher contrast lives on the settings home only.
  */
 @Composable
 fun MotionSettingsScreen(onBack: () -> Unit) {
@@ -73,7 +69,7 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
     val scope = rememberCoroutineScope()
     val amber = MomentColour.AMBER.toColor()
 
-    SettingsPage(stringResource(Res.string.settings_group_display), onBack) {
+    SettingsPage(stringResource(Res.string.settings_motion), onBack) {
         val playback = IllustrationPlayback.resolve(settings.motion, rememberSystemReducedMotion())
         Box(
             Modifier.fillMaxWidth().height(150.dp).clip(RoundedCornerShape(24.dp)).background(amber).clearAndSetSemantics { },
@@ -92,7 +88,7 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
             )
         }
 
-        GroupLabel(stringResource(Res.string.settings_motion))
+        Spacer(Modifier.height(20.dp))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
             listOf(
                 Triple(MotionPreference.FOLLOW_PHONE, Res.string.motion_follow, Res.string.motion_follow_sub),
@@ -105,12 +101,6 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        GroupLabel(stringResource(Res.string.settings_higher_contrast))
-        ChoicesCard {
-            SwitchRow(stringResource(Res.string.settings_higher_contrast), stringResource(Res.string.settings_higher_contrast_long), settings.higherContrast) { on ->
-                scope.launch { preferences.update { it.copy(higherContrast = on) } }
-            }
-        }
         Text(
             stringResource(Res.string.motion_note),
             style = MaterialTheme.typography.bodyMedium,

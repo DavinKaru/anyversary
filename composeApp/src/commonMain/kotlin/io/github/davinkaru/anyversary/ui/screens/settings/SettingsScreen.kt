@@ -55,7 +55,7 @@ import io.github.davinkaru.anyversary.resources.settings_group_milestones
 import io.github.davinkaru.anyversary.resources.settings_group_moments
 import io.github.davinkaru.anyversary.resources.settings_group_notifications
 import io.github.davinkaru.anyversary.resources.settings_higher_contrast
-import io.github.davinkaru.anyversary.resources.settings_higher_contrast_sub
+import io.github.davinkaru.anyversary.resources.settings_higher_contrast_long
 import io.github.davinkaru.anyversary.resources.settings_kilometres
 import io.github.davinkaru.anyversary.resources.settings_last_copy
 import io.github.davinkaru.anyversary.resources.settings_last_copy_never
@@ -148,7 +148,7 @@ fun SettingsScreen(
         ChoicesCard {
             NavRow(stringResource(Res.string.settings_motion), value = stringResource(motionName(settings.motion)), onClick = onOpenMotion)
             RowDivider()
-            SwitchRow(stringResource(Res.string.settings_higher_contrast), stringResource(Res.string.settings_higher_contrast_sub), settings.higherContrast) { on ->
+            SwitchRow(stringResource(Res.string.settings_higher_contrast), stringResource(Res.string.settings_higher_contrast_long), settings.higherContrast) { on ->
                 scope.launch { preferences.update { it.copy(higherContrast = on) } }
             }
         }

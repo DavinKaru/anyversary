@@ -378,7 +378,6 @@
     <string name="settings_group_display">Motion and display</string>
     <string name="settings_motion">Motion</string>
     <string name="settings_higher_contrast">Higher contrast</string>
-    <string name="settings_higher_contrast_sub">Stronger text, edges and backgrounds</string>
     <string name="settings_higher_contrast_long">Stronger text, edges and backgrounds. Also turns on when your phone asks for more contrast.</string>
     <string name="settings_group_facts">Perspective facts</string>
     <string name="settings_facts">Show perspective facts</string>
