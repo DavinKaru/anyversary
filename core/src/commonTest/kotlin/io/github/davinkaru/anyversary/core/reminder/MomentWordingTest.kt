@@ -93,6 +93,16 @@ class MomentWordingTest {
         assertEquals("2 months ago", MomentWording.ago(70))
         assertEquals("5 months ago", MomentWording.ago(150))
         assertEquals("3 years ago", MomentWording.ago(1_100))
+        // Months up to 11, then years.
+        assertEquals("11 months ago", MomentWording.ago(345))
+        assertEquals("1 year ago", MomentWording.ago(360))
+        assertEquals("1 year ago", MomentWording.ago(400))
+        assertEquals("1 year ago", MomentWording.ago(729))
+        assertEquals("2 years ago", MomentWording.ago(730))
+        assertEquals("in 11 months", MomentWording.inTime(345))
+        assertEquals("in 1 year", MomentWording.inTime(360))
+        assertEquals("in 1 year", MomentWording.inTime(500))
+        assertEquals("in 2 years", MomentWording.inTime(800))
         assertEquals("6 Dec 2026", MomentWording.shortDate(LocalDate(2026, 12, 6)))
         assertEquals("Sun 6 Dec", MomentWording.headerDate(LocalDate(2026, 12, 6)))
     }

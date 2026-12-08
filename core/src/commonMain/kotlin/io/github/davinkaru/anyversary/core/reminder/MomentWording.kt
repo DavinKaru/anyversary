@@ -223,25 +223,34 @@ object MomentWording {
         else -> "since ${date(moment)}"
     }
 
-    /** How far ahead [days] is: "today", "tomorrow", "in 12 days", "in 7 weeks", "in 3 months", "in 2 years". */
+    /**
+     * How far ahead [days] is: "today", "tomorrow", "in 12 days", "in 7 weeks", "in 3 months", then
+     * from 12 months "in 1 year", "in 2 years".
+     */
     fun inTime(days: Long): String = when {
         days <= 0L -> "today"
         days == 1L -> "tomorrow"
         days < 14 -> "in $days days"
         days < 60 -> "in ${days / 7} weeks"
-        days < 730 -> (days / 30).let { if (it == 1L) "in a month" else "in $it months" }
-        else -> "in ${days / 365} years"
+        days / 30 < 12 -> (days / 30).let { if (it == 1L) "in a month" else "in $it months" }
+        else -> years(days).let { if (it == 1L) "in 1 year" else "in $it years" }
     }
 
-    /** How long ago [days] was: "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago", "2 years ago". */
+    /**
+     * How long ago [days] was: "today", "yesterday", "3 days ago", "2 weeks ago", "5 months ago", then
+     * from 12 months "1 year ago", "2 years ago".
+     */
     fun ago(days: Long): String = when {
         days <= 0L -> "today"
         days == 1L -> "yesterday"
         days < 14 -> "$days days ago"
         days < 60 -> "${days / 7} weeks ago"
-        days < 730 -> (days / 30).let { if (it == 1L) "a month ago" else "$it months ago" }
-        else -> "${days / 365} years ago"
+        days / 30 < 12 -> (days / 30).let { if (it == 1L) "a month ago" else "$it months ago" }
+        else -> years(days).let { if (it == 1L) "1 year ago" else "$it years ago" }
     }
+
+    /** Whole years in [days], at least one: months stop at 11, so 360 to 364 days read as a year. */
+    private fun years(days: Long): Long = maxOf(1L, days / 365)
 
     /** "Sun 6 Dec", for the home header. */
     fun headerDate(date: LocalDate): String = "${dayName(date.dayOfWeek).take(3)} ${date.day} ${monthName(date.month).take(3)}"
