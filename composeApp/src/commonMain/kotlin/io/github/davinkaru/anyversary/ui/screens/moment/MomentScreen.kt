@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.resources.moment_edit
+import io.github.davinkaru.anyversary.resources.moment_back_home
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
@@ -167,19 +169,19 @@ fun MomentScreen(
     }
 
     Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(18.dp)) }
+        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(stringResource(Res.string.moment_back_home), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.weight(1f))
             val page = pager.currentPage
             if (page > 0) {
-                IconButton(stringResource(Res.string.moment_previous), { turnTo(page - 1) }) { BackGlyph(palette.text, Modifier.size(20.dp)) }
+                IconButton(stringResource(Res.string.moment_previous), { turnTo(page - 1) }) { BackGlyph(palette.text, Modifier.size(18.dp)) }
             } else {
                 Spacer(Modifier.size(MinTouchTarget))
             }
             val position = stringResource(Res.string.moment_position, page + 1, ids.size)
             val dotsModifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite }
             if (ids.size <= MAX_DOTS) {
-                PageDots(current = page, total = ids.size, colour = palette.text, label = position, modifier = dotsModifier)
+                PageDots(current = page, total = ids.size, colour = colour, label = position, modifier = dotsModifier)
             } else {
                 Text(
                     stringResource(Res.string.moment_position_short, page + 1, ids.size),
@@ -195,7 +197,7 @@ fun MomentScreen(
             }
             Spacer(Modifier.weight(1f))
             val showing = ids.getOrNull(page)
-            IconButton(stringResource(Res.string.moment_settings), { showing?.let { onEdit(MomentId(it)) } }, circle = true) { EditGlyph(palette.text, Modifier.size(18.dp)) }
+            IconButton(stringResource(Res.string.moment_edit), { showing?.let { onEdit(MomentId(it)) } }, circle = true) { EditGlyph(palette.text, Modifier.size(18.dp)) }
         }
         HorizontalPager(
             state = pager,

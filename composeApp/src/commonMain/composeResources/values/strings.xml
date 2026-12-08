@@ -285,6 +285,8 @@
     <string name="moment_previous">Previous moment</string>
     <string name="moment_next">Next moment</string>
     <string name="moment_settings">Moment settings</string>
+    <string name="moment_back_home">Back to home</string>
+    <string name="moment_edit">Edit this moment</string>
     <string name="moment_years">Years</string>
     <string name="moment_coming_up">Coming up</string>
     <string name="moment_coming_up_for">Coming up for %1$s</string>

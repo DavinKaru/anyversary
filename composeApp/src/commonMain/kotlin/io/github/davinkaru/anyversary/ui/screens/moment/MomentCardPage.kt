@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.border
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
@@ -62,11 +67,8 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.core.card.MomentCard
@@ -131,25 +133,27 @@ import org.jetbrains.compose.resources.stringResource
  * The card's illustration: how far it bleeds past the card's right edge (it sits just inside the
  * top, so a cake's candles show whole), how far down it starts, and its tilt.
  */
-private val CardIllustration = 196.dp
-private val BleedRight = 96.dp
-private val TopInset = 8.dp
+private val CardIllustration = 230.dp
+private val BleedRight = 112.dp
+private val TopInset = 4.dp
 private const val Tilt = 8f
 
 /** The strip the illustration shows in, down the card's right side, which the words keep clear of. */
 private val IllustrationShowsWide = CardIllustration - BleedRight
 private val IllustrationShowsTall = TopInset + CardIllustration
-private val CardPadding = 22.dp
+private val CardPaddingX = 20.dp
+private val CardPaddingY = 22.dp
 
 /** The smallest the card's big number gets to stay on one line. */
 private val MIN_NUMBER_SIZE = 48.sp
 
 /**
- * One page of the moment deck: the card (illustration bleeding off its top-right corner, kicker,
- * title, the sentence with its big number, the next milestone), the ways of counting to switch the
- * number, the perspective deck, what's coming up and "Remind me". A remembrance is quieter: no
- * ways of counting and no perspective facts, a quote if the person chose quotes, and the days
- * we'll mark, and nothing to share.
+ * One page of the moment deck: the card, holding everything about the moment (illustration bleeding
+ * off its top-right corner, kicker, title, the sentence with its big number, the next milestone,
+ * the ways of counting, the perspective deck and what's coming up), then "Share moment" and
+ * "Remind me" side by side below it. The page scrolls when the words are large. A remembrance is
+ * quieter: no ways of counting and no perspective facts, a quote if the person chose quotes, and
+ * the days we'll mark.
  */
 @Composable
 internal fun MomentCardPage(
@@ -168,39 +172,29 @@ internal fun MomentCardPage(
     val colour = moment.colour.toColor()
 
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-        verticalArrangement = Arrangement.spacedBy(24.dp),
+        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(14.dp),
     ) {
-        CardFace(card, colour, shared)
-        if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour) { unitName = it.name }
+        MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
         if (!remembrance) {
-            // Perspective facts can be switched off in settings.
-            factUnits()?.let { units ->
-                val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
-                PerspectiveDeck(deck, colour)
+            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour, modifier = Modifier.weight(1f))
+                SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe, modifier = Modifier.width(IntrinsicSize.Max))
             }
         } else {
-            QuotePanel(moment, today)
+            SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe)
         }
-        ComingUp(card, colour)
-        // A remembrance has nothing to share.
-        if (!remembrance) PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour)
-        SecondaryButton(
-            stringResource(Res.string.moment_remind_me),
-            onClick = onRemindMe,
-            edge = if (remembrance) palette.controlEdge else colour,
-        )
-        Spacer(Modifier.height(16.dp))
     }
 }
 
 /**
  * The card: illustration bleeding boldly off the top-right corner (a birthday cake's candlelight
- * warming the card), the kicker and title clear of it, then the sentence read as one, its number
- * large and cream, and the next milestone. No progress bar: the next line says it.
+ * warming the card), the kicker, title and sentence beside it, read as one, its number large and
+ * cream; below, the next milestone, the ways of counting, the perspective deck (or a remembrance's
+ * quote) and what's coming up. No progress bar: the next line says it.
  */
 @Composable
-private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
+private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val shape = RoundedCornerShape(32.dp)
@@ -211,7 +205,9 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
         Modifier
             .fillMaxWidth()
             .clip(shape)
-            .background(palette.tintedSurface(colour, if (remembrance) 0.06f else 0.18f))
+            // The moment's colour at 10% over the page, with a 25% edge.
+            .background(colour.copy(alpha = 0.10f).compositeOver(palette.background))
+            .border(1.dp, colour.copy(alpha = 0.25f), shape)
             .then(if (candles) Modifier.candleGlow(palette.candleLight) else Modifier),
     ) {
         if (illustration != null) {
@@ -228,12 +224,15 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
                     .clearAndSetSemantics { },
             )
         }
-        Column(Modifier.fillMaxWidth().padding(CardPadding)) {
-            // Kicker, title and the sentence run beside the illustration, clear of its strip; the
-            // next-milestone line starts below it.
+        Column(
+            Modifier.fillMaxWidth().padding(horizontal = CardPaddingX, vertical = CardPaddingY),
+            verticalArrangement = Arrangement.spacedBy(16.dp),
+        ) {
+            // Kicker, title and the sentence run beside the illustration, clear of its strip;
+            // everything after starts below it.
             Column(
                 if (illustration != null) {
-                    Modifier.padding(end = IllustrationShowsWide - CardPadding + 8.dp).heightIn(min = IllustrationShowsTall - CardPadding)
+                    Modifier.padding(end = IllustrationShowsWide - CardPaddingX + 8.dp).heightIn(min = IllustrationShowsTall - CardPaddingY)
                 } else {
                     Modifier
                 },
@@ -248,25 +247,38 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
                 )
                 Spacer(Modifier.height(16.dp))
                 val sentence = card.sentence
-                val words = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 28.sp)
                 // Read as one sentence: "Sam is 9,988 days old."
                 Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
-                    if (sentence.lead.isNotEmpty()) Text(sentence.lead, style = words, color = palette.text)
+                    if (sentence.lead.isNotEmpty()) {
+                        Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
+                    }
                     // One line always: a long number ("10,000") shrinks to fit beside the illustration.
                     BasicText(
                         sentence.number,
-                        style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.1.em, color = palette.text),
+                        style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.em, color = palette.text),
                         maxLines = 1,
                         autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
                         modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
-                    if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = words, color = palette.text)
+                    if (sentence.rest.isNotEmpty()) {
+                        Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
+                    }
                 }
             }
             nextLine(card)?.let { line ->
-                Spacer(Modifier.height(14.dp))
-                Text(line, style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
+                Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
             }
+            if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour, onUnit)
+            if (!remembrance) {
+                // Perspective facts can be switched off in settings.
+                factUnits()?.let { units ->
+                    val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
+                    PerspectiveDeck(deck, colour)
+                }
+            } else {
+                QuotePanel(moment, today)
+            }
+            ComingUp(card, colour)
         }
     }
 }
@@ -333,7 +345,11 @@ private fun unitLabel(unit: CountingUnit): StringResource = when (unit) {
     CountingUnit.FULL_MOONS -> Res.string.milestones_full_moons
 }
 
-/** "Coming up for Sam" (or "Days we'll mark" for a remembrance), each row read as one. */
+/**
+ * "Coming up for Sam" (or "Days we'll mark" for a remembrance): short rows, the milestone on the
+ * left ("10,000 days", "28th birthday") and when on the right ("in 12 days"; a remembrance's date),
+ * each read as one.
+ */
 @Composable
 private fun ComingUp(card: MomentCard, colour: Color) {
     if (card.comingUp.isEmpty()) return
@@ -345,48 +361,33 @@ private fun ComingUp(card: MomentCard, colour: Color) {
         else -> stringResource(Res.string.moment_coming_up)
     }
     Column {
-        Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
-        Spacer(Modifier.height(4.dp))
-        card.comingUp.forEach { entry ->
-            // A remembrance's number is never in a bright colour.
-            ComingUpRow(entry, if (remembrance) palette.text else colour, remembrance)
-        }
+        Text(
+            title,
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
+            color = palette.textOnTint,
+            modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
+        )
+        card.comingUp.forEach { entry -> ComingUpRow(entry, colour, remembrance) }
     }
 }
 
 @Composable
-private fun ComingUpRow(entry: TimelineEntry, numberColour: Color, remembrance: Boolean) {
+private fun ComingUpRow(entry: TimelineEntry, colour: Color, remembrance: Boolean) {
     val milestone = entry.milestone
-    val headline = if (remembrance) {
-        milestone.value?.let { MomentWording.count(milestone.unit, it) } ?: entry.sentence.text
-    } else {
-        null
-    }
-    Column(
+    val name = MomentWording.milestoneName(entry.moment, milestone) ?: entry.sentence.text
+    val whenText = if (remembrance) MomentWording.date(milestone.date) else MomentWording.inTime(entry.daysFromToday)
+    val rule = colour.copy(alpha = 0.15f)
+    Row(
         Modifier
             .fillMaxWidth()
+            .drawBehind { drawLine(rule, Offset(0f, 0.5.dp.toPx()), Offset(size.width, 0.5.dp.toPx()), 1.dp.toPx()) }
             .semantics(mergeDescendants = true) { }
-            .padding(vertical = 10.dp),
+            .padding(vertical = 9.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (headline != null) {
-            Text(headline, style = MaterialTheme.typography.bodyLarge, color = palette.text)
-        } else {
-            val sentence = entry.sentence
-            Text(
-                buildAnnotatedString {
-                    append(sentence.before)
-                    withStyle(SpanStyle(color = numberColour, fontWeight = FontWeight.SemiBold)) { append(sentence.number) }
-                    append(sentence.after)
-                },
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.text,
-            )
-        }
-        Text(
-            "${MomentWording.inTime(entry.daysFromToday).replaceFirstChar { it.uppercaseChar() }} · ${MomentWording.fullDate(milestone.date)}",
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
-        )
+        Text(name, style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 22.sp), color = palette.text, modifier = Modifier.weight(1f))
+        Spacer(Modifier.width(12.dp))
+        Text(whenText, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint, textAlign = TextAlign.End)
     }
 }
 
