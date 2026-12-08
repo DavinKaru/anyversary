@@ -361,6 +361,7 @@
     <string name="share_bold">Bold</string>
     <string name="share_quiet">Quiet</string>
     <string name="share_perspective">Include the perspective line</string>
+    <string name="share_another_line">Try another line</string>
     <string name="share_note">Shared with a text description of the card, so people using screen readers get the same words.</string>
     <string name="share_image">Share image</string>
     <string name="share_save">Save</string>

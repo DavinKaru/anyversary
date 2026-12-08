@@ -6,6 +6,14 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.resources.share_another_line
+import androidx.compose.foundation.layout.heightIn
+import io.github.davinkaru.anyversary.ui.components.focusRing
+import io.github.davinkaru.anyversary.ui.components.ShuffleGlyph
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.clickable
+import androidx.compose.runtime.mutableIntStateOf
 import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
 import io.github.davinkaru.anyversary.ui.components.ChoiceChip
 import androidx.compose.foundation.selection.selectableGroup
@@ -114,15 +122,21 @@ import org.jetbrains.compose.resources.stringResource
 /** The two looks of a share card. */
 private enum class CardStyle { BOLD, QUIET }
 
-/** What a share card says, already worded. */
-private class CardWords(val title: String, val sentence: RevealSentence, val dates: String, val perspective: String?) {
+/**
+ * What a share card says, already worded. [lines] are the perspective lines it can carry, in the
+ * first person and in deck order (no two of a family in a row), the strongest first.
+ */
+private class CardWords(val title: String, val sentence: RevealSentence, val dates: String, val lines: List<String>) {
+    /** The perspective line at [index], going round; null when there are none. */
+    fun perspective(index: Int): String? = if (lines.isEmpty()) null else lines[index.mod(lines.size)]
+
     /** Shared alongside the image, so people using screen readers get the same words. */
-    fun text(withPerspective: Boolean): String = buildString {
+    fun text(perspective: String?): String = buildString {
         append(title)
         append(": ")
         append(sentence.sentence)
         append('.')
-        if (withPerspective && perspective != null) append(" ").append(perspective)
+        if (perspective != null) append(" ").append(perspective)
     }
 }
 
@@ -147,6 +161,8 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
     val words = remember(moment, screen.date, units) { wordsFor(moment, screen.date, today, engine, units) }
     var style by rememberSaveable { mutableStateOf(CardStyle.BOLD) }
     var withPerspective by rememberSaveable { mutableStateOf(true) }
+    var lineIndex by rememberSaveable { mutableIntStateOf(0) }
+    val perspective = if (withPerspective) words.perspective(lineIndex) else null
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sharer = rememberImageSharer()
@@ -155,7 +171,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
     val saved = stringResource(Res.string.share_saved)
     val saveFailed = stringResource(Res.string.share_save_failed)
     val shareFailed = stringResource(Res.string.share_failed)
-    val description = stringResource(Res.string.share_card_description, words.text(withPerspective))
+    val description = stringResource(Res.string.share_card_description, words.text(perspective))
 
     fun render(then: (ByteArray) -> Unit) {
         scope.launch { then(layer.toImageBitmap().encodePng()) }
@@ -191,7 +207,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                         drawLayer(layer)
                     },
             ) {
-                ShareCard(moment, words, style, withPerspective)
+                ShareCard(moment, words, style, perspective)
             }
             Column(Modifier.fillMaxWidth()) {
                 val styleLabel = stringResource(Res.string.share_style)
@@ -209,8 +225,29 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                     }
                 }
             }
-            if (words.perspective != null) {
+            if (words.lines.isNotEmpty()) {
                 SwitchRow(stringResource(Res.string.share_perspective), null, withPerspective, colour) { withPerspective = it }
+                // Another line from the deck, a different kind of fact each time.
+                if (withPerspective && words.lines.size > 1) {
+                    Row(
+                        Modifier
+                            .heightIn(min = MinTouchTarget)
+                            .focusRing()
+                            .clip(CircleShape)
+                            .border(2.dp, palette.controlEdge, CircleShape)
+                            .clickable(role = Role.Button) { lineIndex++ }
+                            .padding(horizontal = 16.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    ) {
+                        ShuffleGlyph(palette.text, Modifier.size(18.dp))
+                        Text(
+                            stringResource(Res.string.share_another_line),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = FontWeight.Medium),
+                            color = palette.text,
+                        )
+                    }
+                }
             }
             status?.let {
                 Text(it, style = MaterialTheme.typography.bodyMedium, color = palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
@@ -225,7 +262,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
             // Side by side: share takes the room, Save fits its word.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton(stringResource(Res.string.share_image), onClick = {
-                    render { png -> status = if (sharer.share(png, words.text(withPerspective))) null else shareFailed }
+                    render { png -> status = if (sharer.share(png, words.text(perspective))) null else shareFailed }
                 }, colour = colour, modifier = Modifier.weight(1f))
                 SecondaryButton(stringResource(Res.string.share_save), onClick = {
                     render { png -> status = if (sharer.save(png, "Anyversary ${moment.title} ${today}.png")) saved else saveFailed }
@@ -255,9 +292,12 @@ private fun wordsFor(
     } else {
         "${MomentWording.shortDate(moment.date)} → ${MomentWording.shortDate(until)}"
     }
-    // The strongest fact for the day, worded about the moment rather than "you".
-    val perspective = units?.let { PerspectiveFacts().deck(moment, until, it).cards.firstOrNull()?.text }
-    return CardWords(moment.title, sentence, dates, perspective)
+    // The facts for the day, spoken by the person sharing ("I've lived through … since I started
+    // running"), the strongest first.
+    val lines = units?.let {
+        PerspectiveFacts().deck(moment, until, it, since = MomentWording.sinceInFirstPerson(moment), firstPerson = true).cards.map { card -> card.text }
+    }.orEmpty()
+    return CardWords(moment.title, sentence, dates, lines)
 }
 
 /**
@@ -266,7 +306,7 @@ private fun wordsFor(
  * dark, cream ink, the number in the moment's colour, the illustration dimmed to 60%.
  */
 @Composable
-private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, withPerspective: Boolean) {
+private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, perspective: String?) {
     val colour = moment.colour.toColor()
     val bold = style == CardStyle.BOLD
     val ink = if (bold) palette.background else palette.text
@@ -315,9 +355,9 @@ private fun ShareCard(moment: Moment, words: CardWords, style: CardStyle, withPe
                     autoSize = TextAutoSize.StepBased(minFontSize = 48.sp, maxFontSize = 96.sp, stepSize = 2.sp),
                 )
                 if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = text, color = ink)
-                if (withPerspective && words.perspective != null) {
+                if (perspective != null) {
                     Spacer(Modifier.height(10.dp))
-                    Text(words.perspective, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.6.sp), color = quiet)
+                    Text(perspective, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 19.6.sp), color = quiet)
                 }
                 Spacer(Modifier.weight(1f))
                 Row(verticalAlignment = Alignment.Bottom) {
