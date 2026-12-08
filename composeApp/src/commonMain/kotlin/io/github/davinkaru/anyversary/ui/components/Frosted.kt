@@ -63,14 +63,15 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
     val sharpFog = rememberGraphicsLayer()
     drawWithContent {
         val blur = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
+        val fogBlur = BlurEffect(FOG_BLUR.toPx(), FOG_BLUR.toPx(), TileMode.Clamp)
         page.record { this@drawWithContent.drawContent() }
 
         val width = size.width.roundToInt()
         val headerHeight = bars.headerBottom.roundToInt().coerceIn(0, size.height.roundToInt())
         val fogTop = bars.fogTop.coerceIn(headerHeight.toFloat(), size.height)
         val fogHeight = (size.height - fogTop).roundToInt()
-        // The fog's mask: clear at its top edge, whole from 60% down.
-        val fogMask = Brush.verticalGradient(0f to Color.Transparent, 0.6f to Color.Black, 1f to Color.Black)
+        // The fog's mask: clear at its top edge, whole from 55% down.
+        val fogMask = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Black, 1f to Color.Black)
 
         // Between the bars: the page itself.
         clipRect(top = headerHeight.toFloat(), bottom = fogTop) { drawLayer(page) }
@@ -95,7 +96,7 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
 
         if (fogHeight > 0 && width > 0) {
             fog.clip = true
-            fog.renderEffect = blur
+            fog.renderEffect = fogBlur
             fog.record(IntSize(width, fogHeight)) { translate(top = -fogTop) { drawLayer(page) } }
             fogMasked.clip = true
             fogMasked.compositingStrategy = LayerCompositingStrategy.Offscreen
@@ -108,7 +109,9 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
     }
 }
 
-private val BLUR = 24.dp
+/** The header's blur, strong, and the fog's, softer. */
+private val BLUR = 22.dp
+private val FOG_BLUR = 14.dp
 
 /**
  * Fades a scrolling page toward the bars and fully beneath them: transparent at the screen's top

@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.unit.Dp
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
@@ -118,9 +119,9 @@ fun EditGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
 
 /** A plus: add. Decorative beside its button's words. */
 @Composable
-fun PlusGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
+fun PlusGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp), strokeWidth: Dp = 2.dp) {
     Canvas(modifier) {
-        val stroke = 2.dp.toPx()
+        val stroke = strokeWidth.toPx()
         val a = size.minDimension * 0.2f
         val b = size.minDimension * 0.8f
         val mid = size.minDimension / 2

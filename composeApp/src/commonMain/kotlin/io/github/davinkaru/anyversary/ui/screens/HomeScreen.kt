@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.offset
+import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
 import io.github.davinkaru.anyversary.core.home.TimelineSections
@@ -232,12 +235,18 @@ private fun HomeHeader(
     modifier: Modifier = Modifier,
 ) {
     val glass = palette.headerGlass
+    val edge = palette.text.copy(alpha = 0.09f)
     Column(
         modifier
             .fillMaxWidth()
-            .drawBehind { drawRect(Brush.verticalGradient(listOf(glass.copy(alpha = 0.5f), glass.copy(alpha = 0.85f)))) }
+            .drawBehind {
+                drawRect(Brush.verticalGradient(listOf(glass.copy(alpha = 0.5f), glass.copy(alpha = 0.85f))))
+                // A faint edge where the glass ends.
+                drawLine(edge, Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx())
+            }
             .statusBarsPadding()
-            .padding(start = 20.dp, end = 8.dp, top = 4.dp, bottom = 10.dp),
+            .padding(start = 20.dp, end = 18.dp, top = 6.dp, bottom = 14.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
             Text(
@@ -248,17 +257,18 @@ private fun HomeHeader(
             )
             IconButton(stringResource(Res.string.settings), onSettings, circle = true) { SettingsGlyph(color = palette.text, background = glass, modifier = Modifier.size(20.dp)) }
         }
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 12.dp)) {
-            Row(Modifier.weight(1f).selectableGroup(), verticalAlignment = Alignment.Bottom) {
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 2.dp)) {
+            // The tabs' own padding sits outside the text, so the first title lines up with the wordmark.
+            Row(Modifier.weight(1f).offset(x = (-6).dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
                 HomeTab(stringResource(Res.string.tab_timeline), selected = !selectedTab.isTiles) { onSelectTab(Screen.Timeline) }
-                Spacer(Modifier.width(20.dp))
+                Spacer(Modifier.width(4.dp))
                 HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles) { onSelectTab(Screen.Tiles) }
             }
             Text(
                 today,
-                style = MaterialTheme.typography.labelLarge,
-                color = palette.textSecondary,
-                modifier = Modifier.padding(bottom = 8.dp, start = 8.dp),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textOnTint,
+                modifier = Modifier.padding(bottom = 10.dp, start = 8.dp),
             )
         }
     }
@@ -269,14 +279,14 @@ private fun HomeHeader(
 private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
     Text(
         text = title,
-        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 30.sp, lineHeight = 38.sp),
+        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 28.sp, lineHeight = 32.sp),
         color = if (selected) palette.text else palette.textSecondary,
         modifier = Modifier
             .heightIn(min = 48.dp)
             .focusRing(10.dp)
             .clip(RoundedCornerShape(10.dp))
             .selectable(selected = selected, role = Role.Tab, onClick = onClick)
-            .padding(horizontal = 4.dp, vertical = 4.dp),
+            .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
 
@@ -291,20 +301,20 @@ private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Uni
         modifier
             .fillMaxWidth()
             .drawBehind {
-                drawRect(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.55f to background.copy(alpha = 0.85f), 1f to background.copy(alpha = 0.95f)))
+                drawRect(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.45f to background.copy(alpha = 0.72f), 1f to background.copy(alpha = 0.94f)))
             }
             .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 36.dp, bottom = 12.dp),
+            .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 12.dp),
     ) {
         // Just after "Delete all moments": the 10-second Undo, above "Add a moment".
         if (deleted) {
             DeletedMessage(onUndo = onUndo)
-            Spacer(Modifier.height(12.dp))
+            Spacer(Modifier.height(28.dp))
         }
         PrimaryButton(
             text = stringResource(Res.string.add_a_moment),
             onClick = onAddMoment,
-            leading = { PlusGlyph(palette.background, Modifier.size(18.dp).clearAndSetSemantics { }) },
+            leading = { PlusGlyph(palette.background, Modifier.size(20.dp).clearAndSetSemantics { }, strokeWidth = 2.2.dp) },
         )
     }
 }
