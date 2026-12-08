@@ -89,7 +89,7 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
         }
 
         Spacer(Modifier.height(20.dp))
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(MotionPreference.FOLLOW_PHONE, Res.string.motion_follow, Res.string.motion_follow_sub),
                 Triple(MotionPreference.GENTLE, Res.string.motion_gentle, Res.string.motion_gentle_sub),

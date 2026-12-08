@@ -675,7 +675,7 @@ internal fun HeadsUpStep(
             PrimaryButton(stringResource(Res.string.setup_add), onClick = onAdd, colour = colour, modifier = Modifier.alpha(if (saving) 0.6f else 1f))
         },
     ) {
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(HeadsUp.NONE, Res.string.setup_headsup_none, Res.string.setup_headsup_none_sub),
                 Triple(HeadsUp.DAY_BEFORE, Res.string.setup_headsup_day, Res.string.setup_headsup_day_sub),
@@ -718,28 +718,31 @@ internal fun HeadsUpStep(
 
 @Composable
 internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colour: Color, onClick: () -> Unit) {
+    // Chosen: a light wash of the colour (cream at 8%, a moment's colour at 12%) and its edge;
+    // otherwise clear, with the 3:1 control edge.
+    val wash = colour.copy(alpha = if (colour == palette.text) 0.08f else 0.12f)
     Row(
         Modifier
             .fillMaxWidth()
-            .heightIn(min = MinTouchTarget)
+            .heightIn(min = 64.dp)
             .focusRing(18.dp)
             .clip(RoundedCornerShape(18.dp))
-            .background(if (selected) palette.tintedSurface(colour, 0.22f) else palette.raised)
-            .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.controlEdge, RoundedCornerShape(18.dp))
+            .background(if (selected) wash else Color.Transparent)
+            .border(1.5.dp, if (selected) colour else palette.controlEdge, RoundedCornerShape(18.dp))
             .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
-            .padding(16.dp),
+            .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Box(
             Modifier.size(22.dp).clip(CircleShape).border(2.dp, if (selected) colour else palette.controlEdge, CircleShape).clearAndSetSemantics { },
             contentAlignment = Alignment.Center,
         ) {
-            if (selected) Box(Modifier.size(12.dp).clip(CircleShape).background(colour))
+            if (selected) Box(Modifier.size(10.dp).clip(CircleShape).background(colour))
         }
         Spacer(Modifier.width(14.dp))
         Column {
-            Text(title, style = MaterialTheme.typography.titleMedium, color = palette.text)
-            Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = palette.textOnTint)
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = palette.text)
+            Text(subtitle, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textSecondary)
         }
     }
 }

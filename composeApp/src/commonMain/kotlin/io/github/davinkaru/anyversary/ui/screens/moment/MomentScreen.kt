@@ -291,7 +291,7 @@ private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
 /** The three heads-up answers as radio cards, as in setup. */
 @Composable
 internal fun HeadsUpChoices(selected: HeadsUp, colour: androidx.compose.ui.graphics.Color, onSelect: (HeadsUp) -> Unit) {
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         listOf(
             Triple(HeadsUp.NONE, Res.string.setup_headsup_none, Res.string.setup_headsup_none_sub),
             Triple(HeadsUp.DAY_BEFORE, Res.string.setup_headsup_day, Res.string.setup_headsup_day_sub),

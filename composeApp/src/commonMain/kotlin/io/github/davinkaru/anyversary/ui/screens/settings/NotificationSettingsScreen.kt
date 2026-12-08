@@ -120,7 +120,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
         }
 
         GroupLabel(stringResource(Res.string.notify_me_for))
-        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf(
                 Triple(NotifyLevel.BIG, Res.string.notify_big, Res.string.notify_big_sub),
                 Triple(NotifyLevel.EVERY, Res.string.notify_every, Res.string.notify_every_sub),
