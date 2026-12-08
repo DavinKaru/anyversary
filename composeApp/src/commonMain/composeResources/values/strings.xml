@@ -444,6 +444,8 @@
     <string name="custom_view">View</string>
     <string name="custom_reset">Reset</string>
     <string name="custom_none">Every moment uses your defaults.</string>
+    <string name="custom_none_sub">Change a single moment from its own settings whenever you like.</string>
+    <string name="custom_reset_label">Reset %1$s to your defaults</string>
     <string name="custom_undo">Undo</string>
     <string name="custom_same">Same as your defaults</string>
     <string name="diff_on">%1$s on</string>

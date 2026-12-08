@@ -6,6 +6,19 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.resources.custom_reset_label
+import io.github.davinkaru.anyversary.resources.custom_none_sub
+import io.github.davinkaru.anyversary.ui.components.focusRing
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.Role
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.foundation.shape.RoundedCornerShape
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.custom_intro
 import io.github.davinkaru.anyversary.ui.theme.toColor
@@ -99,50 +112,71 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
 
     SettingsPage(stringResource(Res.string.custom_title), onBack, titleSize = 24.sp) {
         if (custom.isEmpty()) {
-            Text(
-                stringResource(Res.string.custom_none),
-                style = MaterialTheme.typography.bodyLarge,
-                color = palette.text,
-                modifier = Modifier.padding(8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-            if (resetFrom.isNotEmpty()) {
-                SecondaryButton(stringResource(Res.string.custom_undo), onClick = {
-                    val back = resetFrom
-                    resetFrom = emptyList()
-                    scope.launch { services.moments.saveAll(back) }
-                })
+            // Everything reset: said in a card, with a way back. Announced when it appears.
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    .clip(RoundedCornerShape(20.dp))
+                    .background(palette.raised)
+                    .padding(20.dp)
+                    .semantics { liveRegion = LiveRegionMode.Polite },
+            ) {
+                Text(
+                    stringResource(Res.string.custom_none),
+                    style = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 26.sp),
+                    color = palette.text,
+                )
+                Spacer(Modifier.height(6.dp))
+                Text(stringResource(Res.string.custom_none_sub), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+                if (resetFrom.isNotEmpty()) {
+                    QuietButton(
+                        stringResource(Res.string.custom_undo),
+                        onClick = {
+                            val back = resetFrom
+                            resetFrom = emptyList()
+                            scope.launch { services.moments.saveAll(back) }
+                        },
+                        size = 14.sp,
+                        underline = true,
+                    )
+                }
             }
             return@SettingsPage
         }
-        Row(verticalAlignment = Alignment.CenterVertically) {
+        Row(verticalAlignment = Alignment.Top) {
             Text(
                 stringResource(Res.string.custom_intro),
-                style = MaterialTheme.typography.bodyLarge,
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
                 color = palette.textOnTint,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).padding(start = 4.dp),
             )
             Spacer(Modifier.width(12.dp))
-            PrimaryButton(stringResource(Res.string.custom_reset_all), onClick = { reset(custom) }, modifier = Modifier.width(IntrinsicSize.Max))
+            Pill(stringResource(Res.string.custom_reset_all), filled = true, onClick = { reset(custom) })
         }
         Spacer(Modifier.height(16.dp))
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             custom.forEach { moment ->
                 val differences = MilestoneDifferences.of(moment, settings.milestones)
                 ChoicesCard {
-                    Column(Modifier.padding(start = 16.dp, end = 16.dp, top = 16.dp, bottom = 14.dp)) {
+                    Column(Modifier.padding(start = 16.dp, end = 14.dp, top = 14.dp, bottom = 10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
                             // The moment's illustration on a dark disc, as on the timeline.
-                            Box(Modifier.size(44.dp).clip(CircleShape).background(palette.background), contentAlignment = Alignment.Center) {
+                            Box(Modifier.size(36.dp).clip(CircleShape).background(palette.background), contentAlignment = Alignment.Center) {
                                 moment.illustrationId?.let { id ->
-                                    Illustration(id, moment.colour.toColor(), Modifier.size(32.dp).clearAndSetSemantics { }, still = true)
+                                    Illustration(id, moment.colour.toColor(), Modifier.size(30.dp).clearAndSetSemantics { }, still = true)
                                 }
                             }
-                            Spacer(Modifier.width(14.dp))
+                            Spacer(Modifier.width(12.dp))
                             Column(Modifier.weight(1f)) {
-                                Text(moment.title, style = MaterialTheme.typography.titleMedium, color = palette.text, modifier = Modifier.semantics { heading() })
+                                Text(
+                                    moment.title,
+                                    style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Medium),
+                                    color = palette.text,
+                                    modifier = Modifier.semantics { heading() },
+                                )
                                 Text(
                                     if (differences.isEmpty()) stringResource(Res.string.custom_same) else differences.map { describe(it) }.joinToString(" · "),
-                                    style = MaterialTheme.typography.bodyMedium,
+                                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                                     color = palette.textSecondary,
                                 )
                             }
@@ -150,16 +184,47 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
                         Spacer(Modifier.height(8.dp))
                         Row(
                             Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.End),
+                            horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.End),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            QuietButton(stringResource(Res.string.custom_view), onClick = { onView(moment.id) })
-                            SecondaryButton(stringResource(Res.string.custom_reset), onClick = { reset(listOf(moment)) }, modifier = Modifier.width(IntrinsicSize.Max))
+                            QuietButton(stringResource(Res.string.custom_view), onClick = { onView(moment.id) }, size = 14.sp)
+                            Pill(
+                                stringResource(Res.string.custom_reset),
+                                filled = false,
+                                accessibleLabel = stringResource(Res.string.custom_reset_label, moment.title),
+                                onClick = { reset(listOf(moment)) },
+                            )
                         }
                     }
                 }
             }
         }
+    }
+}
+
+/**
+ * A small pill button (48 dp target, 14 sp): filled cream with ink words, or outlined with a 2 dp
+ * edge. [accessibleLabel] names it more fully where the words alone would be ambiguous.
+ */
+@Composable
+private fun Pill(text: String, filled: Boolean, onClick: () -> Unit, accessibleLabel: String? = null) {
+    Box(
+        Modifier
+            .heightIn(min = MinTouchTarget)
+            .focusRing()
+            .clip(CircleShape)
+            .then(if (filled) Modifier.background(palette.text) else Modifier.border(2.dp, palette.controlEdge, CircleShape))
+            .clickable(role = Role.Button, onClick = onClick)
+            .then(if (accessibleLabel != null) Modifier.semantics { contentDescription = accessibleLabel } else Modifier)
+            .padding(horizontal = 16.dp),
+        contentAlignment = Alignment.Center,
+    ) {
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, fontWeight = if (filled) FontWeight.SemiBold else FontWeight.Medium),
+            color = if (filled) palette.background else palette.text,
+            modifier = if (accessibleLabel != null) Modifier.clearAndSetSemantics { } else Modifier,
+        )
     }
 }
 
