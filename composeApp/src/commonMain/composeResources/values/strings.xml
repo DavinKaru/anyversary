@@ -248,7 +248,7 @@
     <string name="deck_how_we_know">How we know</string>
     <string name="deck_back">Back to the fact</string>
     <string name="deck_learn_more">Learn more on Wikipedia</string>
-    <string name="deck_learn_more_about">Learn more about %1$s on Wikipedia</string>
+    <string name="deck_learn_more_about">Learn more about %1$s on Wikipedia (opens in your browser)</string>
     <string name="deck_link_failed">Nothing on this phone can open web links.</string>
     <!-- Settings › Milestones -->
     <string name="milestones_title">Milestones</string>

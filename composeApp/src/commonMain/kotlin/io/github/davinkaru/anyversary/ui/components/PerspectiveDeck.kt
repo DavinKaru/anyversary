@@ -6,11 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -91,7 +91,12 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
     val screen = LocalDensity.current
     val lift = with(screen) { 38.dp.toPx() }
     val peek = with(screen) { 9.dp.toPx() }
-    val surface = palette.tintedSurface(colour)
+    // Neutral cards, each one peeking behind a little lighter so the stack reads.
+    val faces = listOf(
+        palette.raised,
+        palette.text.copy(alpha = 0.05f).compositeOver(palette.raised),
+        palette.text.copy(alpha = 0.10f).compositeOver(palette.raised),
+    )
 
     fun showNext() {
         if (shuffle.isRunning) return
@@ -112,7 +117,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                 modifier = Modifier.weight(1f).semantics { heading() },
             )
             if (deck.size > 1) {
-                IconButton(stringResource(Res.string.deck_shuffle), ::showNext) { ShuffleGlyph(palette.text) }
+                IconButton(stringResource(Res.string.deck_shuffle), ::showNext, circle = true) { ShuffleGlyph(colour, Modifier.size(20.dp)) }
             }
         }
         Spacer(Modifier.size(4.dp))
@@ -168,8 +173,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                                     if (slot == WINDOW - 1) alpha = forward
                                 }
                             }
-                            .background(surface, CardShape)
-                            .border(1.dp, palette.hairline, CardShape)
+                            .background(faces[minOf(slot, faces.lastIndex)], CardShape)
                             .then(if (isFront) Modifier else Modifier.clearAndSetSemantics { }),
                     ) {
                         val card = deck.card(place)
@@ -196,7 +200,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
 private fun stackOrder(slot: Int, progress: Float): Float =
     if (slot == 0) (if (progress < 0.5f) WINDOW.toFloat() else -1f) else (WINDOW - slot).toFloat()
 
-private val CardShape = RoundedCornerShape(22.dp)
+private val CardShape = RoundedCornerShape(18.dp)
 
 /**
  * One side of a card: the fact with "How we know", or its source with "Back to the fact" and the
@@ -207,12 +211,12 @@ private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Bo
     val opener = rememberLinkOpener()
     var linkFailed by remember(card.id) { mutableStateOf(false) }
     val hidden = if (visible) Modifier else Modifier.clearAndSetSemantics { }
-    Column(Modifier.fillMaxWidth().then(hidden).padding(start = 18.dp, end = 10.dp, top = 18.dp, bottom = 4.dp)) {
+    Column(Modifier.fillMaxWidth().then(hidden).padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 6.dp)) {
         val liveRegion = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
         if (!back) {
             Text(
                 text = card.text,
-                style = TextStyle(fontFamily = frauncesText(), fontSize = 18.sp, lineHeight = 26.sp),
+                style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 23.5.sp),
                 color = palette.text,
                 modifier = Modifier.padding(end = 8.dp).then(liveRegion),
             )
@@ -220,20 +224,30 @@ private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Bo
             Text(
                 text = if (linkFailed) stringResource(Res.string.deck_link_failed) else card.howWeKnow,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 19.sp),
-                color = palette.textOnTint,
+                color = palette.text,
                 modifier = Modifier.padding(end = 8.dp).then(liveRegion),
             )
         }
         Spacer(Modifier.size(6.dp))
         if (visible) {
             Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween, modifier = Modifier.fillMaxWidth()) {
-                QuietButton(text = stringResource(if (back) Res.string.deck_back else Res.string.deck_how_we_know), onClick = onTurn)
+                QuietButton(
+                    text = stringResource(if (back) Res.string.deck_back else Res.string.deck_how_we_know),
+                    onClick = onTurn,
+                    colour = palette.textOnTint,
+                    size = 12.sp,
+                    weight = FontWeight.Normal,
+                    underline = true,
+                )
                 if (back) {
                     QuietButton(
                         text = stringResource(Res.string.deck_learn_more),
                         onClick = { linkFailed = !opener.open(card.source.url) },
+                        colour = palette.textOnTint,
+                        size = 12.sp,
+                        weight = FontWeight.SemiBold,
                         accessibleLabel = stringResource(Res.string.deck_learn_more_about, card.source.topic),
-                        trailing = { ExternalLinkGlyph(palette.text) },
+                        leading = { ExternalLinkGlyph(palette.textOnTint, Modifier.size(12.dp)) },
                     )
                 }
             }
