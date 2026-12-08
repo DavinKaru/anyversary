@@ -306,18 +306,20 @@ private fun TodayCard(entry: TimelineEntry, onCelebrate: () -> Unit) {
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val colour = moment.colour.toColor()
     val celebrate = stringResource(Res.string.home_celebrate)
-    val shape = RoundedCornerShape(24.dp)
+    val shape = RoundedCornerShape(18.dp)
     val sentence = entry.sentence
     val ink = if (remembrance) palette.text else palette.background
-    Box(Modifier.fillMaxWidth().thread(palette.hairline).padding(horizontal = 20.dp, vertical = 8.dp)) {
+    // Beside the thread, which runs on past it, not across it.
+    Box(Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp + Gutter + 12.dp, end = 20.dp, top = 4.dp, bottom = 10.dp)) {
         Box(
             Modifier
                 .fillMaxWidth()
-                .focusRing(24.dp)
+                .heightIn(min = 86.dp)
+                .focusRing(18.dp)
                 .clip(shape)
                 .then(
                     if (remembrance) {
-                        Modifier.background(palette.remembranceBackground).border(1.dp, palette.hairline, shape)
+                        Modifier.background(palette.raised).border(1.dp, palette.controlEdge, shape)
                     } else {
                         Modifier.background(colour)
                     },
@@ -338,21 +340,32 @@ private fun TodayCard(entry: TimelineEntry, onCelebrate: () -> Unit) {
                 )
             }
             // Clear of the illustration's visible part on the right.
-            Column(Modifier.padding(start = 20.dp, top = 18.dp, bottom = 18.dp, end = TodayIllustration - TodayBleed + 8.dp).clearAndSetSemantics { }) {
+            Column(
+                Modifier
+                    .padding(start = 16.dp, top = 14.dp, bottom = 14.dp, end = TodayIllustration - TodayBleed + 8.dp)
+                    .clearAndSetSemantics { },
+                verticalArrangement = Arrangement.spacedBy(3.dp),
+            ) {
                 if (remembrance) {
-                    Text(sentence.text, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp), color = ink)
+                    Text(sentence.text, style = TextStyle(fontFamily = frauncesText(), fontSize = 19.sp, lineHeight = 25.sp), color = ink)
                 } else {
                     val lead = sentence.before.trim()
-                    if (lead.isNotEmpty()) Text(lead, style = MaterialTheme.typography.titleMedium, color = ink)
+                    if (lead.isNotEmpty()) Text(lead, style = TextStyle(fontFamily = frauncesText(), fontSize = 16.sp, lineHeight = 21.sp), color = ink)
                     Text(
                         sentence.number.ifEmpty { sentence.text },
-                        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 44.sp, lineHeight = 50.sp),
+                        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 30.sp, lineHeight = 32.sp),
                         color = ink,
                     )
                     val rest = sentence.after.trim()
-                    if (rest.isNotEmpty() && sentence.number.isNotEmpty()) Text(rest, style = MaterialTheme.typography.titleMedium, color = ink)
-                    Spacer(Modifier.height(10.dp))
-                    Text(stringResource(Res.string.home_tap_to_celebrate), style = MaterialTheme.typography.labelLarge, color = ink)
+                    if (rest.isNotEmpty() && sentence.number.isNotEmpty()) {
+                        Text(rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 22.sp), color = ink)
+                    }
+                    Text(
+                        stringResource(Res.string.home_tap_to_celebrate),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                        color = ink,
+                        modifier = Modifier.padding(top = 2.dp),
+                    )
                 }
             }
         }
