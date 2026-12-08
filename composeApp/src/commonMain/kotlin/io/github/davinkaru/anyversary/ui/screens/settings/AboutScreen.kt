@@ -6,12 +6,13 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.theme.frauncesText
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,11 +52,11 @@ import io.github.davinkaru.anyversary.resources.about_report
 import io.github.davinkaru.anyversary.resources.about_source
 import io.github.davinkaru.anyversary.resources.about_source_value
 import io.github.davinkaru.anyversary.resources.about_tagline
+import io.github.davinkaru.anyversary.resources.about_title
 import io.github.davinkaru.anyversary.resources.app_icon
 import io.github.davinkaru.anyversary.resources.app_name
 import io.github.davinkaru.anyversary.resources.deck_link_failed
 import io.github.davinkaru.anyversary.resources.picker_suggest
-import io.github.davinkaru.anyversary.resources.settings_about
 import io.github.davinkaru.anyversary.resources.settings_version
 import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.RowDivider
@@ -82,25 +83,36 @@ fun AboutScreen(onBack: () -> Unit) {
         linkFailed = !opener.open(url)
     }
 
-    SettingsPage(stringResource(Res.string.settings_about), onBack) {
-        Column(Modifier.fillMaxWidth().padding(vertical = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+    SettingsPage(stringResource(Res.string.about_title), onBack) {
+        Column(
+            Modifier.fillMaxWidth().padding(top = 6.dp, bottom = 4.dp),
+            horizontalAlignment = Alignment.CenterHorizontally,
+            verticalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
             val shape = RoundedCornerShape(20.dp)
             Image(
                 painterResource(Res.drawable.app_icon),
                 contentDescription = stringResource(Res.string.about_icon),
                 modifier = Modifier.size(88.dp).clip(shape).border(1.dp, palette.text.copy(alpha = 0.12f), shape),
             )
-            Spacer(Modifier.height(14.dp))
             Text(
                 stringResource(Res.string.app_name),
-                style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 30.sp, lineHeight = 36.sp),
+                style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 34.sp, lineHeight = 40.sp),
                 color = palette.text,
+                textAlign = TextAlign.Center,
             )
-            Text(stringResource(Res.string.about_tagline), style = MaterialTheme.typography.bodyLarge, color = palette.textSecondary)
-            Spacer(Modifier.height(4.dp))
-            Text(stringResource(Res.string.settings_version, services.version), style = MaterialTheme.typography.bodyMedium, color = palette.textSecondary)
+            Text(
+                stringResource(Res.string.about_tagline),
+                style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 23.sp),
+                color = palette.textOnTint,
+                textAlign = TextAlign.Center,
+            )
+            Text(
+                stringResource(Res.string.settings_version, services.version),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textSecondary,
+            )
             if (linkFailed) {
-                Spacer(Modifier.height(8.dp))
                 Text(stringResource(Res.string.deck_link_failed), style = MaterialTheme.typography.bodyMedium, color = palette.warning)
             }
         }

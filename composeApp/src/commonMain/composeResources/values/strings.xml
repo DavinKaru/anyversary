@@ -479,6 +479,7 @@
     <string name="list_and">%1$s and %2$s</string>
     <string name="deleted_message">All moments deleted</string>
     <string name="deleted_undo">Undo</string>
+    <string name="about_title">About</string>
     <string name="about_tagline">because moments are meaningful.</string>
     <string name="about_ideas">Ideas and feedback</string>
     <string name="about_report">Report a problem</string>
