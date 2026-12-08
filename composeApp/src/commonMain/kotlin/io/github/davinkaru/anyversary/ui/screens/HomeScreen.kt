@@ -246,7 +246,7 @@ private fun HomeHeader(
                 color = palette.text,
                 modifier = Modifier.weight(1f),
             )
-            IconButton(stringResource(Res.string.settings), onSettings) { SettingsGlyph(color = palette.text, background = glass) }
+            IconButton(stringResource(Res.string.settings), onSettings, circle = true) { SettingsGlyph(color = palette.text, background = glass, modifier = Modifier.size(20.dp)) }
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 12.dp)) {
             Row(Modifier.weight(1f).selectableGroup(), verticalAlignment = Alignment.Bottom) {

@@ -120,7 +120,7 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
 
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+            IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.width(4.dp))
             Text(
                 stringResource(Res.string.moment_row_illustration),

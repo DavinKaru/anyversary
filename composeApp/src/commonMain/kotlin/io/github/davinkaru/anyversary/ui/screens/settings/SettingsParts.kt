@@ -8,7 +8,6 @@ package io.github.davinkaru.anyversary.ui.screens.settings
 
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -26,14 +25,12 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
@@ -69,9 +66,7 @@ internal fun SettingsPage(title: String, onBack: () -> Unit, content: @Composabl
 @Composable
 internal fun SettingsHeader(title: String, onBack: () -> Unit) {
     Row(Modifier.fillMaxWidth().padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-        Box(Modifier.clip(CircleShape).background(palette.raised).border(1.dp, palette.hairline, CircleShape)) {
-            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text, Modifier.size(22.dp)) }
-        }
+        IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
         Spacer(Modifier.width(16.dp))
         Text(
             title,

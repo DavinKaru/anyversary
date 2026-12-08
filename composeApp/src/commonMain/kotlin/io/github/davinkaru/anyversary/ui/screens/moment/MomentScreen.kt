@@ -168,7 +168,7 @@ fun MomentScreen(
 
     Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+            IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(18.dp)) }
             Spacer(Modifier.weight(1f))
             val page = pager.currentPage
             if (page > 0) {
@@ -189,13 +189,13 @@ fun MomentScreen(
                 )
             }
             if (page < ids.lastIndex) {
-                IconButton(stringResource(Res.string.moment_next), { turnTo(page + 1) }) { ForwardGlyph(palette.text, Modifier.size(20.dp)) }
+                IconButton(stringResource(Res.string.moment_next), { turnTo(page + 1) }) { ForwardGlyph(palette.text, Modifier.size(18.dp)) }
             } else {
                 Spacer(Modifier.size(MinTouchTarget))
             }
             Spacer(Modifier.weight(1f))
             val showing = ids.getOrNull(page)
-            IconButton(stringResource(Res.string.moment_settings), { showing?.let { onEdit(MomentId(it)) } }) { EditGlyph(palette.text) }
+            IconButton(stringResource(Res.string.moment_settings), { showing?.let { onEdit(MomentId(it)) } }, circle = true) { EditGlyph(palette.text, Modifier.size(18.dp)) }
         }
         HorizontalPager(
             state = pager,

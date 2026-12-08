@@ -157,7 +157,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
 
     Column(Modifier.fillMaxSize().background(palette.tinted(colour)).safeDrawingPadding()) {
         Row(Modifier.padding(start = 8.dp, top = 4.dp, end = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+            IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.width(4.dp))
             Text(stringResource(Res.string.share_title), style = MaterialTheme.typography.headlineSmall, color = palette.text, modifier = Modifier.focusOnOpen().semantics { heading() })
         }

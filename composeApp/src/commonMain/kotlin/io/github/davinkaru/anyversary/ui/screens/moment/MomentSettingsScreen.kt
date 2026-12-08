@@ -335,7 +335,7 @@ fun MomentSettingsScreen(
 private fun SubPage(onBack: () -> Unit, content: @Composable () -> Unit) {
     Column(Modifier.fillMaxSize()) {
         Row(Modifier.padding(start = 8.dp, top = 4.dp)) {
-            IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+            IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
         }
         Box(Modifier.weight(1f)) { content() }
     }
@@ -357,7 +357,7 @@ private fun MainPage(
     val colour = moment.colour.toColor()
 
     Row(Modifier.fillMaxWidth().padding(start = 8.dp, end = 12.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
-        IconButton(stringResource(Res.string.action_back), onBack) { BackGlyph(palette.text) }
+        IconButton(stringResource(Res.string.action_back), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
         Spacer(Modifier.width(4.dp))
         Text(
             moment.title,

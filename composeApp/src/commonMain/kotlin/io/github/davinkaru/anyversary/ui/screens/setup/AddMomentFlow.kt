@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.foundation.layout.size
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
 import io.github.davinkaru.anyversary.ui.components.floodBackground
 import androidx.compose.animation.AnimatedContent
@@ -110,11 +111,11 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step == SetupStep.REVEAL) {
                 Spacer(Modifier.weight(1f))
-                IconButton(stringResource(Res.string.action_close), onFinished) { CloseGlyph(palette.text) }
+                IconButton(stringResource(Res.string.action_close), onFinished, circle = true) { CloseGlyph(palette.text, Modifier.size(18.dp)) }
             } else {
                 val first = index == 0
-                IconButton(stringResource(if (first) Res.string.action_close else Res.string.action_back), ::back) {
-                    if (first) CloseGlyph(palette.text) else BackGlyph(palette.text)
+                IconButton(stringResource(if (first) Res.string.action_close else Res.string.action_back), ::back, circle = true) {
+                    if (first) CloseGlyph(palette.text, Modifier.size(18.dp)) else BackGlyph(palette.text, Modifier.size(20.dp))
                 }
                 Spacer(Modifier.width(8.dp))
                 StepSegments(
