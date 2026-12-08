@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.screens.settings.SettingsHeader
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.TextStyle
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
@@ -295,9 +296,12 @@ fun MomentSettingsScreen(
                     PrimaryButton(stringResource(Res.string.action_done), onClick = { page = SettingsPage.MAIN }, colour = colour)
                 }
             }
-            SettingsPage.MILESTONES -> SubPage(onBack = { page = SettingsPage.MAIN }) {
-                MomentMilestones(moment, onChange = { edited = it }, onOpenNotifications = onOpenNotifications)
-            }
+            SettingsPage.MILESTONES -> MomentMilestones(
+                moment,
+                onBack = { page = SettingsPage.MAIN },
+                onChange = { edited = it },
+                onOpenNotifications = onOpenNotifications,
+            )
         }
     }
     }
@@ -564,7 +568,7 @@ internal fun milestonesSummary(rules: MilestoneRules): String {
  * next milestone as a hint, and "Use my defaults" to follow the app's again.
  */
 @Composable
-private fun MomentMilestones(moment: Moment, onChange: (Moment) -> Unit, onOpenNotifications: () -> Unit) {
+private fun MomentMilestones(moment: Moment, onBack: () -> Unit, onChange: (Moment) -> Unit, onOpenNotifications: () -> Unit) {
     val services = LocalAppServices.current
     val settings by services.preferences.settings.collectAsState()
     val engine = services.reminders.milestones
@@ -587,15 +591,15 @@ private fun MomentMilestones(moment: Moment, onChange: (Moment) -> Unit, onOpenN
         onOpenNotifications = onOpenNotifications,
     )
 
+    // Back and the title on one row, as on the app's own Milestones page.
+    SettingsHeader(stringResource(Res.string.moment_milestones_title, moment.title), onBack, titleSize = 24.sp)
     Column(Modifier.fillMaxSize().padding(horizontal = 20.dp)) {
         Text(
-            stringResource(Res.string.moment_milestones_title, moment.title),
-            style = MaterialTheme.typography.headlineMedium,
-            color = palette.text,
-            modifier = Modifier.focusOnOpen().semantics { heading() },
+            stringResource(Res.string.moment_milestones_intro),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+            color = palette.textOnTint,
+            modifier = Modifier.padding(horizontal = 4.dp),
         )
-        Spacer(Modifier.height(8.dp))
-        Text(stringResource(Res.string.moment_milestones_intro), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
         Spacer(Modifier.height(16.dp))
         if (sticky) ComingUp()
         Column(Modifier.weight(1f).verticalScroll(rememberScrollState())) {
@@ -607,10 +611,14 @@ private fun MomentMilestones(moment: Moment, onChange: (Moment) -> Unit, onOpenN
                 hint = { unit -> milestoneHint(moment, rules, engine, today, unit) },
             )
             if (!moment.followsDefaults) {
-                Spacer(Modifier.height(24.dp))
-                SecondaryButton(stringResource(Res.string.moment_milestones_use_defaults), onClick = {
-                    onChange(moment.copy(countingIn = null, milestoneExtras = null))
-                })
+                Spacer(Modifier.height(16.dp))
+                QuietButton(
+                    stringResource(Res.string.moment_milestones_use_defaults),
+                    onClick = { onChange(moment.copy(countingIn = null, milestoneExtras = null)) },
+                    colour = palette.textSecondary,
+                    size = 14.sp,
+                    underline = true,
+                )
             }
             Spacer(Modifier.height(32.dp))
         }
