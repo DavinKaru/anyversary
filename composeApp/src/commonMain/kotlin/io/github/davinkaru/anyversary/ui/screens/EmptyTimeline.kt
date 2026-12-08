@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.draw.drawBehind
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -38,7 +41,6 @@ import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.core.moment.MomentColour
@@ -59,67 +61,79 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The timeline before any moment has been added: the "Today" marker, an invitation, and quick-start
- * chips that open setup with the kind already chosen.
+ * The timeline before any moment has been added: the thread down the left, the "Today" marker on
+ * it, an invitation, and quick-start chips that open setup with the kind already chosen.
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (MomentKind) -> Unit) {
+    val thread = palette.raised
     Column(
-        Modifier.fillMaxSize().padding(padding).verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 32.dp),
-        horizontalAlignment = Alignment.CenterHorizontally,
+        Modifier
+            .fillMaxSize()
+            // The thread runs the full height, under the header and the fog too.
+            .drawBehind { drawLine(thread, Offset(33.dp.toPx(), 0f), Offset(33.dp.toPx(), size.height), 2.dp.toPx()) }
+            .padding(padding)
+            .verticalScroll(rememberScrollState())
+            .padding(horizontal = 24.dp, vertical = 32.dp),
         verticalArrangement = Arrangement.Center,
     ) {
-        // "Today · 6 Dec 2026" on a horizontal line.
+        // "Today · 6 Dec 2026" on the thread, with a line running to the right.
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.weight(1f).height(1.dp).background(palette.hairline))
-            Box(
-                Modifier.clip(CircleShape).border(1.dp, palette.controlEdge, CircleShape).padding(horizontal = 14.dp, vertical = 6.dp),
-            ) {
-                Text(stringResource(Res.string.empty_today, shortDate(today)), style = MaterialTheme.typography.labelLarge, color = palette.text)
-            }
-            Box(Modifier.weight(1f).height(1.dp).background(palette.hairline))
+            Text(
+                stringResource(Res.string.empty_today, shortDate(today)),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
+                color = palette.background,
+                modifier = Modifier.clip(CircleShape).background(palette.text).padding(horizontal = 11.dp, vertical = 5.dp),
+            )
+            Spacer(Modifier.width(10.dp))
+            Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
         }
-        Spacer(Modifier.height(32.dp))
-        Text(
-            stringResource(Res.string.empty_headline),
-            style = TextStyle(fontFamily = frauncesText(), fontSize = 30.sp, lineHeight = 38.sp),
-            color = palette.text,
-            textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
-        )
-        Spacer(Modifier.height(12.dp))
-        Text(
-            stringResource(Res.string.empty_body),
-            style = MaterialTheme.typography.bodyLarge,
-            color = palette.textSecondary,
-            textAlign = TextAlign.Center,
-        )
-        Spacer(Modifier.height(24.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-            QuickStart(stringResource(Res.string.empty_chip_birthday), MomentColour.ROSE) { onAdd(MomentKind.BIRTHDAY) }
-            QuickStart(stringResource(Res.string.empty_chip_started), MomentColour.AMBER) { onAdd(MomentKind.STARTED) }
-            QuickStart(stringResource(Res.string.empty_chip_shared), MomentColour.LILAC) { onAdd(MomentKind.ANNIVERSARY) }
+        Spacer(Modifier.height(22.dp))
+        Column(Modifier.padding(start = 28.dp)) {
+            Text(
+                stringResource(Res.string.empty_headline),
+                style = TextStyle(fontFamily = frauncesText(), fontSize = 30.sp, lineHeight = 35.sp),
+                color = palette.text,
+                modifier = Modifier.semantics { heading() },
+            )
+            Spacer(Modifier.height(10.dp))
+            Text(
+                stringResource(Res.string.empty_body),
+                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 23.sp),
+                color = palette.textOnTint,
+            )
+            Spacer(Modifier.height(22.dp))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                QuickStart(stringResource(Res.string.empty_chip_birthday), MomentColour.ROSE) { onAdd(MomentKind.BIRTHDAY) }
+                QuickStart(stringResource(Res.string.empty_chip_started), MomentColour.AMBER) { onAdd(MomentKind.STARTED) }
+                QuickStart(stringResource(Res.string.empty_chip_shared), MomentColour.LILAC) { onAdd(MomentKind.ANNIVERSARY) }
+            }
         }
     }
 }
 
-/** A quick-start chip with a dot in the kind's colour (the colour belongs to the moment it starts). */
+/**
+ * A quick-start chip tinted in the kind's colour, with a dot of it (the colour belongs to the moment
+ * it starts). Its edge stays the control edge, so the chip reads as a control at 3:1.
+ */
 @Composable
 private fun QuickStart(text: String, colour: MomentColour, onClick: () -> Unit) {
+    val tint = colour.toColor()
     Row(
         Modifier
             .heightIn(min = MinTouchTarget)
             .focusRing()
             .clip(CircleShape)
+            .background(tint.copy(alpha = 0.12f))
             .border(1.5.dp, palette.controlEdge, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.size(10.dp).clip(CircleShape).background(colour.toColor()))
+        Box(Modifier.size(8.dp).clip(CircleShape).background(tint))
         Spacer(Modifier.width(8.dp))
-        Text(text, style = MaterialTheme.typography.labelLarge, color = palette.text)
+        Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal), color = palette.text)
     }
 }
 
