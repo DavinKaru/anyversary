@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.ui.unit.em
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
 import io.github.davinkaru.anyversary.ui.components.MomentPart
 import io.github.davinkaru.anyversary.ui.factUnits
@@ -124,16 +127,22 @@ import kotlinx.datetime.LocalDate
 import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
-/** The card's illustration, how far it bleeds past the card's right and top edges, and its tilt. */
+/**
+ * The card's illustration: how far it bleeds past the card's right edge (it sits just inside the
+ * top, so a cake's candles show whole), how far down it starts, and its tilt.
+ */
 private val CardIllustration = 196.dp
-private val BleedRight = 56.dp
-private val BleedTop = 28.dp
+private val BleedRight = 96.dp
+private val TopInset = 8.dp
 private const val Tilt = 8f
 
-/** The corner the illustration shows in, which the kicker and title keep clear of. */
+/** The strip the illustration shows in, down the card's right side, which the words keep clear of. */
 private val IllustrationShowsWide = CardIllustration - BleedRight
-private val IllustrationShowsTall = CardIllustration - BleedTop
+private val IllustrationShowsTall = TopInset + CardIllustration
 private val CardPadding = 22.dp
+
+/** The smallest the card's big number gets to stay on one line. */
+private val MIN_NUMBER_SIZE = 48.sp
 
 /**
  * One page of the moment deck: the card (illustration bleeding off its top-right corner, kicker,
@@ -212,7 +221,7 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
                 still = remembrance,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = BleedRight, y = -BleedTop)
+                    .offset(x = BleedRight, y = TopInset)
                     .size(CardIllustration)
                     .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
                     .rotate(Tilt)
@@ -220,6 +229,8 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
             )
         }
         Column(Modifier.fillMaxWidth().padding(CardPadding)) {
+            // Kicker, title and the sentence run beside the illustration, clear of its strip; the
+            // next-milestone line starts below it.
             Column(
                 if (illustration != null) {
                     Modifier.padding(end = IllustrationShowsWide - CardPadding + 8.dp).heightIn(min = IllustrationShowsTall - CardPadding)
@@ -235,20 +246,22 @@ private fun CardFace(card: MomentCard, colour: Color, shared: Boolean) {
                     color = palette.text,
                     modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
-            }
-            Spacer(Modifier.height(16.dp))
-            val sentence = card.sentence
-            val words = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 28.sp)
-            // Read as one sentence: "Sam is 9,988 days old."
-            Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
-                if (sentence.lead.isNotEmpty()) Text(sentence.lead, style = words, color = palette.text)
-                Text(
-                    sentence.number,
-                    style = numberStyle().copy(fontSize = 76.sp, lineHeight = 84.sp),
-                    color = palette.text,
-                    modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
-                )
-                if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = words, color = palette.text)
+                Spacer(Modifier.height(16.dp))
+                val sentence = card.sentence
+                val words = TextStyle(fontFamily = frauncesText(), fontSize = 20.sp, lineHeight = 28.sp)
+                // Read as one sentence: "Sam is 9,988 days old."
+                Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
+                    if (sentence.lead.isNotEmpty()) Text(sentence.lead, style = words, color = palette.text)
+                    // One line always: a long number ("10,000") shrinks to fit beside the illustration.
+                    BasicText(
+                        sentence.number,
+                        style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.1.em, color = palette.text),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
+                        modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+                    )
+                    if (sentence.rest.isNotEmpty()) Text(sentence.rest, style = words, color = palette.text)
+                }
             }
             nextLine(card)?.let { line ->
                 Spacer(Modifier.height(14.dp))
