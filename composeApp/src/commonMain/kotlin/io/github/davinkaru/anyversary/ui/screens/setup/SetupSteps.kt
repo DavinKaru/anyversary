@@ -119,6 +119,8 @@ private fun StepPage(
     headlineSize: TextUnit = 30.sp,
     sublineColour: Color = palette.textOnTint,
     sublineGap: Dp = 6.dp,
+    contentGap: Dp = 24.dp,
+    kicker: (@Composable () -> Unit)? = null,
     buttons: @Composable ColumnScope.() -> Unit,
     content: @Composable ColumnScope.() -> Unit,
 ) {
@@ -126,6 +128,10 @@ private fun StepPage(
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 16.dp),
         ) {
+            if (kicker != null) {
+                Box(Modifier.padding(horizontal = 4.dp)) { kicker() }
+                Spacer(Modifier.height(14.dp))
+            }
             Text(
                 headline,
                 style = MaterialTheme.typography.headlineMedium.copy(fontSize = headlineSize, lineHeight = headlineSize * 1.1f),
@@ -141,7 +147,7 @@ private fun StepPage(
                     modifier = Modifier.padding(horizontal = 4.dp),
                 )
             }
-            Spacer(Modifier.height(24.dp))
+            Spacer(Modifier.height(contentGap))
             content()
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp), content = buttons)
@@ -266,8 +272,17 @@ internal fun DetailsStep(
     // When changing a saved moment, the illustration it already has stays: the picker changes it.
     LaunchedEffect(matched) { if (followIllustration && draft.illustrationId != matched) onChange(draft.copy(illustrationId = matched)) }
 
+    // The headline asks whose moment it is; the kind sits above it as a small pill.
+    val owners = MomentDraft.ownerOptions(draft.kind)
+    val headline = when {
+        owners.isNotEmpty() -> stringResource(ownerQuestion(draft.kind))
+        draft.kind == MomentKind.REMEMBRANCE -> stringResource(Res.string.setup_remembering)
+        else -> stringResource(KindOptions.first { it.kind == draft.kind }.title)
+    }
     StepPage(
-        headline = stringResource(KindOptions.first { it.kind == draft.kind }.title),
+        headline = headline,
+        contentGap = 14.dp,
+        kicker = { KindChip(draft, if (followIllustration) matched else draft.illustrationId ?: matched, colour) },
         buttons = {
             PrimaryButton(buttonLabel, colour = colour, onClick = {
                 attempted = true
@@ -275,12 +290,8 @@ internal fun DetailsStep(
             })
         },
     ) {
-        KindChip(draft, if (followIllustration) matched else draft.illustrationId ?: matched, colour)
-
-        // Whose moment is it?
-        val owners = MomentDraft.ownerOptions(draft.kind)
+        // Whose moment is it? The headline asks.
         if (owners.isNotEmpty()) {
-            Question(stringResource(ownerQuestion(draft.kind)))
             FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 owners.forEach { owner ->
                     ChoiceChip(
@@ -293,7 +304,6 @@ internal fun DetailsStep(
             }
         }
 
-        if (draft.kind == MomentKind.REMEMBRANCE) Question(stringResource(Res.string.setup_remembering))
         if (draft.asksName) {
             val label = stringResource(if (draft.kind == MomentKind.ANNIVERSARY) Res.string.setup_their_names else Res.string.setup_their_name)
             Spacer(Modifier.height(12.dp))
@@ -355,25 +365,34 @@ internal fun DetailsStep(
     }
 }
 
-/** The kind, with the illustration that matches what the person has written so far. */
+/**
+ * The kind as a small pill in the moment's colour, with the illustration that matches what the
+ * person has written so far, and a note that the illustration can be changed later.
+ */
 @Composable
 private fun KindChip(draft: MomentDraft, illustrationId: String, colour: Color) {
     val name = IllustrationCatalog.all.firstOrNull { it.id == illustrationId }?.name ?: illustrationId
     val illustrationLabel = stringResource(Res.string.setup_illustration_label, name)
-    Row(
-        Modifier
-            .clip(RoundedCornerShape(20.dp))
-            .background(palette.tintedSurface(colour, 0.18f))
-            .semantics(mergeDescendants = true) { contentDescription = illustrationLabel; liveRegion = LiveRegionMode.Polite }
-            .padding(end = 16.dp),
-        verticalAlignment = Alignment.CenterVertically,
-    ) {
-        Illustration(illustrationId, colour, Modifier.size(56.dp), still = draft.kind == MomentKind.REMEMBRANCE)
-        Spacer(Modifier.width(6.dp))
-        Column {
-            Text(stringResource(KindOptions.first { it.kind == draft.kind }.title), style = MaterialTheme.typography.titleSmall, color = palette.text)
-            Text(stringResource(Res.string.setup_illustration_later), style = MaterialTheme.typography.bodySmall, color = palette.textOnTint)
+    val kind = stringResource(KindOptions.first { it.kind == draft.kind }.title)
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Row(
+            Modifier
+                .heightIn(min = 30.dp)
+                .clip(CircleShape)
+                .background(colour.copy(alpha = 0.15f))
+                .semantics(mergeDescendants = true) { contentDescription = "$kind. $illustrationLabel"; liveRegion = LiveRegionMode.Polite }
+                .padding(horizontal = 12.dp, vertical = 4.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            Illustration(illustrationId, colour, Modifier.size(20.dp), still = draft.kind == MomentKind.REMEMBRANCE)
+            Text(kind, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp, fontWeight = FontWeight.Medium), color = colour)
         }
+        Text(
+            stringResource(Res.string.setup_illustration_later),
+            style = MaterialTheme.typography.bodySmall,
+            color = palette.textSecondary,
+        )
     }
 }
 
