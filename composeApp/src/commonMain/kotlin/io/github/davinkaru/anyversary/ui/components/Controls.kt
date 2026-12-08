@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import androidx.compose.ui.unit.TextUnit
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -86,7 +88,8 @@ fun Modifier.focusRing(cornerRadius: Dp = 999.dp): Modifier = composed {
 
 /**
  * The full-width primary button: a pill in [colour] (cream by default, or a moment's colour on its
- * own screens) with dark text, after an optional [leading] glyph. At least 52 dp tall, and taller when the text size grows.
+ * own screens) with dark text, after an optional [leading] glyph. At least 56 dp tall, and taller
+ * when the text size grows.
  */
 @Composable
 fun PrimaryButton(
@@ -100,7 +103,7 @@ fun PrimaryButton(
     Row(
         modifier = modifier
             .fillMaxWidth()
-            .heightIn(min = 52.dp)
+            .heightIn(min = 56.dp)
             .focusRing()
             .clip(CircleShape)
             .background(colour)
@@ -114,7 +117,7 @@ fun PrimaryButton(
     }
 }
 
-/** A full-width outlined pill, as important as the primary button but quieter. */
+/** A full-width outlined pill with a 2 dp edge, as important as the primary button but quieter. */
 @Composable
 fun SecondaryButton(
     text: String,
@@ -129,16 +132,20 @@ fun SecondaryButton(
             .heightIn(min = 52.dp)
             .focusRing()
             .clip(CircleShape)
-            .border(1.5.dp, edge, CircleShape)
+            .border(2.dp, edge, CircleShape)
             .clickable(role = Role.Button, onClick = onClick)
             .padding(horizontal = 20.dp, vertical = 14.dp),
         contentAlignment = Alignment.Center,
     ) {
-        Text(text, style = MaterialTheme.typography.titleMedium, color = contentColour, textAlign = TextAlign.Center)
+        Text(text, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = contentColour, textAlign = TextAlign.Center)
     }
 }
 
-/** A text button with a full 48 dp target, however small its words look. */
+/**
+ * A text button with a full 48 dp target, however small its words look: 15 sp medium by default.
+ * [underline] marks it as a link-like action ("How we know", "Another quote"); [size] and [weight]
+ * follow the design where it asks for smaller or bolder words.
+ */
 @Composable
 fun QuietButton(
     text: String,
@@ -146,6 +153,10 @@ fun QuietButton(
     modifier: Modifier = Modifier,
     colour: Color = palette.text,
     accessibleLabel: String? = null,
+    size: TextUnit = 15.sp,
+    weight: FontWeight = FontWeight.Medium,
+    underline: Boolean = false,
+    leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
 ) {
     Row(
@@ -159,14 +170,34 @@ fun QuietButton(
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
-        Text(text, style = MaterialTheme.typography.labelLarge.copy(fontWeight = FontWeight.SemiBold), color = colour)
+        leading?.invoke()
+        Text(
+            text,
+            style = MaterialTheme.typography.bodyLarge.copy(
+                fontSize = size,
+                lineHeight = size * 1.35f,
+                fontWeight = weight,
+                textDecoration = if (underline) TextDecoration.Underline else null,
+            ),
+            color = colour,
+        )
         trailing?.invoke()
     }
 }
 
-/** A round 48 dp button holding a glyph, named for screen readers by [label]. */
+/**
+ * A round 48 dp button holding a glyph, named for screen readers by [label]. With [circle], the
+ * glyph sits on a visible 44 dp disc (cream at 8% with a 15% cream edge), as the header buttons
+ * (back, close, edit, settings) are drawn; the touch target stays 48 dp.
+ */
 @Composable
-fun IconButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier, glyph: @Composable () -> Unit) {
+fun IconButton(
+    label: String,
+    onClick: () -> Unit,
+    modifier: Modifier = Modifier,
+    circle: Boolean = false,
+    glyph: @Composable () -> Unit,
+) {
     Box(
         modifier = modifier
             .size(MinTouchTarget)
@@ -175,7 +206,20 @@ fun IconButton(label: String, onClick: () -> Unit, modifier: Modifier = Modifier
             .clickable(role = Role.Button, onClick = onClick)
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
-    ) { glyph() }
+    ) {
+        if (circle) {
+            Box(
+                Modifier
+                    .size(44.dp)
+                    .clip(CircleShape)
+                    .background(palette.text.copy(alpha = 0.08f))
+                    .border(1.dp, palette.text.copy(alpha = 0.15f), CircleShape),
+                contentAlignment = Alignment.Center,
+            ) { glyph() }
+        } else {
+            glyph()
+        }
+    }
 }
 
 /**
@@ -206,29 +250,31 @@ fun ChoiceChip(
         }
         Text(
             text,
-            style = MaterialTheme.typography.labelLarge.copy(fontSize = 15.sp),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 14.sp),
             color = if (selected) palette.background else palette.text,
         )
     }
 }
 
 /**
- * Short segments showing where the person is in a set of steps, announced as "Step 2 of 5". It
- * shows steps, not progress towards a milestone (there are no progress bars for milestones).
+ * Short segments showing where the person is in a set of steps, announced as "Step 2 of 5": 18 by
+ * 4 dp each, centred, the steps not reached yet in the 3:1 control edge. It shows steps, not
+ * progress towards a milestone (there are no progress bars for milestones).
  */
 @Composable
 fun StepSegments(current: Int, total: Int, colour: Color, label: String, modifier: Modifier = Modifier) {
     Row(
         modifier = modifier.semantics { contentDescription = label; stateDescription = label },
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
+        horizontalArrangement = Arrangement.spacedBy(6.dp, Alignment.CenterHorizontally),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
         repeat(total) { index ->
             Box(
                 Modifier
-                    .weight(1f)
+                    .width(18.dp)
                     .height(4.dp)
                     .clip(CircleShape)
-                    .background(if (index <= current) colour else palette.controlEdge.copy(alpha = 0.5f)),
+                    .background(if (index <= current) colour else palette.controlEdge),
             )
         }
     }
@@ -246,7 +292,7 @@ fun PageDots(current: Int, total: Int, colour: Color, label: String, modifier: M
             Box(
                 Modifier
                     .height(6.dp)
-                    .width(if (index == current) 20.dp else 6.dp)
+                    .width(if (index == current) 18.dp else 6.dp)
                     .clip(CircleShape)
                     .background(if (index == current) colour else palette.controlEdge),
             )
