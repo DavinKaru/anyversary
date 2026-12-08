@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.foundation.layout.Arrangement
+import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
 import io.github.davinkaru.anyversary.ui.components.MomentPart
 import androidx.compose.runtime.remember
@@ -177,13 +179,13 @@ internal fun TimelineTab(
 /** The thread's line through a gutter-wide strip on the left of whatever sits beside it. */
 private fun Modifier.thread(colour: Color): Modifier = drawBehind {
     val x = (20.dp + Gutter / 2).toPx()
-    drawLine(colour, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1.5.dp.toPx())
+    drawLine(colour, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
 }
 
 /** Something on the thread that isn't a milestone: the line runs past it in the gutter. */
 @Composable
 private fun ThreadSlot(content: @Composable () -> Unit) {
-    Row(Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp + Gutter + 14.dp, end = 20.dp)) { content() }
+    Row(Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp + Gutter + 12.dp, end = 20.dp)) { content() }
 }
 
 /**
@@ -208,10 +210,11 @@ private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Uni
             .focusRing(14.dp)
             // Read as one: the sentence, then when ("in 12 days, 18 Dec 2026").
             .clickable(role = Role.Button, onClickLabel = openLabel, onClick = onOpen)
-            .padding(horizontal = 20.dp, vertical = 10.dp),
+            .padding(start = 20.dp, end = 20.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Box(Modifier.width(Gutter).fillMaxHeight(), contentAlignment = Alignment.Center) {
+        // The illustration sits at the top of the row, on the thread.
+        Box(Modifier.width(Gutter).fillMaxHeight().padding(top = 8.dp), contentAlignment = Alignment.TopCenter) {
             Box(Modifier.size(Gutter).clip(CircleShape).background(palette.background), contentAlignment = Alignment.Center) {
                 val id = moment.illustrationId
                 val dim = if (past) 0.5f else 1f
@@ -227,23 +230,41 @@ private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Uni
                 }
             }
         }
-        Spacer(Modifier.width(14.dp))
-        Text(
-            buildAnnotatedString {
-                append(sentence.before)
-                withStyle(SpanStyle(color = colour, fontWeight = FontWeight.SemiBold)) { append(sentence.number) }
-                append(sentence.after)
-            },
-            style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 24.sp),
-            color = if (past) palette.textSecondary else palette.text,
-            // The row's number is the next milestone, not the card's count, so it stays put; only
-            // the illustration travels to the card.
-            modifier = Modifier.weight(1f),
-        )
         Spacer(Modifier.width(12.dp))
-        Column(horizontalAlignment = Alignment.End) {
-            Text(relative, style = MaterialTheme.typography.labelLarge, color = if (past) palette.textSecondary else palette.text, textAlign = TextAlign.End)
-            Text(date, style = MaterialTheme.typography.bodySmall, color = palette.textSecondary, textAlign = TextAlign.End)
+        // The words and when, over a hairline that separates the rows.
+        val rule = palette.raised
+        Row(
+            Modifier
+                .weight(1f)
+                .fillMaxHeight()
+                .drawBehind { drawLine(rule, Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx()) }
+                .padding(vertical = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            // Big milestones (powers of ten from 100, every anniversary) read a size up.
+            val big = entry.milestone.size == MilestoneSize.BIG
+            Text(
+                buildAnnotatedString {
+                    append(sentence.before)
+                    withStyle(SpanStyle(color = colour, fontWeight = FontWeight.SemiBold)) { append(sentence.number) }
+                    append(sentence.after)
+                },
+                style = TextStyle(fontFamily = frauncesText(), fontSize = if (big) 20.sp else 17.sp, lineHeight = if (big) 25.sp else 21.sp),
+                color = if (past) palette.textSecondary else palette.text,
+                // The row's number is the next milestone, not the card's count, so it stays put; only
+                // the illustration travels to the card.
+                modifier = Modifier.weight(1f),
+            )
+            Spacer(Modifier.width(12.dp))
+            Column(horizontalAlignment = Alignment.End) {
+                Text(
+                    relative,
+                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                    color = if (past) palette.textOnTint else palette.text,
+                    textAlign = TextAlign.End,
+                )
+                Text(date, style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp), color = palette.textSecondary, textAlign = TextAlign.End)
+            }
         }
     }
 }
@@ -251,19 +272,23 @@ private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Uni
 /** "Today · 6 Dec 2026" on the thread, with a hairline across. */
 @Composable
 private fun TodayLine(today: LocalDate) {
+    // A cream pill on the left, the line running on to the right.
     Row(
-        Modifier.fillMaxWidth().thread(palette.hairline).padding(horizontal = 20.dp, vertical = 14.dp),
+        Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
         verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
         Box(
             Modifier
                 .clip(CircleShape)
-                .background(palette.background)
-                .border(1.dp, palette.controlEdge, CircleShape)
-                .padding(horizontal = 14.dp, vertical = 6.dp),
+                .background(palette.text)
+                .padding(horizontal = 11.dp, vertical = 5.dp),
         ) {
-            Text(stringResource(Res.string.empty_today, MomentWording.shortDate(today)), style = MaterialTheme.typography.labelLarge, color = palette.text)
+            Text(
+                stringResource(Res.string.empty_today, MomentWording.shortDate(today)),
+                style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                color = palette.background,
+            )
         }
         Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
     }
