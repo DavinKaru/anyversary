@@ -6,6 +6,10 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.rotate
 import io.github.davinkaru.anyversary.resources.home_today_count
 import androidx.compose.ui.unit.em
 import androidx.compose.foundation.layout.width
@@ -70,22 +74,19 @@ import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
 import org.jetbrains.compose.resources.stringResource
 
-private val Gap = 12.dp
+private val Gap = 10.dp
 
 /**
  * How a tile's illustration sits in its bottom-right corner: its size, how far it bleeds past the
- * right and bottom edges, and how wide the part that shows is (which the words beside it keep
- * clear of).
+ * right and bottom edges, how strongly it shows, and the clear zone the words beside it keep to.
  */
-private class TileArt(val size: Dp, val bleedRight: Dp, val bleedBottom: Dp) {
-    val showsWide: Dp get() = size - bleedRight
-}
+private class TileArt(val size: Dp, val bleedRight: Dp, val bleedBottom: Dp, val alpha: Float, val clear: Dp)
 
 private fun art(size: TileSize): TileArt = when (size) {
-    TileSize.LARGE -> TileArt(170.dp, bleedRight = 34.dp, bleedBottom = 18.dp)
-    TileSize.TALL -> TileArt(104.dp, bleedRight = 14.dp, bleedBottom = 10.dp)
-    TileSize.WIDE -> TileArt(84.dp, bleedRight = (-8).dp, bleedBottom = 16.dp)
-    TileSize.SMALL -> TileArt(84.dp, bleedRight = 18.dp, bleedBottom = 12.dp)
+    TileSize.LARGE -> TileArt(168.dp, bleedRight = 18.dp, bleedBottom = 14.dp, alpha = 1f, clear = 96.dp)
+    TileSize.TALL -> TileArt(112.dp, bleedRight = 16.dp, bleedBottom = 16.dp, alpha = 0.85f, clear = 64.dp)
+    TileSize.SMALL -> TileArt(76.dp, bleedRight = 16.dp, bleedBottom = 16.dp, alpha = 0.85f, clear = 44.dp)
+    TileSize.WIDE -> TileArt(96.dp, bleedRight = 16.dp, bleedBottom = 16.dp, alpha = 0.45f, clear = 60.dp)
 }
 
 /**
@@ -135,18 +136,17 @@ internal fun TilesTab(
 
 /** The shortest a tile is: rows still grow with their words, as at larger text sizes. */
 private fun minHeight(size: TileSize): Dp = when (size) {
-    TileSize.LARGE -> 180.dp
-    TileSize.TALL -> 176.dp
+    TileSize.LARGE, TileSize.TALL -> 178.dp
     TileSize.WIDE, TileSize.SMALL -> 84.dp
 }
 
 /**
- * One tile: the moment's title, how far it has come (the number in the moment's colour, its unit
- * smaller beside or under it), and on the taller tiles the next milestone, with the illustration
- * in the bottom-right corner bleeding off the edge. The words keep clear of the illustration's
- * visible part. Today's tile is filled with the moment's colour, says "Today" at the top and
+ * One tile: the moment's title at the top, how far it has come (the number in the moment's colour
+ * with its unit beside it), and on the taller tiles the next milestone at the bottom, with the
+ * illustration tilted into the bottom-right corner, bleeding off the edge. The words keep a clear
+ * zone beside it. Today's tile is filled with the moment's colour, says "Today" at the top and
  * "Today: 1,000 days" at the bottom, and its illustration plays Gentle motion in poster tones; the
- * others are still. A remembrance is quiet: grey number, "Remembering", the sprig. No progress bar.
+ * others are still. A remembrance is quiet: grey words, "Remembering", a faint sprig. No progress bar.
  */
 @Composable
 private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -> Unit, modifier: Modifier = Modifier) {
@@ -156,9 +156,13 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val remembrance = tile.size == TileSize.WIDE
     val tall = tile.size == TileSize.TALL && !single
     val art = art(tile.size)
-    val shape = RoundedCornerShape(22.dp)
+    val shape = RoundedCornerShape(20.dp)
     val ink = if (today) palette.background else palette.text
-    val quiet = if (today) palette.background else palette.textOnTint
+    val quiet = when {
+        today -> palette.background
+        remembrance -> palette.textSecondary
+        else -> palette.textOnTint
+    }
     val numberColour = when {
         today -> palette.background
         remembrance -> palette.textSecondary
@@ -174,17 +178,19 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     // "2,185 days": the number and its unit, set apart.
     val number = counted?.substringBefore(' ')
     val unit = counted?.substringAfter(' ', "").orEmpty()
+    val small = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
 
     Box(
         modifier
             .heightIn(min = minHeight(tile.size))
-            .focusRing(22.dp)
+            .focusRing(20.dp)
             .clip(shape)
             .then(
                 when {
                     today -> Modifier.background(colour)
-                    remembrance -> Modifier.background(palette.remembranceBackground).border(1.dp, palette.hairline, shape)
-                    else -> Modifier.background(palette.tintedSurface(colour)).border(1.dp, palette.hairline, shape)
+                    remembrance -> Modifier.background(palette.raised).border(1.dp, palette.hairline, shape)
+                    // The moment's colour at 12% over the page.
+                    else -> Modifier.background(colour.copy(alpha = 0.12f).compositeOver(palette.background)).border(1.dp, palette.hairline, shape)
                 },
             )
             // Read as one: title, count, next milestone.
@@ -202,63 +208,62 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                     .offset(x = art.bleedRight, y = art.bleedBottom)
                     .size(art.size)
                     .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
+                    .rotate(-8f)
+                    .alpha(art.alpha)
                     .clearAndSetSemantics { },
             )
         }
-        Column(Modifier.fillMaxSize().padding(16.dp)) {
+        // Title at the top, the count below, and the next milestone (if any) at the bottom.
+        Column(Modifier.fillMaxSize().padding(horizontal = 14.dp, vertical = 13.dp), verticalArrangement = Arrangement.SpaceBetween) {
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Text(
                     moment.title,
-                    style = MaterialTheme.typography.bodyLarge,
+                    style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 18.sp),
                     color = if (today) ink else quiet,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f).sharedMomentPart(moment.id, MomentPart.TITLE, shared),
                 )
                 when {
-                    today -> Text(stringResource(Res.string.home_today), style = MaterialTheme.typography.titleMedium, color = ink)
-                    remembrance -> Text(stringResource(Res.string.home_remembering), style = MaterialTheme.typography.titleSmall, color = quiet)
+                    today -> Text(stringResource(Res.string.home_today), style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp), color = ink)
+                    remembrance -> Text(stringResource(Res.string.home_remembering), style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp), color = quiet)
                 }
             }
             if (number != null) {
-                Spacer(Modifier.height(if (today) 20.dp else if (tall) 14.dp else 6.dp))
                 val numberStyle = TextStyle(
                     fontFamily = frauncesDisplay(),
                     fontSize = when {
-                        today -> 64.sp
-                        tall -> 34.sp
-                        else -> 30.sp
+                        today -> 60.sp
+                        tall -> 38.sp
+                        else -> 26.sp
                     },
-                    lineHeight = 1.1.em,
+                    lineHeight = 1.em,
                 )
-                val unitStyle = if (today) MaterialTheme.typography.bodyMedium else MaterialTheme.typography.bodyLarge
-                val bigNumber = @Composable { modifier: Modifier ->
-                    FittedNumber(number, numberStyle, numberColour, modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared))
-                }
-                if (tall) {
-                    // A tall tile stacks the unit under the number.
-                    bigNumber(Modifier)
-                    if (unit.isNotEmpty()) Text(unit, style = unitStyle, color = quiet)
-                } else {
-                    // Otherwise the unit sits on the number's baseline, beside it, clear of the illustration.
-                    Row(Modifier.padding(end = art.showsWide)) {
-                        bigNumber(Modifier.weight(1f, fill = false).alignByBaseline())
-                        if (unit.isNotEmpty()) {
-                            Spacer(Modifier.width(8.dp))
-                            Text(unit, style = unitStyle, color = quiet, modifier = Modifier.alignByBaseline())
-                        }
+                // The unit beside the number, on its baseline. A tall tile's illustration sits below
+                // its number, so only the other tiles keep their count clear of it.
+                Row(Modifier.padding(top = 6.dp, end = if (tall) 0.dp else art.clear)) {
+                    FittedNumber(
+                        number,
+                        numberStyle,
+                        numberColour,
+                        Modifier.weight(1f, fill = false).alignByBaseline().sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+                    )
+                    if (unit.isNotEmpty()) {
+                        Spacer(Modifier.width(6.dp))
+                        Text(unit, style = small, color = quiet, modifier = Modifier.alignByBaseline())
                     }
                 }
             }
-            Spacer(Modifier.weight(1f))
             when {
                 today && counted != null -> Text(
                     stringResource(Res.string.home_today_count, counted),
-                    style = MaterialTheme.typography.bodyMedium,
+                    style = small,
                     color = ink,
                     // Already read above: the title, "Today" and the count.
-                    modifier = Modifier.padding(top = 12.dp, end = art.showsWide).clearAndSetSemantics { },
+                    modifier = Modifier.padding(top = 10.dp, end = art.clear).clearAndSetSemantics { },
                 )
                 tall || single -> nextLine(tile)?.let {
-                    Text(it, style = MaterialTheme.typography.bodyMedium, color = quiet, modifier = Modifier.padding(top = 12.dp, end = art.showsWide - 16.dp))
+                    Text(it, style = small, color = quiet, modifier = Modifier.padding(top = 10.dp, end = art.clear))
                 }
             }
         }
