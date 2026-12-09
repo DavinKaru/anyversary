@@ -11,8 +11,10 @@ import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.rememberTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -66,7 +68,7 @@ fun <S : Any> SwipeBackContent(
         onBackCancelled = {
             if (swiping) {
                 scope.launch {
-                    pages.animateTo(current)
+                    pages.animateTo(current, settle(pages.fraction))
                     swiping = false
                 }
             }
@@ -90,7 +92,7 @@ fun <S : Any> SwipeBackContent(
     LaunchedEffect(current) {
         val finishingSwipe = swiping && pages.targetState == current
         if (!finishingSwipe) swiping = false
-        pages.animateTo(current)
+        pages.animateTo(current, if (finishingSwipe) settle(1f - pages.fraction) else null)
         swiping = false
     }
 
@@ -101,3 +103,13 @@ fun <S : Any> SwipeBackContent(
         content = content,
     )
 }
+
+/**
+ * After the finger lets go: the rest of the way ([remaining], 0 to 1) in a quick glide that slows
+ * as it lands, taking longer the further there is to go.
+ */
+private fun settle(remaining: Float) =
+    tween<Float>(durationMillis = (SETTLE_MILLIS * remaining.coerceIn(0f, 1f)).toInt().coerceAtLeast(MIN_SETTLE_MILLIS), easing = LinearOutSlowInEasing)
+
+private const val SETTLE_MILLIS = 300
+private const val MIN_SETTLE_MILLIS = 120

@@ -11,6 +11,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
@@ -40,10 +41,13 @@ private val PageEasing = CubicBezierEasing(0.2f, 0.9f, 0.3f, 1f)
  * from the right edge over the old one, which drifts a third of the way left; going back, the page
  * slides away to the right and the one underneath drifts back into place. With [still] (reduced
  * motion, or the app's Still setting) pages change at once.
+ *
+ * With [followFinger] (a back swipe driving it) the slide is linear, so the page sits exactly as
+ * far across as the finger has gone; the curve would put it well ahead of the finger.
  */
-fun <S> AnimatedContentTransitionScope<S>.pageSlide(forward: Boolean, still: Boolean): ContentTransform {
+fun <S> AnimatedContentTransitionScope<S>.pageSlide(forward: Boolean, still: Boolean, followFinger: Boolean = false): ContentTransform {
     if (still) return EnterTransition.None togetherWith ExitTransition.None
-    val spec = tween<IntOffset>(PAGE_SLIDE_MILLIS, easing = PageEasing)
+    val spec = tween<IntOffset>(PAGE_SLIDE_MILLIS, easing = if (followFinger) LinearEasing else PageEasing)
     return if (forward) {
         slideInHorizontally(spec) { width -> width } togetherWith slideOutHorizontally(spec) { width -> -width / 3 }
     } else {

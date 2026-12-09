@@ -123,7 +123,7 @@ fun AnyversaryApp() {
                         } else {
                             fadeIn(tween(durationMillis = MOMENT_OPEN_MILLIS)) togetherWith fadeOut(tween(durationMillis = MOMENT_OPEN_MILLIS))
                         }
-                    swipingBack -> pageSlide(forward = false, still = reducedMotion)
+                    swipingBack -> pageSlide(forward = false, still = reducedMotion, followFinger = true)
                     // Opening a screen slides it in; going back slides it away, as the phone's own pages do.
                     navigator.lastMove == NavigationMove.FORWARD -> pageSlide(forward = true, still = reducedMotion)
                     navigator.lastMove == NavigationMove.BACK -> pageSlide(forward = false, still = reducedMotion)

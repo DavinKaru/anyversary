@@ -223,7 +223,7 @@ fun MomentSettingsScreen(
         current = page,
         previous = if (page != SettingsPage.MAIN) SettingsPage.MAIN else null,
         onBack = { page = SettingsPage.MAIN },
-        transitionSpec = { swipingBack -> pageSlide(forward = !swipingBack && targetState != SettingsPage.MAIN, still = reducedMotion) },
+        transitionSpec = { swipingBack -> pageSlide(forward = !swipingBack && targetState != SettingsPage.MAIN, still = reducedMotion, followFinger = swipingBack) },
         modifier = Modifier.fillMaxSize().floodBackground(flood),
         label = "settings page",
     ) { shown ->
