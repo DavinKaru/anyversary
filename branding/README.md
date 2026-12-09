@@ -30,6 +30,13 @@ Amber appears only as today's light, matching the app's palette rule.
 - `layers/`: background, glow and thread as separate layers, for Apple's layered icon format (build it in Icon Composer on the Mac). Keep the PNG/SVG app icon as the fallback for older iOS versions the app supports.
 - Check the dark and tinted variants against the current Xcode / Icon Composer requirements before submission; Apple's exact rules for these appearances have changed between releases.
 
+## Splash
+
+- The launch screen on both platforms is the icon's mark alone (no background tile or outline) on `#141314`, centred, 192 dp/pt across with the thread running its full height.
+- Android: `androidApp/src/main/res/drawable/splash_mark.xml` is the foreground layer on a 288 dp canvas (Android 12+ `windowSplashScreenAnimatedIcon`, no icon background colour; Android 8–11 a window background of the same mark). The thread stops at the 192 dp circle.
+- iOS: `iosApp/iosApp/Assets.xcassets/LaunchMark.imageset/LaunchMark.svg`, 192 pt, named in `Info.plist` (`UILaunchScreen`).
+- The app draws the same frame in Compose while it starts, then animates from it; change all three together.
+
 ## Inside the app
 
 - Settings → About shows the app icon (88 pt, rounded square) from the real asset, never a redrawn copy, with a faint cream edge (12%) so it doesn't vanish into the matching background.

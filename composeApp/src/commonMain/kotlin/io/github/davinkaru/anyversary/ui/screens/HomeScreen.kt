@@ -6,6 +6,14 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import kotlinx.datetime.minus
+import kotlinx.datetime.DateTimeUnit
+import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
+import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
+import io.github.davinkaru.anyversary.ui.launch.LaunchKind
+import io.github.davinkaru.anyversary.ui.launch.LaunchEasing
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.geometry.Offset
@@ -131,6 +139,13 @@ fun HomeScreen(
     val builtReach = built?.first ?: horizonDays
     val tiles = remember(loaded, today, settings.milestones) { loaded?.let { HomeTiles.build(it, engine, today) } }
 
+    // The splash holds until the tab it opens on can be drawn, then the launch plays over it.
+    val launch = LocalLaunch.current
+    val showing = loaded != null && (loaded.isEmpty() || if (selectedTab.isTiles) tiles != null else timeline != null)
+    LaunchedEffect(showing) { if (showing) launch.ready() }
+    // Where today's moment lands: the Today marker on the page in view, if it has one.
+    val landOnToday: (Offset) -> Unit = { at -> if (!launch.started) launch.todayTarget = at }
+
     // The pager follows the tab chosen (a tap slides to it, at once when nothing may move), and a
     // swipe that settles on the other page chooses that tab.
     val reducedMotion = LocalReducedMotion.current
@@ -167,7 +182,12 @@ fun HomeScreen(
                 val onTiles = pageIndex == TILES_PAGE
                 when {
                     loaded == null -> Unit
-                    loaded.isEmpty() -> EmptyTimeline(today, padding, onAdd = { kind -> onNavigate(Screen.AddMoment(kind)) })
+                    loaded.isEmpty() -> EmptyTimeline(
+                        today,
+                        padding,
+                        onAdd = { kind -> onNavigate(Screen.AddMoment(kind)) },
+                        onTodayPlaced = landOnToday.takeIf { pageIndex == pager.currentPage },
+                    )
                     onTiles -> tiles?.let {
                         TilesTab(
                             tiles = it,
@@ -194,6 +214,7 @@ fun HomeScreen(
                                 scope.launch { reminders.markCelebrationsSeen() }
                             },
                             shared = pageIndex == pager.currentPage,
+                            onTodayPlaced = landOnToday.takeIf { pageIndex == pager.currentPage },
                         )
                     }
                 }
@@ -203,6 +224,7 @@ fun HomeScreen(
             // The tab lights up as soon as a swipe heads for it.
             selectedTab = if (pager.targetPage == TILES_PAGE) Screen.Tiles else Screen.Timeline,
             today = MomentWording.headerDate(today),
+            yesterday = MomentWording.headerDate(today.minus(1, DateTimeUnit.DAY)),
             onSelectTab = onSelectTab,
             onSettings = { onNavigate(Screen.Settings) },
             modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { bars.headerBottom = it.height.toFloat() },
@@ -230,12 +252,14 @@ private val Screen.page: Int get() = if (this == Screen.Tiles) TILES_PAGE else 0
 private fun HomeHeader(
     selectedTab: Screen,
     today: String,
+    yesterday: String,
     onSelectTab: (Screen) -> Unit,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val glass = palette.headerGlass
     val edge = palette.text.copy(alpha = 0.09f)
+    val launch = LocalLaunch.current
     Column(
         modifier
             .fillMaxWidth()
@@ -253,24 +277,61 @@ private fun HomeHeader(
                 stringResource(Res.string.app_name),
                 style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 22.sp, lineHeight = 28.sp),
                 color = palette.text,
-                modifier = Modifier.weight(1f),
+                modifier = Modifier.weight(1f).dropsIn(launch, 100f),
             )
-            IconButton(stringResource(Res.string.settings), onSettings, circle = true) { SettingsGlyph(color = palette.text, background = glass, modifier = Modifier.size(20.dp)) }
+            IconButton(stringResource(Res.string.settings), onSettings, Modifier.dropsIn(launch, 180f), circle = true) {
+                SettingsGlyph(color = palette.text, background = glass, modifier = Modifier.size(20.dp))
+            }
         }
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 2.dp)) {
             // The tabs' own padding sits outside the text, so the first title lines up with the wordmark.
-            Row(Modifier.weight(1f).offset(x = (-6).dp).selectableGroup(), verticalAlignment = Alignment.Bottom) {
+            Row(Modifier.weight(1f).offset(x = (-6).dp).dropsIn(launch, 240f).selectableGroup(), verticalAlignment = Alignment.Bottom) {
                 HomeTab(stringResource(Res.string.tab_timeline), selected = !selectedTab.isTiles) { onSelectTab(Screen.Timeline) }
                 Spacer(Modifier.width(4.dp))
                 HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles) { onSelectTab(Screen.Tiles) }
             }
-            Text(
-                today,
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = palette.textOnTint,
-                modifier = Modifier.padding(bottom = 10.dp, start = 8.dp),
-            )
+            RollingDate(today, yesterday, launch, Modifier.padding(bottom = 10.dp, start = 8.dp))
         }
+    }
+}
+
+/** On opening, drops 10 dp into place with a fade, over 0.45 s from [start] ms. */
+private fun Modifier.dropsIn(launch: LaunchSequence, start: Float): Modifier = graphicsLayer {
+    val drop = launch.progress(LaunchKind.HOME, start, 450f, LaunchEasing.Settle)
+    translationY = -10.dp.toPx() * (1f - drop)
+    alpha = drop.coerceIn(0f, 1f)
+}
+
+/**
+ * Today's date in the header. On opening it rolls over from yesterday's (0.45 s from 0.35 s):
+ * yesterday's slides up and out as today's comes up into its place. Only today's is read out.
+ */
+@Composable
+private fun RollingDate(today: String, yesterday: String, launch: LaunchSequence, modifier: Modifier = Modifier) {
+    val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp)
+    Box(modifier.clipToBounds(), contentAlignment = Alignment.CenterEnd) {
+        Text(
+            yesterday,
+            style = style,
+            color = palette.textOnTint,
+            modifier = Modifier
+                .graphicsLayer {
+                    val roll = launch.progress(LaunchKind.HOME, 350f, 450f, LaunchEasing.Settle)
+                    translationY = -size.height * roll
+                    alpha = 1f - roll
+                }
+                .clearAndSetSemantics { },
+        )
+        Text(
+            today,
+            style = style,
+            color = palette.textOnTint,
+            modifier = Modifier.graphicsLayer {
+                val roll = launch.progress(LaunchKind.HOME, 350f, 450f, LaunchEasing.Settle)
+                translationY = size.height * (1f - roll)
+                alpha = roll
+            },
+        )
     }
 }
 
@@ -311,10 +372,28 @@ private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Uni
             DeletedMessage(onUndo = onUndo)
             Spacer(Modifier.height(28.dp))
         }
+        // On opening, it rises 28 dp from 96% with a small spring, and its plus turns into place.
+        val launch = LocalLaunch.current
         PrimaryButton(
             text = stringResource(Res.string.add_a_moment),
             onClick = onAddMoment,
-            leading = { PlusGlyph(palette.background, Modifier.size(20.dp).clearAndSetSemantics { }, strokeWidth = 2.2.dp) },
+            modifier = Modifier.graphicsLayer {
+                val rise = launch.progress(LaunchKind.HOME, 200f, 550f, LaunchEasing.Spring)
+                translationY = 28.dp.toPx() * (1f - rise)
+                scaleX = 0.96f + 0.04f * rise
+                scaleY = scaleX
+                alpha = launch.progress(LaunchKind.HOME, 200f, 250f)
+            },
+            leading = {
+                PlusGlyph(
+                    palette.background,
+                    Modifier
+                        .size(20.dp)
+                        .graphicsLayer { rotationZ = -90f * (1f - launch.progress(LaunchKind.HOME, 450f, 500f, LaunchEasing.Settle)) }
+                        .clearAndSetSemantics { },
+                    strokeWidth = 2.2.dp,
+                )
+            },
         )
     }
 }

@@ -1,8 +1,9 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <!-- Platform theme only (no AppCompat or Material Components dependency). Compose draws everything else. -->
+    <!-- Platform theme only (no AppCompat or Material Components dependency). Compose draws everything else.
+         On Android 8 to 11 the window background is the splash: the icon's mark on the app's background. -->
     <style name="Theme.Anyversary" parent="android:Theme.Material.NoActionBar">
-        <item name="android:windowBackground">@color/background</item>
+        <item name="android:windowBackground">@drawable/splash_window</item>
         <item name="android:colorBackground">@color/background</item>
     </style>
 </resources>

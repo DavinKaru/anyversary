@@ -6,6 +6,23 @@
 
 package io.github.davinkaru.anyversary.ui.screens.onboarding
 
+import io.github.davinkaru.anyversary.ui.launch.pulse
+import io.github.davinkaru.anyversary.ui.launch.drawThreadMark
+import io.github.davinkaru.anyversary.ui.launch.MarkState
+import io.github.davinkaru.anyversary.ui.launch.MarkGeometry
+import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
+import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
+import io.github.davinkaru.anyversary.ui.launch.LaunchKind
+import io.github.davinkaru.anyversary.ui.launch.LaunchEasing
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.geometry.lerp
+import androidx.compose.ui.geometry.isSpecified
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.geometry.Size
@@ -120,7 +137,8 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
             .safeDrawingPadding()
             .padding(vertical = 8.dp),
     ) {
-        Row(Modifier.padding(horizontal = 24.dp), verticalAlignment = Alignment.CenterVertically) {
+        val launch = LocalLaunch.current
+        Row(Modifier.padding(horizontal = 24.dp).arrivesLast(launch), verticalAlignment = Alignment.CenterVertically) {
             PageDots(
                 current = page,
                 total = PAGES,
@@ -145,7 +163,7 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
         }
         Column(
             verticalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp),
+            modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).arrivesLast(launch),
         ) {
             when (page) {
                 0 -> PrimaryButton(stringResource(Res.string.onboarding_begin), onClick = { goTo(1) })
@@ -164,23 +182,48 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
     }
 }
 
+/**
+ * The Welcome page: the thread, the wordmark and the tagline. On first launch the splash's mark
+ * grows into the thread, the moments come alive in turn and today's glow blooms, then the words
+ * rise in (see [LaunchKind.WELCOME]); otherwise, and with reduced motion, it is still.
+ */
 @Composable
 private fun Welcome() {
+    val launch = LocalLaunch.current
+    val hairline = palette.hairline
+    var placedAt by remember { mutableStateOf(Offset.Unspecified) }
     Column(Modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
         // The thread: three moments on one fine line, today glowing in the middle. Decorative.
-        val line = palette.hairline
-        val before = MomentColour.ROSE.toColor()
-        val today = MomentColour.AMBER.toColor()
-        val after = MomentColour.LILAC.toColor()
-        Canvas(Modifier.size(width = 120.dp, height = 250.dp).clearAndSetSemantics { }) {
-            val x = size.width / 2
-            val u = size.height / 250f
-            drawLine(line, Offset(x, 0f), Offset(x, size.height), strokeWidth = 2.dp.toPx())
-            drawCircle(before, 6.dp.toPx(), Offset(x, 52 * u))
-            drawCircle(today.copy(alpha = 0.12f), 26.dp.toPx(), Offset(x, 125 * u))
-            drawCircle(today.copy(alpha = 0.22f), 15.dp.toPx(), Offset(x, 125 * u))
-            drawCircle(today, 8.dp.toPx(), Offset(x, 125 * u))
-            drawCircle(after, 6.dp.toPx(), Offset(x, 198 * u))
+        Canvas(
+            Modifier
+                .size(width = 120.dp, height = 250.dp)
+                .onGloballyPositioned {
+                    placedAt = it.boundsInRoot().center
+                    launch.ready()
+                }
+                .clearAndSetSemantics { },
+        ) {
+            val welcome = MarkGeometry.welcome(hairline)
+            // From the splash's size and place to the thread's own, in one motion from 0.4 s.
+            val grow = launch.progress(LaunchKind.WELCOME, 400f, 1_300f, LaunchEasing.Grow)
+            val home = center
+            val from = if (launch.splashCentre.isSpecified && placedAt.isSpecified) home + (launch.splashCentre - placedAt) else home
+            val clock = launch.clock(LaunchKind.WELCOME)
+            fun beat(start: Float, length: Float) = ((clock - start) / length).coerceIn(0f, 1f)
+            drawThreadMark(
+                centre = lerp(from, home, grow),
+                shape = if (grow >= 1f) welcome else MarkGeometry.between(MarkGeometry.Splash, welcome, grow),
+                state = MarkState(
+                    // Each moment comes alive in turn; today's glow blooms with the amber one.
+                    roseScale = pulse(beat(1_600f, 700f), 1.45f, 0.45f, LaunchEasing.Alive),
+                    todayScale = pulse(beat(1_900f, 700f), 1.45f, 0.45f, LaunchEasing.Alive),
+                    lilacScale = pulse(beat(2_200f, 700f), 1.45f, 0.45f, LaunchEasing.Alive),
+                    glowInnerScale = pulse(beat(1_950f, 1_200f), 1.5f, 0.35f, LaunchEasing.Settle),
+                    glowInnerOpacity = pulse(beat(1_950f, 1_200f), 0.6f, 0.35f, LaunchEasing.Settle),
+                    glowOuterScale = pulse(beat(2_050f, 1_200f), 1.5f, 0.35f, LaunchEasing.Settle),
+                    glowOuterOpacity = pulse(beat(2_050f, 1_200f), 0.6f, 0.35f, LaunchEasing.Settle),
+                ),
+            )
         }
         Spacer(Modifier.height(28.dp))
         Text(
@@ -188,7 +231,7 @@ private fun Welcome() {
             style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 52.sp, lineHeight = 52.sp),
             color = palette.text,
             textAlign = TextAlign.Center,
-            modifier = Modifier.semantics { heading() },
+            modifier = Modifier.risesIn(launch, 2_400f).semantics { heading() },
         )
         Spacer(Modifier.height(10.dp))
         Text(
@@ -196,8 +239,21 @@ private fun Welcome() {
             style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 30.sp),
             color = palette.textOnTint,
             textAlign = TextAlign.Center,
+            modifier = Modifier.risesIn(launch, 2_700f),
         )
     }
+}
+
+/** On first launch, rises 12 dp into place with a fade, over 0.8 s from [start] ms. */
+private fun Modifier.risesIn(launch: LaunchSequence, start: Float): Modifier = graphicsLayer {
+    val rise = launch.progress(LaunchKind.WELCOME, start, 800f, LaunchEasing.Settle)
+    translationY = 12.dp.toPx() * (1f - rise)
+    alpha = rise.coerceIn(0f, 1f)
+}
+
+/** On first launch, the page dots, Skip and Begin fade in together at 3.1 s, over 0.6 s. */
+private fun Modifier.arrivesLast(launch: LaunchSequence): Modifier = graphicsLayer {
+    alpha = launch.progress(LaunchKind.WELCOME, 3_100f, 600f, LaunchEasing.Ease)
 }
 
 /** A page's headline and paragraph; [tight] sets a short headline on a closer line. */

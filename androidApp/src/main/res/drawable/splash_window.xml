@@ -1,0 +1,11 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The launch window on Android 8 to 11 (12 and later use the SplashScreen API): the background
+     with the icon's mark centred, at the size Android 12's splash draws it. -->
+<layer-list xmlns:android="http://schemas.android.com/apk/res/android">
+    <item android:drawable="@color/background" />
+    <item
+        android:width="288dp"
+        android:height="288dp"
+        android:drawable="@drawable/splash_mark"
+        android:gravity="center" />
+</layer-list>

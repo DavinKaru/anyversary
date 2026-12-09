@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary
 
+import platform.UIKit.UIColor
 import androidx.compose.ui.window.ComposeUIViewController
 import io.github.davinkaru.anyversary.core.storage.FileMomentStore
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
@@ -37,7 +38,10 @@ import platform.UserNotifications.UNUserNotificationCenter
 @Suppress("FunctionName", "unused") // Called from Swift.
 fun MainViewController(): UIViewController {
     startAnyversary()
-    return ComposeUIViewController { App(IosServices.services) }
+    // The view starts in the launch screen's colour, so nothing flashes before Compose's first frame.
+    return ComposeUIViewController { App(IosServices.services) }.apply {
+        view.backgroundColor = UIColor(red = 0x14 / 255.0, green = 0x13 / 255.0, blue = 0x14 / 255.0, alpha = 1.0)
+    }
 }
 
 /**

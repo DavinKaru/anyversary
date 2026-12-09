@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import io.github.davinkaru.anyversary.ui.launch.landingPill
 import androidx.compose.foundation.layout.Arrangement
 import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
@@ -118,6 +119,7 @@ internal fun TimelineTab(
     onCelebrate: (MomentId) -> Unit,
     onOpenWaiting: () -> Unit,
     shared: Boolean = false,
+    onTodayPlaced: ((Offset) -> Unit)? = null,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Half a screen of room at each end, so Today can sit mid-screen however few milestones
@@ -154,7 +156,7 @@ internal fun TimelineTab(
                     onOpenMoment(entry.moment.id)
                 })
             }
-            item(key = "today") { TodayLine(today) }
+            item(key = "today") { TodayLine(today, onTodayPlaced) }
             items(timeline.today, key = { "today-${it.moment.id.value}" }) { entry ->
                 TodayCard(entry, onCelebrate = { onCelebrate(entry.moment.id) })
             }
@@ -269,9 +271,12 @@ private fun TimelineRow(entry: TimelineEntry, shared: Boolean, onOpen: () -> Uni
     }
 }
 
-/** "Today · 6 Dec 2026" on the thread, with a hairline across. */
+/**
+ * "Today · 6 Dec 2026" on the thread, with a hairline across. [onPlaced] hears where the thread
+ * crosses the pill, where today's moment lands as the app opens; the pill pops in as it does.
+ */
 @Composable
-private fun TodayLine(today: LocalDate) {
+private fun TodayLine(today: LocalDate, onPlaced: ((Offset) -> Unit)?) {
     // A cream pill on the left, the line running on to the right.
     Row(
         Modifier.fillMaxWidth().thread(palette.hairline).padding(start = 20.dp, end = 20.dp, top = 12.dp, bottom = 10.dp),
@@ -280,6 +285,7 @@ private fun TodayLine(today: LocalDate) {
     ) {
         Box(
             Modifier
+                .landingPill(onPlaced, threadFromLeft = Gutter / 2)
                 .clip(CircleShape)
                 .background(palette.text)
                 .padding(horizontal = 11.dp, vertical = 5.dp),

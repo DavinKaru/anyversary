@@ -6,6 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import io.github.davinkaru.anyversary.ui.launch.landingPill
+import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
+import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
+import io.github.davinkaru.anyversary.ui.launch.LaunchKind
+import io.github.davinkaru.anyversary.ui.launch.LaunchEasing
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.draw.drawBehind
@@ -66,7 +72,8 @@ import org.jetbrains.compose.resources.stringResource
  */
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (MomentKind) -> Unit) {
+internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (MomentKind) -> Unit, onTodayPlaced: ((Offset) -> Unit)? = null) {
+    val launch = LocalLaunch.current
     val thread = palette.raised
     Column(
         Modifier
@@ -84,7 +91,12 @@ internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (Mom
                 stringResource(Res.string.empty_today, shortDate(today)),
                 style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, lineHeight = 16.sp, fontWeight = FontWeight.SemiBold),
                 color = palette.background,
-                modifier = Modifier.clip(CircleShape).background(palette.text).padding(horizontal = 11.dp, vertical = 5.dp),
+                // As the app opens, today's moment lands where the thread crosses this pill.
+                modifier = Modifier
+                    .landingPill(onTodayPlaced, threadFromLeft = 9.dp)
+                    .clip(CircleShape)
+                    .background(palette.text)
+                    .padding(horizontal = 11.dp, vertical = 5.dp),
             )
             Spacer(Modifier.width(10.dp))
             Box(Modifier.weight(1f).height(1.dp).background(palette.controlEdge))
@@ -105,9 +117,10 @@ internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (Mom
             )
             Spacer(Modifier.height(22.dp))
             FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                QuickStart(stringResource(Res.string.empty_chip_birthday), MomentColour.ROSE) { onAdd(MomentKind.BIRTHDAY) }
-                QuickStart(stringResource(Res.string.empty_chip_started), MomentColour.AMBER) { onAdd(MomentKind.STARTED) }
-                QuickStart(stringResource(Res.string.empty_chip_shared), MomentColour.LILAC) { onAdd(MomentKind.ANNIVERSARY) }
+                // As the app opens, the chips fade in after today's moment has landed, one by one.
+                QuickStart(stringResource(Res.string.empty_chip_birthday), MomentColour.ROSE, Modifier.arrivesAfterLanding(launch, 0)) { onAdd(MomentKind.BIRTHDAY) }
+                QuickStart(stringResource(Res.string.empty_chip_started), MomentColour.AMBER, Modifier.arrivesAfterLanding(launch, 1)) { onAdd(MomentKind.STARTED) }
+                QuickStart(stringResource(Res.string.empty_chip_shared), MomentColour.LILAC, Modifier.arrivesAfterLanding(launch, 2)) { onAdd(MomentKind.ANNIVERSARY) }
             }
         }
     }
@@ -118,10 +131,10 @@ internal fun EmptyTimeline(today: LocalDate, padding: PaddingValues, onAdd: (Mom
  * it starts). Its edge stays the control edge, so the chip reads as a control at 3:1.
  */
 @Composable
-private fun QuickStart(text: String, colour: MomentColour, onClick: () -> Unit) {
+private fun QuickStart(text: String, colour: MomentColour, modifier: Modifier = Modifier, onClick: () -> Unit) {
     val tint = colour.toColor()
     Row(
-        Modifier
+        modifier
             .heightIn(min = MinTouchTarget)
             .focusRing()
             .clip(CircleShape)
@@ -135,6 +148,11 @@ private fun QuickStart(text: String, colour: MomentColour, onClick: () -> Unit) 
         Spacer(Modifier.width(8.dp))
         Text(text, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp, fontWeight = FontWeight.Normal), color = palette.text)
     }
+}
+
+/** A quick-start chip's fade as the app opens: from 0.7 s, each 80 ms after the last, over 0.35 s. */
+private fun Modifier.arrivesAfterLanding(launch: LaunchSequence, order: Int): Modifier = graphicsLayer {
+    alpha = launch.progress(LaunchKind.HOME, 700f + 80f * order, 350f, LaunchEasing.Ease)
 }
 
 private val ShortMonths = listOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")

@@ -6,7 +6,15 @@
 
 package io.github.davinkaru.anyversary
 
-import androidx.compose.foundation.background
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
+import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
+import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
+import io.github.davinkaru.anyversary.ui.launch.LaunchOverlay
+import io.github.davinkaru.anyversary.ui.launch.LaunchKind
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.runtime.saveable.rememberSaveable
+import androidx.compose.runtime.remember
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
@@ -27,7 +35,6 @@ import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.ui.AnyversaryApp
 import io.github.davinkaru.anyversary.ui.illustration.illustrationsLoaded
 import io.github.davinkaru.anyversary.ui.illustration.preloadIllustrations
-import io.github.davinkaru.anyversary.ui.theme.AnyversaryColours
 import io.github.davinkaru.anyversary.ui.theme.AnyversaryTheme
 import io.github.davinkaru.anyversary.ui.theme.rememberSystemHigherContrast
 
@@ -97,13 +104,33 @@ fun App(services: AppServices) {
         value = true
     }
     val settings by services.preferences.settings.collectAsState()
+    // Played once per launch: not again when the window is rebuilt (a rotation, say).
+    var launchPlayed by rememberSaveable { mutableStateOf(false) }
     CompositionLocalProvider(LocalAppServices provides services) {
         AnyversaryTheme(motion = settings.motion, higherContrast = settings.higherContrast || rememberSystemHigherContrast()) {
-            if (ready) {
-                AnyversaryApp()
-            } else {
-                // The app's own background while the data is read, a moment at most.
-                Box(Modifier.fillMaxSize().background(AnyversaryColours.Background))
+            val reduced = LocalReducedMotion.current
+            Box(Modifier.fillMaxSize()) {
+                if (ready) {
+                    // Chosen once the settings are read: what plays as the splash hands over.
+                    val launch = remember {
+                        val kind = when {
+                            reduced || services.reminders.taps.value != null -> LaunchKind.PLAIN
+                            !services.preferences.settings.value.onboardingSeen -> LaunchKind.WELCOME
+                            else -> LaunchKind.HOME
+                        }
+                        LaunchSequence(kind, played = launchPlayed)
+                    }
+                    LaunchedEffect(launch) {
+                        launch.play()
+                        launchPlayed = true
+                    }
+                    CompositionLocalProvider(LocalLaunch provides launch) { AnyversaryApp() }
+                    // The splash over the first screen until it hands over, then whatever lands from it.
+                    LaunchOverlay(launch, Modifier.onGloballyPositioned { launch.splashCentre = it.boundsInRoot().center })
+                } else {
+                    // The splash, exactly as the system draws it, while the data is read.
+                    LaunchOverlay(remember { LaunchSequence(LaunchKind.PLAIN, played = false) })
+                }
             }
         }
     }

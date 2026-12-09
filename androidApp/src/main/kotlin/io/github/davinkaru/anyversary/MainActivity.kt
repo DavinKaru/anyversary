@@ -48,6 +48,11 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            // The app's first frame is the splash itself (the same mark on the same background, held
+            // until the first screen is ready), so the system's splash goes at once, with no fade.
+            splashScreen.setOnExitAnimationListener { it.remove() }
+        }
         // The app is dark-only for now, so system bar icons are always light.
         enableEdgeToEdge(
             statusBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
