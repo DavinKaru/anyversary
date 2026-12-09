@@ -147,7 +147,8 @@ fun SecondaryButton(
 /**
  * A text button with a full 48 dp target, however small its words look: 15 sp medium by default.
  * [underline] marks it as a link-like action ("How we know", "Another quote"); [size] and [weight]
- * follow the design where it asks for smaller or bolder words.
+ * follow the design where it asks for smaller or bolder words. While not [enabled] it can't be
+ * tapped or focused, its words turn muted, and screen readers announce it as unavailable.
  */
 @Composable
 fun QuietButton(
@@ -161,13 +162,14 @@ fun QuietButton(
     underline: Boolean = false,
     leading: (@Composable () -> Unit)? = null,
     trailing: (@Composable () -> Unit)? = null,
+    enabled: Boolean = true,
 ) {
     Row(
         modifier = modifier
             .defaultMinSize(minWidth = MinTouchTarget, minHeight = MinTouchTarget)
             .focusRing(12.dp)
             .clip(RoundedCornerShape(12.dp))
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(enabled = enabled, role = Role.Button, onClick = onClick)
             .then(if (accessibleLabel != null) Modifier.semantics { contentDescription = accessibleLabel } else Modifier)
             .padding(horizontal = 8.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -182,7 +184,7 @@ fun QuietButton(
                 fontWeight = weight,
                 textDecoration = if (underline) TextDecoration.Underline else null,
             ),
-            color = colour,
+            color = if (enabled) colour else palette.textMuted,
         )
         trailing?.invoke()
     }

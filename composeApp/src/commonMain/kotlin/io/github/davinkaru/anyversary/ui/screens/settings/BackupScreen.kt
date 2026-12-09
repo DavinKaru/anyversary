@@ -155,10 +155,12 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
         Spacer(Modifier.weight(1f))
         RowDivider()
         Spacer(Modifier.height(10.dp))
-        // Flush with the note below: the button's own padding sits outside the text's edge.
+        // Flush with the note below: the button's own padding sits outside the text's edge. With
+        // no moments there's nothing to delete, so it's unavailable rather than doing nothing.
         QuietButton(
             stringResource(Res.string.backup_delete_all),
-            onClick = { if (moments.isNotEmpty()) confirming = true },
+            onClick = { confirming = true },
+            enabled = moments.isNotEmpty(),
             colour = palette.warning,
             modifier = Modifier.offset(x = (-8).dp),
         )
