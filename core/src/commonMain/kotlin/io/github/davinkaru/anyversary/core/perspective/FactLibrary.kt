@@ -197,7 +197,8 @@ private fun FactEntry.toDefinition(): FactDefinition {
     wording.forEach { line ->
         val problems = Framing.problems(line)
         require(problems.isEmpty()) { "Banned framing ${problems.joinToString { "\"$it\"" }} in \"$line\"." }
-        Regex("\\{([^}]*)}").findAll(line).forEach {
+        // Every brace escaped: Android's regex engine rejects a bare "}" that the JVM accepts.
+        Regex("\\{([^\\}]*)\\}").findAll(line).forEach {
             require(it.groupValues[1] in PLACEHOLDERS) { "Unknown placeholder {${it.groupValues[1]}} in \"$line\"." }
         }
     }

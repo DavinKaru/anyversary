@@ -155,7 +155,8 @@ class PerspectiveFacts(private val library: FactLibrary = FactLibrary.bundled) {
     }
 
     private fun fill(template: String, values: Map<String, String>): String =
-        Regex("\\{([a-z_]+)}").replace(template) { match ->
+        // Every brace escaped: Android's regex engine rejects a bare "}" that the JVM accepts.
+        Regex("\\{([a-z_]+)\\}").replace(template) { match ->
             values[match.groupValues[1]] ?: error("No value for {${match.groupValues[1]}} in \"$template\".")
         }
 
