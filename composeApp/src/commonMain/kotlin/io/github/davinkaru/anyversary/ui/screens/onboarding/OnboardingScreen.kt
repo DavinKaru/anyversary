@@ -22,6 +22,7 @@ import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.Dp
@@ -129,6 +130,10 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
         scope.launch { if (reduced) pager.scrollToPage(target) else pager.animateScrollToPage(target) }
     }
     PlatformBackHandler(enabled = page > 0) { goTo(page - 1) }
+    val launch = LocalLaunch.current
+    // On first launch the welcome plays through: no swiping, and the controls (still invisible)
+    // ignore taps until they start to fade in. Read once per change, not on every frame.
+    val settled by remember(launch) { derivedStateOf { launch.clock(LaunchKind.WELCOME) >= CONTROLS_ARRIVE } }
 
     Column(
         Modifier
@@ -137,7 +142,6 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
             .safeDrawingPadding()
             .padding(vertical = 8.dp),
     ) {
-        val launch = LocalLaunch.current
         Row(Modifier.padding(horizontal = 24.dp).arrivesLast(launch), verticalAlignment = Alignment.CenterVertically) {
             PageDots(
                 current = page,
@@ -146,9 +150,9 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
                 label = stringResource(Res.string.page_of, page + 1, PAGES),
             )
             Spacer(Modifier.weight(1f))
-            QuietButton(stringResource(Res.string.onboarding_skip), onClick = { onDone(false) }, colour = palette.textSecondary, weight = FontWeight.Normal)
+            QuietButton(stringResource(Res.string.onboarding_skip), onClick = { if (settled) onDone(false) }, colour = palette.textSecondary, weight = FontWeight.Normal)
         }
-        HorizontalPager(state = pager, modifier = Modifier.weight(1f)) { shown ->
+        HorizontalPager(state = pager, modifier = Modifier.weight(1f), userScrollEnabled = settled) { shown ->
             Column(
                 Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp),
                 verticalArrangement = if (shown == 0) Arrangement.Center else Arrangement.Top,
@@ -166,7 +170,7 @@ fun OnboardingScreen(onDone: (addFirstMoment: Boolean) -> Unit) {
             modifier = Modifier.padding(start = 24.dp, end = 24.dp, bottom = 8.dp).arrivesLast(launch),
         ) {
             when (page) {
-                0 -> PrimaryButton(stringResource(Res.string.onboarding_begin), onClick = { goTo(1) })
+                0 -> PrimaryButton(stringResource(Res.string.onboarding_begin), onClick = { if (settled) goTo(1) })
                 PAGES - 1 -> {
                     PrimaryButton(stringResource(Res.string.onboarding_add_first), onClick = { onDone(true) })
                     QuietButton(
@@ -251,9 +255,12 @@ private fun Modifier.risesIn(launch: LaunchSequence, start: Float): Modifier = g
     alpha = rise.coerceIn(0f, 1f)
 }
 
+/** When the page dots, Skip and Begin start to fade in on first launch, in ms. */
+private const val CONTROLS_ARRIVE = 3_100f
+
 /** On first launch, the page dots, Skip and Begin fade in together at 3.1 s, over 0.6 s. */
 private fun Modifier.arrivesLast(launch: LaunchSequence): Modifier = graphicsLayer {
-    alpha = launch.progress(LaunchKind.WELCOME, 3_100f, 600f, LaunchEasing.Ease)
+    alpha = launch.progress(LaunchKind.WELCOME, CONTROLS_ARRIVE, 600f, LaunchEasing.Ease)
 }
 
 /** A page's headline and paragraph; [tight] sets a short headline on a closer line. */
