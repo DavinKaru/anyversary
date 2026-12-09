@@ -22,13 +22,10 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.graphics.drawscope.translate
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
-import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
-import kotlin.math.roundToInt
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 
 /**
@@ -54,57 +51,54 @@ fun rememberFrostedBars(): FrostedBars = remember { FrostedBars() }
  * from clear at the fog's top edge: the page has no background of its own, so a sharp page drawn
  * beneath its see-through blurred copy would show straight through the glass. Where the platform
  * can't blur (Android before 12), the copy is sharp and the bars' own tint does the work.
+ *
+ * Each copy is recorded straight from the page at its full size and only cut to its bar as it's
+ * drawn. Copies recorded from another copy, at a bar's own size and shifted into place, came out
+ * blank on iOS.
  */
 fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
-    val page = rememberGraphicsLayer()
     val header = rememberGraphicsLayer()
     val fog = rememberGraphicsLayer()
-    val fogMasked = rememberGraphicsLayer()
     val sharpFog = rememberGraphicsLayer()
     drawWithContent {
-        val blur = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
-        val fogBlur = BlurEffect(FOG_BLUR.toPx(), FOG_BLUR.toPx(), TileMode.Clamp)
-        page.record { this@drawWithContent.drawContent() }
-
-        val width = size.width.roundToInt()
-        val headerHeight = bars.headerBottom.roundToInt().coerceIn(0, size.height.roundToInt())
-        val fogTop = bars.fogTop.coerceIn(headerHeight.toFloat(), size.height)
-        val fogHeight = (size.height - fogTop).roundToInt()
-        // The fog's mask: clear at its top edge, whole from 55% down.
-        val fogMask = Brush.verticalGradient(0f to Color.Transparent, 0.55f to Color.Black, 1f to Color.Black)
+        val headerBottom = bars.headerBottom.coerceIn(0f, size.height)
+        val fogTop = bars.fogTop.coerceIn(headerBottom, size.height)
+        // The fog's mask over the whole page: nothing above the fog, clear at its top edge, whole
+        // from 55% of the way down.
+        val fogMask = Brush.verticalGradient(
+            0f to Color.Transparent,
+            0.55f to Color.Black,
+            1f to Color.Black,
+            startY = fogTop,
+            endY = size.height,
+        )
 
         // Between the bars: the page itself.
-        clipRect(top = headerHeight.toFloat(), bottom = fogTop) { drawLayer(page) }
+        clipRect(top = headerBottom, bottom = fogTop) { this@drawWithContent.drawContent() }
 
-        // Under the fog: the page fading out as its blurred copy fades in.
-        if (fogHeight > 0 && width > 0) {
-            sharpFog.clip = true
+        if (fogTop < size.height) {
+            // Under the fog: the page fading out...
             sharpFog.compositingStrategy = LayerCompositingStrategy.Offscreen
-            sharpFog.record(IntSize(width, fogHeight)) {
-                translate(top = -fogTop) { drawLayer(page) }
+            sharpFog.record {
+                this@drawWithContent.drawContent()
                 drawRect(fogMask, blendMode = BlendMode.DstOut)
             }
-            translate(top = fogTop) { drawLayer(sharpFog) }
-        }
+            clipRect(top = fogTop) { drawLayer(sharpFog) }
 
-        if (headerHeight > 0 && width > 0) {
-            header.clip = true
-            header.renderEffect = blur
-            header.record(IntSize(width, headerHeight)) { drawLayer(page) }
-            drawLayer(header)
-        }
-
-        if (fogHeight > 0 && width > 0) {
-            fog.clip = true
-            fog.renderEffect = fogBlur
-            fog.record(IntSize(width, fogHeight)) { translate(top = -fogTop) { drawLayer(page) } }
-            fogMasked.clip = true
-            fogMasked.compositingStrategy = LayerCompositingStrategy.Offscreen
-            fogMasked.record(IntSize(width, fogHeight)) {
-                drawLayer(fog)
+            // ...as its blurred copy fades in.
+            fog.compositingStrategy = LayerCompositingStrategy.Offscreen
+            fog.renderEffect = BlurEffect(FOG_BLUR.toPx(), FOG_BLUR.toPx(), TileMode.Clamp)
+            fog.record {
+                this@drawWithContent.drawContent()
                 drawRect(fogMask, blendMode = BlendMode.DstIn)
             }
-            translate(top = fogTop) { drawLayer(fogMasked) }
+            clipRect(top = fogTop) { drawLayer(fog) }
+        }
+
+        if (headerBottom > 0f) {
+            header.renderEffect = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
+            header.record { this@drawWithContent.drawContent() }
+            clipRect(bottom = headerBottom) { drawLayer(header) }
         }
     }
 }
