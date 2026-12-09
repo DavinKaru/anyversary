@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
+import io.github.davinkaru.anyversary.ui.components.CardClip
 import io.github.davinkaru.anyversary.resources.moment_next_remembrance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.alpha
@@ -201,12 +204,15 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
     val shape = RoundedCornerShape(32.dp)
     val illustration = moment.illustrationId
     val candles = illustration == "cake" && !remembrance
+    // The card crops its illustration while it travels in from home, as it does at rest.
+    val cardClip = remember { CardClip(32.dp) }
 
     // A remembrance's card is quiet: neutral grey with a hairline edge, and a faint, still sprig.
     val art = if (remembrance) RemembranceArt else CardArt
     Box(
         Modifier
             .fillMaxWidth()
+            .onGloballyPositioned { cardClip.bounds = it.boundsInRoot() }
             .clip(shape)
             .then(
                 if (remembrance) {
@@ -227,7 +233,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     .align(Alignment.TopEnd)
                     .offset(x = art.bleedRight, y = art.top)
                     .size(art.size)
-                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
                     .rotate(art.tilt)
                     .alpha(art.alpha)
                     .clearAndSetSemantics { },
