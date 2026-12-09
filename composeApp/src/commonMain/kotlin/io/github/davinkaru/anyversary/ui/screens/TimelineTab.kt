@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.foundation.lazy.LazyListState
+import kotlinx.coroutines.flow.distinctUntilChanged
+import androidx.compose.runtime.snapshotFlow
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.launch.landingPill
 import androidx.compose.foundation.layout.Arrangement
 import io.github.davinkaru.anyversary.core.milestone.MilestoneSize
@@ -142,6 +147,27 @@ internal fun TimelineTab(
         LaunchedEffect(nearTop, placed, reach) {
             if (nearTop && placed) onNearTop()
         }
+        // Ticks as the timeline moves: one when Today crosses the middle of the screen, either way,
+        // and a fainter one when the first row of a new year reaches it. Nothing per row.
+        val haptics = LocalHaptics.current
+        LaunchedEffect(list, timeline, waiting, placed) {
+            if (!placed) return@LaunchedEffect
+            val pastStart = todayIndex + 1 + timeline.today.size + (if (waiting > 0) 1 else 0)
+            var side: Boolean? = null
+            var year: Int? = null
+            snapshotFlow { list.middleOfTimeline(todayIndex, pastStart, timeline, today) }
+                .distinctUntilChanged()
+                .collect { middle ->
+                    when {
+                        side != null && middle.todayAbove != side -> haptics.play(HapticEvent.TICK)
+                        // Remembrance stays quiet, even when its row starts a year.
+                        year != null && middle.year != null && middle.year != year && !middle.remembrance ->
+                            haptics.play(HapticEvent.FAINT_TICK)
+                    }
+                    side = middle.todayAbove
+                    if (middle.year != null) year = middle.year
+                }
+        }
         // A moment has many rows; only the one tapped carries its parts into the moment's card (and back).
         var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
         LazyColumn(
@@ -176,6 +202,27 @@ internal fun TimelineTab(
             }
         }
     }
+}
+
+/**
+ * What sits at the middle of the screen: whether Today is above it, and the year of the row there
+ * (today's year around the Today line and its cards; null in the empty room at either end).
+ */
+private data class TimelineMiddle(val todayAbove: Boolean, val year: Int?, val remembrance: Boolean)
+
+private fun LazyListState.middleOfTimeline(todayIndex: Int, pastStart: Int, timeline: TimelineSections, today: LocalDate): TimelineMiddle {
+    val info = layoutInfo
+    val middle = (info.viewportStartOffset + info.viewportEndOffset) / 2
+    val line = info.visibleItemsInfo.firstOrNull { it.index == todayIndex }
+    val todayAbove = if (line != null) line.offset + line.size / 2 < middle else firstVisibleItemIndex > todayIndex
+    val index = info.visibleItemsInfo.firstOrNull { it.offset <= middle && it.offset + it.size > middle }?.index
+    val entry = when {
+        index == null -> null
+        index < todayIndex -> timeline.upcoming.getOrNull(index)
+        index >= pastStart -> timeline.past.getOrNull(index - pastStart)
+        else -> return TimelineMiddle(todayAbove, today.year, remembrance = false)
+    }
+    return TimelineMiddle(todayAbove, entry?.milestone?.date?.year, entry?.moment?.kind == MomentKind.REMEMBRANCE)
 }
 
 /** The thread's line through a gutter-wide strip on the left of whatever sits beside it. */

@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.celebration
 
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
 import io.github.davinkaru.anyversary.resources.remembrance_source_label
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.widthIn
@@ -62,8 +65,6 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.rotate
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
@@ -157,7 +158,8 @@ fun CelebrationScreen(screen: Screen.Celebration, onBack: () -> Unit, onShare: (
     val onDone: () -> Unit = { if (last) onBack() else index++ }
 
     if (moment.kind == MomentKind.REMEMBRANCE) {
-        RemembranceDay(moment, milestone, today, onClose = onDone)
+        // Remembrance is quiet: no haptics on its day, whatever it holds.
+        QuietHaptics { RemembranceDay(moment, milestone, today, onClose = onDone) }
     } else {
         Celebration(moment, milestone, today, doneLabel = stringResource(if (last) Res.string.action_done else Res.string.celebration_next_waiting), onShare = {
             onShare(moment.id, milestone.date)
@@ -175,8 +177,8 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
     val services = LocalAppServices.current
     val engine = services.reminders.milestones
     val colour = moment.colour.toColor()
-    val haptics = LocalHapticFeedback.current
-    LaunchedEffect(milestone) { haptics.performHapticFeedback(HapticFeedbackType.Confirm) }
+    val haptics = LocalHaptics.current
+    LaunchedEffect(milestone) { haptics.play(HapticEvent.SUCCESS) }
 
     val words = remember(moment, milestone) { MomentWording.celebration(moment, milestone) }
     val since = remember(moment) { MomentWording.celebrationSince(moment) }

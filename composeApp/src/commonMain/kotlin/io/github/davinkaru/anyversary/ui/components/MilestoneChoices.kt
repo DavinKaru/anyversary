@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
+import io.github.davinkaru.anyversary.ui.haptics.tickingSwitch
 import androidx.compose.ui.unit.Dp
 import io.github.davinkaru.anyversary.resources.milestones_just_added
 import androidx.compose.ui.semantics.stateDescription
@@ -29,9 +31,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
@@ -49,7 +49,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -377,7 +376,7 @@ fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = pa
             .fillMaxWidth()
             .heightIn(min = 56.dp)
             .focusRing(16.dp)
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .tickingSwitch(value = checked, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
@@ -460,7 +459,7 @@ fun <T> Segmented(
                     .focusRing(11.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(if (on) accent else Color.Transparent)
-                    .selectable(selected = on, role = Role.RadioButton, onClick = { onSelect(value) })
+                    .tickingSelectable(selected = on, onClick = { onSelect(value) })
                     .then(if (description != null) Modifier.semantics { contentDescription = description } else Modifier)
                     .padding(horizontal = 12.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,

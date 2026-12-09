@@ -6,6 +6,10 @@
 
 package io.github.davinkaru.anyversary.ui.launch
 
+import androidx.compose.runtime.LaunchedEffect
+import io.github.davinkaru.anyversary.ui.haptics.LAUNCH_LANDING_THUD
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.boundsInRoot
@@ -127,6 +131,9 @@ class LaunchSequence(val kind: LaunchKind, played: Boolean) {
         private const val HOLD_LIMIT_MILLIS = 4_000L
     }
 }
+
+/** When today's moment reaches the Today marker on a later launch, in ms. */
+private const val LANDING_MILLIS = 450f
 
 /** The launch sequence playing now; at rest (nothing plays) outside the app's own launch. */
 val LocalLaunch = staticCompositionLocalOf { LaunchSequence(LaunchKind.PLAIN, played = true) }
@@ -284,6 +291,14 @@ fun DrawScope.drawThreadMark(centre: Offset, shape: MarkGeometry, state: MarkSta
  */
 @Composable
 fun LaunchOverlay(launch: LaunchSequence, modifier: Modifier = Modifier) {
+    // Optional, and off for now: a soft thud as today's moment lands on the Today marker.
+    if (LAUNCH_LANDING_THUD && launch.kind == LaunchKind.HOME && !launch.finished) {
+        val haptics = LocalHaptics.current
+        LaunchedEffect(launch) {
+            snapshotFlow { launch.clock(LaunchKind.HOME) >= LANDING_MILLIS }.first { it }
+            if (launch.todayTarget != null) haptics.play(HapticEvent.THUD)
+        }
+    }
     if (launch.finished) return
     Canvas(modifier.fillMaxSize().clearAndSetSemantics { }) {
         val centre = if (launch.splashCentre.isSpecified) launch.splashCentre else this.center

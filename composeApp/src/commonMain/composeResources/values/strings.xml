@@ -412,6 +412,8 @@
     <string name="settings_motion">Motion</string>
     <string name="settings_higher_contrast">Higher contrast</string>
     <string name="settings_higher_contrast_long">Stronger text, edges and backgrounds. Also turns on when your phone asks for more contrast.</string>
+    <string name="settings_haptics">Haptics</string>
+    <string name="settings_haptics_long">Gentle taps when things happen. Off when your phone’s touch feedback is off.</string>
     <string name="settings_group_facts">Perspective facts</string>
     <string name="settings_facts">Show perspective facts</string>
     <string name="settings_facts_sub">A line that puts each milestone in context, like “Mercury has circled the Sun five times since you started.”</string>

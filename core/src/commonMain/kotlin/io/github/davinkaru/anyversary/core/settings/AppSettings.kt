@@ -47,6 +47,8 @@ enum class HomeTab { TIMELINE, TILES }
  * @property distances metric or imperial for the facts' distances, or null to follow the phone's
  *   region.
  * @property lastCopy the day a copy of the moments was last saved, or null if never.
+ * @property haptics the Haptics switch: gentle taps when things happen. Even when on, the app plays
+ *   none while the phone's own touch feedback is off.
  */
 data class AppSettings(
     val motion: MotionPreference = MotionPreference.GENTLE,
@@ -58,6 +60,7 @@ data class AppSettings(
     val showFacts: Boolean = true,
     val distances: MeasurementSystem? = null,
     val lastCopy: LocalDate? = null,
+    val haptics: Boolean = true,
 )
 
 /** Reads and writes [AppSettings] as a small JSON file. A missing, damaged or unknown value reads as the default. */
@@ -82,6 +85,7 @@ object AppSettingsFile {
                 showFacts = settings.showFacts,
                 distances = settings.distances?.let { if (it == MeasurementSystem.IMPERIAL) "miles" else "kilometres" },
                 lastCopy = settings.lastCopy?.toString(),
+                haptics = settings.haptics,
             ),
         ) + "\n"
 
@@ -112,6 +116,7 @@ object AppSettingsFile {
                 else -> null
             },
             lastCopy = file.lastCopy?.let { runCatching { LocalDate.parse(it) }.getOrNull() },
+            haptics = file.haptics,
         )
     }
 
@@ -148,4 +153,5 @@ private data class AppSettingsV1(
     // null: from the phone's region.
     val distances: String? = null,
     val lastCopy: String? = null,
+    val haptics: Boolean = true,
 )

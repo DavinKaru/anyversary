@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
 import androidx.compose.ui.unit.sp
@@ -62,6 +64,7 @@ import org.jetbrains.compose.resources.stringResource
 @Composable
 internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
+    val haptics = LocalHaptics.current
     val left = remember { Animatable(1f) }
     LaunchedEffect(reduced) {
         if (reduced) return@LaunchedEffect
@@ -101,7 +104,10 @@ internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
                     .focusRing(14.dp, colour = ink)
                     .clip(undoShape)
                     .background(ink)
-                    .clickable(role = Role.Button, onClick = onUndo)
+                    .clickable(role = Role.Button) {
+                        haptics.play(HapticEvent.TAP)
+                        onUndo()
+                    }
                     .padding(horizontal = 16.dp),
                 contentAlignment = Alignment.Center,
             ) {

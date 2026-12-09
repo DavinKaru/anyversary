@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
@@ -83,6 +85,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
     if (deck.isEmpty()) return
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
+    val haptics = LocalHaptics.current
     var position by remember(deck) { mutableIntStateOf(0) }
     var flipped by remember(deck) { mutableStateOf(false) }
     val shuffle = remember { Animatable(0f) }
@@ -100,6 +103,8 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
 
     fun showNext() {
         if (shuffle.isRunning) return
+        // A light tap as the front card leaves.
+        haptics.play(HapticEvent.TAP)
         scope.launch {
             if (!reduced) shuffle.animateTo(1f, tween(750))
             flipped = false

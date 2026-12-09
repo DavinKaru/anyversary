@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
 import io.github.davinkaru.anyversary.resources.moment_edit
 import io.github.davinkaru.anyversary.resources.moment_back_home
 import androidx.compose.animation.animateColorAsState
@@ -206,7 +207,8 @@ fun MomentScreen(
             verticalAlignment = Alignment.Top,
         ) { page ->
             val moment = byId[ids[page]]
-            if (moment != null) {
+            // A remembrance's card is quiet: no haptics.
+            if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
                 MomentCardPage(
                     moment = moment,
                     today = today,
@@ -223,7 +225,7 @@ fun MomentScreen(
     }
 
     reminding?.let { id -> byId[id.value] }?.let { moment ->
-        RemindMeSheet(moment, onClose = { reminding = null })
+        QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) { RemindMeSheet(moment, onClose = { reminding = null }) }
     }
 }
 

@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary
 
+import io.github.davinkaru.anyversary.ui.haptics.ProvideHaptics
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
 import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
@@ -109,7 +110,7 @@ fun App(services: AppServices) {
     CompositionLocalProvider(LocalAppServices provides services) {
         AnyversaryTheme(motion = settings.motion, higherContrast = settings.higherContrast || rememberSystemHigherContrast()) {
             val reduced = LocalReducedMotion.current
-            Box(Modifier.fillMaxSize()) {
+            ProvideHaptics(enabled = settings.haptics) { Box(Modifier.fillMaxSize()) {
                 if (ready) {
                     // Chosen once the settings are read: what plays as the splash hands over.
                     val launch = remember {
@@ -131,7 +132,7 @@ fun App(services: AppServices) {
                     // The splash, exactly as the system draws it, while the data is read.
                     LaunchOverlay(remember { LaunchSequence(LaunchKind.PLAIN, played = false) })
                 }
-            }
+            } }
         }
     }
 }

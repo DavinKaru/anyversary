@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.widthIn
@@ -216,16 +218,20 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
     }
 }
 
-/** A round 48 dp button with a 2 dp edge, for stepping the time; named by [label]. */
+/** A round 48 dp button with a 2 dp edge, for stepping the time; named by [label]. Each step ticks. */
 @Composable
 private fun StepButton(label: String, glyph: @Composable () -> Unit, onClick: () -> Unit) {
+    val haptics = LocalHaptics.current
     Box(
         Modifier
             .size(MinTouchTarget)
             .focusRing()
             .clip(CircleShape)
             .border(2.dp, palette.controlEdge, CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
+            .clickable(role = Role.Button) {
+                haptics.play(HapticEvent.TICK)
+                onClick()
+            }
             .semantics { contentDescription = label },
         contentAlignment = Alignment.Center,
     ) { glyph() }

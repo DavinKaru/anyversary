@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -142,6 +144,7 @@ private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: S
 @Composable
 private fun MonthField(question: String, month: Int?, onMonth: (Int) -> Unit) {
     var open by remember { mutableStateOf(false) }
+    val haptics = LocalHaptics.current
     val shown = month?.let { MonthNames[it - 1] } ?: stringResource(Res.string.setup_date_no_month)
     val accessible = stringResource(Res.string.setup_date_field, question, stringResource(Res.string.setup_date_month)) +
         (month?.let { ": ${MonthNames[it - 1]}" } ?: "")
@@ -169,7 +172,11 @@ private fun MonthField(question: String, month: Int?, onMonth: (Int) -> Unit) {
         }
         DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
             MonthNames.forEachIndexed { index, name ->
-                DropdownMenuItem(text = { Text(name) }, onClick = { onMonth(index + 1); open = false })
+                DropdownMenuItem(text = { Text(name) }, onClick = {
+                    if (index + 1 != month) haptics.play(HapticEvent.TICK)
+                    onMonth(index + 1)
+                    open = false
+                })
             }
         }
     }

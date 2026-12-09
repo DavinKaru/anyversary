@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.foundation.layout.size
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
 import io.github.davinkaru.anyversary.ui.components.floodBackground
@@ -106,8 +109,10 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
 
     // Picking a colour floods the page from the swatch; any other change of background is immediate.
     val flood = rememberColourFlood(background)
+    val haptics = LocalHaptics.current
 
-    Column(Modifier.fillMaxSize().floodBackground(flood).safeDrawingPadding()) {
+    // Remembrance is quiet from the moment it's chosen: no haptics anywhere in its setup.
+    QuietHaptics(quiet = draft?.kind == MomentKind.REMEMBRANCE) { Column(Modifier.fillMaxSize().floodBackground(flood).safeDrawingPadding()) {
         Row(Modifier.padding(start = 8.dp, end = 8.dp, top = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             if (step == SetupStep.REVEAL) {
                 Spacer(Modifier.weight(1f))
@@ -163,6 +168,7 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
                                     val moment = current.toMoment(MomentId(id), services.reminders.today())
                                     services.moments.add(moment)
                                     savedId = id
+                                    if (moment.kind != MomentKind.REMEMBRANCE) haptics.play(HapticEvent.SUCCESS)
                                     // The system's notification prompt, on the first moment only.
                                     services.reminders.afterAddingMoment()
                                     step = SetupStep.REVEAL
@@ -183,7 +189,7 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
                 }
             }
         }
-    }
+    } }
 }
 
 @OptIn(ExperimentalUuidApi::class)

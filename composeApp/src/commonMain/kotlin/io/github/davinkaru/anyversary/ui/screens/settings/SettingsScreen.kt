@@ -55,6 +55,8 @@ import io.github.davinkaru.anyversary.resources.settings_group_milestones
 import io.github.davinkaru.anyversary.resources.settings_group_moments
 import io.github.davinkaru.anyversary.resources.settings_group_notifications
 import io.github.davinkaru.anyversary.resources.settings_higher_contrast
+import io.github.davinkaru.anyversary.resources.settings_haptics
+import io.github.davinkaru.anyversary.resources.settings_haptics_long
 import io.github.davinkaru.anyversary.resources.settings_higher_contrast_long
 import io.github.davinkaru.anyversary.resources.settings_kilometres
 import io.github.davinkaru.anyversary.resources.settings_last_copy
@@ -158,6 +160,10 @@ fun SettingsScreen(
             RowDivider()
             SwitchRow(stringResource(Res.string.settings_higher_contrast), stringResource(Res.string.settings_higher_contrast_long), settings.higherContrast) { on ->
                 scope.launch { preferences.update { it.copy(higherContrast = on) } }
+            }
+            RowDivider()
+            SwitchRow(stringResource(Res.string.settings_haptics), stringResource(Res.string.settings_haptics_long), settings.haptics) { on ->
+                scope.launch { preferences.update { it.copy(haptics = on) } }
             }
         }
 

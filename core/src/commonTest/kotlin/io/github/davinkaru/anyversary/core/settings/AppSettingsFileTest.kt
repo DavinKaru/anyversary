@@ -86,6 +86,7 @@ class AppSettingsFileTest {
             showFacts = false,
             distances = io.github.davinkaru.anyversary.core.perspective.MeasurementSystem.IMPERIAL,
             lastCopy = kotlinx.datetime.LocalDate(2026, 12, 7),
+            haptics = false,
         )
         assertEquals(chosen, AppSettingsFile.decode(AppSettingsFile.encode(chosen)))
         // An older file: facts on, distances from the region, no copy yet.
@@ -93,5 +94,6 @@ class AppSettingsFileTest {
         assertEquals(true, older.showFacts)
         assertEquals(null, older.distances)
         assertEquals(null, older.lastCopy)
+        assertEquals(true, older.haptics)
     }
 }

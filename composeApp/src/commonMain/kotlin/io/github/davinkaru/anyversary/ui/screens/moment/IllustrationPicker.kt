@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.semantics.selected
 import io.github.davinkaru.anyversary.core.card.MomentCards
 import io.github.davinkaru.anyversary.LocalAppServices
@@ -31,7 +32,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -51,7 +51,6 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.LiveRegionMode
-import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
@@ -297,7 +296,7 @@ private fun SuggestedRow(items: List<IllustrationInfo>, chosen: String?, colour:
                     .clip(shape)
                     .background(palette.raised)
                     .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.hairline, shape)
-                    .selectable(selected = selected, role = Role.RadioButton) { onChoose(item.id) }
+                    .tickingSelectable(selected = selected) { onChoose(item.id) }
                     .semantics { contentDescription = item.name },
                 contentAlignment = Alignment.Center,
             ) {
@@ -341,7 +340,7 @@ private fun Tile(item: IllustrationInfo, selected: Boolean, colour: Color, modif
             .clip(shape)
             .background(palette.raised)
             .border(if (selected) 2.dp else 1.dp, if (selected) colour else palette.hairline, shape)
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .tickingSelectable(selected = selected, onClick = onClick)
             .semantics(mergeDescendants = true) { contentDescription = item.name },
     ) {
         Column(

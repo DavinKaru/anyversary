@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
+import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.graphics.takeOrElse
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.style.TextDecoration
@@ -23,7 +24,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -245,7 +245,7 @@ fun ChoiceChip(
             .focusRing()
             .clip(CircleShape)
             .then(if (selected) Modifier.background(colour) else Modifier.border(1.5.dp, palette.controlEdge, CircleShape))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .tickingSelectable(selected = selected, onClick = onClick)
             .padding(horizontal = 18.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

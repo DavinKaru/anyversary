@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
+import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import io.github.davinkaru.anyversary.resources.setup_colour_celebration
@@ -298,6 +301,7 @@ internal fun DetailsStep(
     val today = remember { services.reminders.today() }
     val matcher = remember { IllustrationMatcher() }
     var attempted by rememberSaveable { mutableStateOf(false) }
+    val haptics = LocalHaptics.current
     val colour = draft.colour.toColor()
     val problems = if (attempted) draft.problems(today) else emptyList()
 
@@ -322,7 +326,8 @@ internal fun DetailsStep(
         buttons = {
             PrimaryButton(buttonLabel, colour = colour, onClick = {
                 attempted = true
-                if (draft.problems(today).isEmpty()) onContinue()
+                // Something missing: the message shows below its field, with an error buzz alongside.
+                if (draft.problems(today).isEmpty()) onContinue() else haptics.play(HapticEvent.ERROR)
             })
         },
     ) {
@@ -707,6 +712,7 @@ internal fun Swatch(
         return
     }
     val name = stringResource(ColourNames.getValue(colour))
+    val haptics = LocalHaptics.current
     // The circle's centre on screen, where the page's new colour floods from.
     val centre = remember { mutableStateOf(Offset.Unspecified) }
     Column(
@@ -715,6 +721,8 @@ internal fun Swatch(
             .clip(RoundedCornerShape(16.dp))
             .selectable(selected = selected, role = Role.RadioButton) {
                 if (flood != null && centre.value.isSpecified) flood.from = centre.value
+                // A light tap as the new colour starts to flood the screen.
+                if (!selected) haptics.play(HapticEvent.TAP)
                 onClick()
             }
             .semantics { contentDescription = name }
@@ -747,6 +755,7 @@ internal fun Swatch(
 @Composable
 private fun CompactSwatch(colour: MomentColour, selected: Boolean, modifier: Modifier, flood: ColourFlood?, onClick: () -> Unit) {
     val name = stringResource(ColourNames.getValue(colour))
+    val haptics = LocalHaptics.current
     val centre = remember { mutableStateOf(Offset.Unspecified) }
     Box(
         modifier
@@ -755,6 +764,8 @@ private fun CompactSwatch(colour: MomentColour, selected: Boolean, modifier: Mod
             .clip(CircleShape)
             .selectable(selected = selected, role = Role.RadioButton) {
                 if (flood != null && centre.value.isSpecified) flood.from = centre.value
+                // A light tap as the new colour starts to flood the screen.
+                if (!selected) haptics.play(HapticEvent.TAP)
                 onClick()
             }
             .semantics { contentDescription = name },
@@ -929,7 +940,7 @@ internal fun RadioCard(title: String, subtitle: String, selected: Boolean, colou
             .clip(RoundedCornerShape(18.dp))
             .background(if (selected) wash else Color.Transparent)
             .border(1.5.dp, if (selected) colour else palette.controlEdge, RoundedCornerShape(18.dp))
-            .selectable(selected = selected, role = Role.RadioButton, onClick = onClick)
+            .tickingSelectable(selected = selected, onClick = onClick)
             .padding(horizontal = 16.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

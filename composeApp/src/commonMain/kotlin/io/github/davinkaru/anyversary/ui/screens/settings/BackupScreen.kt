@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import androidx.compose.ui.unit.Dp
@@ -112,6 +114,7 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
     val moments = (state as? MomentsState.Loaded)?.moments.orEmpty()
     val today = rememberToday { services.reminders.today() }
     val scope = rememberCoroutineScope()
+    val haptics = LocalHaptics.current
     var result by remember { mutableStateOf<TransferResult?>(null) }
     var confirming by rememberSaveable { mutableStateOf(false) }
     val picker = rememberMomentsFilePicker(services.moments) { outcome ->
@@ -177,6 +180,7 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
             noCopy = noCopy,
             onSaveFirst = { picker?.export?.invoke() },
             onDelete = {
+                haptics.play(HapticEvent.WARNING)
                 confirming = false
                 scope.launch {
                     services.deletion.deleteAll()

@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.snapshotFlow
+import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
+import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
+import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.datetime.minus
 import kotlinx.datetime.DateTimeUnit
@@ -44,7 +49,6 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.selection.selectable
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -160,6 +164,22 @@ fun HomeScreen(
         val settled = if (pager.settledPage == TILES_PAGE) Screen.Tiles else Screen.Timeline
         if (settled != selectedTab) onSelectTab(settled)
     }
+    // A tick as a swipe passes halfway to the other tab. A tapped tab ticked on the tap, so the
+    // slide it starts doesn't tick again.
+    val haptics = LocalHaptics.current
+    var tappedPage by remember { mutableStateOf<Int?>(null) }
+    LaunchedEffect(pager) {
+        var shown = pager.currentPage
+        snapshotFlow { pager.currentPage }.collect { page ->
+            if (page != shown && page != tappedPage) haptics.play(HapticEvent.TICK)
+            shown = page
+        }
+    }
+    LaunchedEffect(pager.settledPage) { if (pager.settledPage == tappedPage) tappedPage = null }
+    val selectTab: (Screen) -> Unit = { tab ->
+        if (tab.page != pager.targetPage) tappedPage = tab.page
+        onSelectTab(tab)
+    }
 
     Box(Modifier.fillMaxSize().background(palette.background)) {
         // Room for the bars, so the first and last things on the page can scroll clear of them.
@@ -226,7 +246,7 @@ fun HomeScreen(
             selectedTab = if (pager.targetPage == TILES_PAGE) Screen.Tiles else Screen.Timeline,
             today = MomentWording.headerDate(today),
             yesterday = MomentWording.headerDate(today.minus(1, DateTimeUnit.DAY)),
-            onSelectTab = onSelectTab,
+            onSelectTab = selectTab,
             onSettings = { onNavigate(Screen.Settings) },
             modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { bars.headerBottom = it.height.toFloat() },
         )
@@ -350,7 +370,7 @@ private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
             .heightIn(min = 48.dp)
             .focusRing(10.dp)
             .clip(RoundedCornerShape(10.dp))
-            .selectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .tickingSelectable(selected = selected, role = Role.Tab, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }

@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
+import io.github.davinkaru.anyversary.ui.haptics.tickingSwitch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.ExperimentalFoundationApi
@@ -45,7 +47,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.selection.selectableGroup
-import androidx.compose.foundation.selection.toggleable
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
@@ -218,8 +219,8 @@ fun MomentSettingsScreen(
     // Picking a colour floods the page from the swatch tapped.
     val flood = rememberColourFlood(background)
     // A part of the settings slides in over the list and slides (or is swiped) away again, as the
-    // app's own pages do.
-    SwipeBackContent(
+    // app's own pages do. A remembrance's settings are quiet: no haptics.
+    QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) { SwipeBackContent(
         current = page,
         previous = if (page != SettingsPage.MAIN) SettingsPage.MAIN else null,
         onBack = { page = SettingsPage.MAIN },
@@ -307,7 +308,7 @@ fun MomentSettingsScreen(
             )
         }
     }
-    }
+    } }
 
     if (confirmDelete) {
         Confirm(
@@ -515,7 +516,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
             .heightIn(min = MinTouchTarget)
             .focusRing(12.dp)
             .clip(RoundedCornerShape(12.dp))
-            .toggleable(value = checked, role = Role.Switch, onValueChange = onChange)
+            .tickingSwitch(value = checked, onValueChange = onChange)
             .padding(vertical = 8.dp, horizontal = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
