@@ -89,6 +89,12 @@ class MonthPickTest {
     }
 
     @Test
+    fun everyMonthHasItsOwnBirthstone() {
+        assertEquals(12, Birthstones.size)
+        assertEquals(12, Birthstones.map { it.gem }.toSet().size)
+    }
+
+    @Test
     fun tiltsAreBetweenTwoAndAHalfAndSixDegreesAndMostlyFlip() {
         val random = Random(2026)
         var tilt = FIRST_TILT_DEGREES
