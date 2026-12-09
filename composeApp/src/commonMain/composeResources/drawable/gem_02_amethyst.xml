@@ -1,0 +1,33 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Amethyst: the birthstone for month 02, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M22 90V48l10-18 10 18v42Z"
+        android:fillColor="#624685" />
+    <path
+        android:pathData="M58 90V46l10-20 10 20v44Z"
+        android:fillColor="#9B6BD6" />
+    <path
+        android:pathData="M38 90V34l12-24 12 24v56Z"
+        android:fillColor="#C3A7E0" />
+    <path
+        android:pathData="M50 10v80M38 34h24M58 46h20M22 48h20"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M22 90h56"
+        android:strokeColor="#624685"
+        android:strokeWidth="4"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>

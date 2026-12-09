@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Opal: the birthstone for month 10, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M12,56a38,30 0 1,0 76,0a38,30 0 1,0 -76,0Z"
+        android:fillColor="#D9CBE9" />
+    <path
+        android:pathData="M28 50c6-6 12-4 16 0M54 40c6-4 12-2 16 2M40 68c6 4 12 4 18 0M62 60c4-4 10-4 14 0"
+        android:strokeColor="#9FE3D8"
+        android:strokeWidth="5"
+        android:strokeAlpha="0.9"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M34 60c4-3 8-2 10 1M58 50c4-2 8 0 9 3"
+        android:strokeColor="#F2A08F"
+        android:strokeWidth="4"
+        android:strokeAlpha="0.85"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M26 40c8-10 22-14 34-12"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="5"
+        android:strokeAlpha="0.8"
+        android:strokeLineCap="round" />
+    <path
+        android:pathData="M12,56a38,30 0 1,0 76,0a38,30 0 1,0 -76,0Z"
+        android:strokeColor="#867E90"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>

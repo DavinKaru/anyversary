@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Garnet: the birthstone for month 01, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M14,52a36,36 0 1,0 72,0a36,36 0 1,0 -72,0Z"
+        android:fillColor="#B3263E" />
+    <path
+        android:pathData="M38 34h24l12 12v12L62 70H38L26 58V46Z"
+        android:fillColor="#D0818C" />
+    <path
+        android:pathData="M38 34 50 16 62 34M74 46l14 6-14 6M62 70 50 88 38 70M26 58l-14-6 14-6M38 34 26 46M62 34l12 12M74 58 62 70M38 70 26 58"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M14,52a36,36 0 1,0 72,0a36,36 0 1,0 -72,0Z"
+        android:strokeColor="#701E2C"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>
