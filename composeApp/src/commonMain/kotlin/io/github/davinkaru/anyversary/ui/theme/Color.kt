@@ -50,6 +50,17 @@ object AnyversaryColours {
     /** Candlelight: the warm glow a birthday cake casts into its card. A light source, so it may be amber. */
     val CandleLight = Color(0xFFFFC46B)
 
+    /**
+     * The perspective deck's cards where they sit on a neutral page (the celebration and the reveal),
+     * lit from the front: the front card is the lightest and each card behind it darker.
+     */
+    val DeckFront = Color(0xFF363437)
+    val DeckMiddle = Color(0xFF2B292C)
+    val DeckBack = Color(0xFF211F22)
+
+    /** The deck cards' hairline edge, cream at 10%, so the darker cards at the back still show their edge. */
+    val DeckEdge = TextPrimary.copy(alpha = 0.10f)
+
     /** The frosted header's glass tint, before its opacity (about 50% at the top, 85% at the tabs). */
     val HeaderGlass = Color(red = 33, green = 32, blue = 34)
 

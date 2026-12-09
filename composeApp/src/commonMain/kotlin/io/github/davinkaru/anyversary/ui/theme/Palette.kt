@@ -32,6 +32,11 @@ data class AppPalette(
     val headerGlass: Color,
     val warning: Color,
     val candleLight: Color,
+    /** The perspective deck's cards on a neutral page, front to back, and their hairline edge. */
+    val deckFront: Color = AnyversaryColours.DeckFront,
+    val deckMiddle: Color = AnyversaryColours.DeckMiddle,
+    val deckBack: Color = AnyversaryColours.DeckBack,
+    val deckEdge: Color = AnyversaryColours.DeckEdge,
 ) {
     /** The page background for a screen about one moment: about 7% of its [colour] over the background. */
     fun tinted(colour: Color, amount: Float = 0.07f): Color = IllustrationPalette.mix(background, colour, amount)

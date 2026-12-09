@@ -299,7 +299,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 // Perspective facts can be switched off in settings.
                 factUnits()?.let { units ->
                     val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
-                    PerspectiveDeck(deck, colour)
+                    PerspectiveDeck(deck, colour, onMomentCard = true)
                 }
             } else {
                 QuotePanel(moment, today)

@@ -9,10 +9,15 @@ package io.github.davinkaru.anyversary.ui.components
 import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
 import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.graphics.compositeOver
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -35,6 +40,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.dropShadow
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
@@ -69,6 +76,13 @@ import org.jetbrains.compose.resources.stringResource
 /** Cards kept laid out at once: the front, the two peeking behind it, and one waiting at the back. */
 private const val WINDOW = 4
 
+/** A whole shuffle: the front card lifts, then drops behind the stack. */
+private const val SHUFFLE_MILLIS = 750
+
+/** The cards behind move up one place, colour and shadow with them, over the shuffle's last 0.55 s. */
+private const val MOVE_MILLIS = 550
+private val MoveEasing = CubicBezierEasing(0.2f, 0.8f, 0.2f, 1f)
+
 /**
  * A moment's perspective facts as a stacked deck: the title above ("The sky in perspective") with
  * the shuffle button beside it, outside the card so it never moves; the front card with two peeking
@@ -79,9 +93,14 @@ private const val WINDOW = 4
  * Built once when the screen opens: the front card, the two peeking (with their real content, partly
  * hidden) and one more at the back are all laid out and kept, each keyed by its place in the deck.
  * A shuffle only moves them, then lays out one more at the back, so no card is ever blank or waits.
+ *
+ * The stack is lit from the front: the front card is the lightest, with a soft shadow, and each
+ * card behind is darker. A card's colour and shadow belong to its place in the stack, so they change
+ * as it moves, never after. [onMomentCard] keeps the moment card's own shades; elsewhere the deck
+ * sits on a neutral page and uses the neutral ones.
  */
 @Composable
-fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier) {
+fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier, onMomentCard: Boolean = false) {
     if (deck.isEmpty()) return
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
@@ -94,19 +113,25 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
     val screen = LocalDensity.current
     val lift = with(screen) { 38.dp.toPx() }
     val peek = with(screen) { 9.dp.toPx() }
-    // Neutral cards, each one peeking behind a little lighter so the stack reads.
-    val faces = listOf(
-        palette.raised,
-        palette.text.copy(alpha = 0.05f).compositeOver(palette.raised),
-        palette.text.copy(alpha = 0.10f).compositeOver(palette.raised),
-    )
+    // Front to back, lightest to darkest.
+    val faces = if (onMomentCard) {
+        listOf(
+            palette.text.copy(alpha = 0.10f).compositeOver(palette.raised),
+            palette.text.copy(alpha = 0.05f).compositeOver(palette.raised),
+            palette.raised,
+        )
+    } else {
+        listOf(palette.deckFront, palette.deckMiddle, palette.deckBack)
+    }
+    val edge = palette.deckEdge
 
     fun showNext() {
         if (shuffle.isRunning) return
         // A light tap as the front card leaves.
         haptics.play(HapticEvent.TAP)
         scope.launch {
-            if (!reduced) shuffle.animateTo(1f, tween(750))
+            // Reduced motion or Still: the cards swap at once, already in their new places' colours.
+            if (!reduced) shuffle.animateTo(1f, tween(SHUFFLE_MILLIS, easing = LinearEasing))
             flipped = false
             position++
             shuffle.snapTo(0f)
@@ -135,13 +160,26 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                     CardFace(card, back = true, onTurn = {})
                 }
             }
-            val p = shuffle.value
-            // How far each card has moved up a place: the ones behind start once the front has lifted.
-            val forward = ((p - 0.3f) / 0.7f).coerceIn(0f, 1f)
+            // The shuffle's clock, 0 to 1 at an even pace; each part eases on its own.
+            val clock = shuffle.value
+            // The front card's lift and drop.
+            val p = FastOutSlowInEasing.transform(clock)
+            // How far each card behind has moved up a place, its colour and shadow with it: the last
+            // 0.55 s of the shuffle, once the front card has lifted.
+            val moveStart = (SHUFFLE_MILLIS - MOVE_MILLIS).toFloat() / SHUFFLE_MILLIS
+            val forward = MoveEasing.transform(((clock - moveStart) / (1f - moveStart)).coerceIn(0f, 1f))
             for (slot in 0 until WINDOW) {
                 val place = position + slot
                 key(place) {
                     val isFront = slot == 0
+                    // Where the card is in the stack (0 front, 2 back), as it moves. The leaving card
+                    // keeps the front's colour and shadow until it's gone.
+                    val at = if (isFront) 0f else {
+                        val restingSlot = minOf(slot, 2).toFloat()
+                        restingSlot + (minOf(slot - 1, 2) - restingSlot) * forward
+                    }
+                    val face = faceAt(faces, at)
+                    val lit = (1f - at).coerceIn(0f, 1f)
                     Box(
                         Modifier
                             .matchParentSize()
@@ -167,9 +205,6 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                                     cameraDistance = 12f * density
                                 } else {
                                     // Each card behind moves up one place as the front one goes.
-                                    val restingSlot = minOf(slot, 2).toFloat()
-                                    val target = minOf(slot - 1, 2).toFloat()
-                                    val at = restingSlot + (target - restingSlot) * forward
                                     val scale = 1f - 0.05f * at
                                     scaleX = scale
                                     scaleY = scale
@@ -178,7 +213,16 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                                     if (slot == WINDOW - 1) alpha = forward
                                 }
                             }
-                            .background(faces[minOf(slot, faces.lastIndex)], CardShape)
+                            // A soft shadow under the front card only (0 10 18 -10, black at 70%).
+                            .dropShadow(CardShape) {
+                                radius = 18.dp.toPx()
+                                spread = -10.dp.toPx()
+                                offset = Offset(0f, 10.dp.toPx())
+                                color = Color.Black
+                                alpha = 0.7f * lit
+                            }
+                            .background(face, CardShape)
+                            .border(1.dp, edge, CardShape)
                             .then(if (isFront) Modifier else Modifier.clearAndSetSemantics { }),
                     ) {
                         val card = deck.card(place)
@@ -199,6 +243,13 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
             }
         }
     }
+}
+
+/** The colour at [at] places from the front of the stack, between the [faces] either side. */
+private fun faceAt(faces: List<Color>, at: Float): Color {
+    val nearer = at.toInt().coerceIn(0, faces.lastIndex)
+    val further = (nearer + 1).coerceAtMost(faces.lastIndex)
+    return lerp(faces[nearer], faces[further], at - nearer)
 }
 
 /** Draw order: the front on top while it lifts, then behind every other card as it drops back. */
