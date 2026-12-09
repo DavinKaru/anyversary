@@ -6,6 +6,25 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import kotlinx.coroutines.launch
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
+import io.github.davinkaru.anyversary.ui.components.ArrowGlyph
+import io.github.davinkaru.anyversary.resources.home_back_to_today
+import io.github.davinkaru.anyversary.core.moment.MomentColour
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.draw.shadow
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.foundation.gestures.animateScrollBy
+import androidx.compose.foundation.Canvas
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.core.CubicBezierEasing
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.ExitTransition
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.lazy.LazyListState
 import kotlinx.coroutines.flow.distinctUntilChanged
 import androidx.compose.runtime.snapshotFlow
@@ -125,6 +144,7 @@ internal fun TimelineTab(
     onOpenWaiting: () -> Unit,
     shared: Boolean = false,
     onTodayPlaced: ((Offset) -> Unit)? = null,
+    backToToday: Int = 0,
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Half a screen of room at each end, so Today can sit mid-screen however few milestones
@@ -148,8 +168,10 @@ internal fun TimelineTab(
             if (nearTop && placed) onNearTop()
         }
         // Ticks as the timeline moves: one when Today crosses the middle of the screen, either way,
-        // and a fainter one when the first row of a new year reaches it. Nothing per row.
+        // and a fainter one when the first row of a new year reaches it. Nothing per row, and
+        // nothing while gliding back to today, which lands with its own thud.
         val haptics = LocalHaptics.current
+        var gliding by remember { mutableStateOf(false) }
         LaunchedEffect(list, timeline, waiting, placed) {
             if (!placed) return@LaunchedEffect
             val pastStart = todayIndex + 1 + timeline.today.size + (if (waiting > 0) 1 else 0)
@@ -159,6 +181,7 @@ internal fun TimelineTab(
                 .distinctUntilChanged()
                 .collect { middle ->
                     when {
+                        gliding -> Unit
                         side != null && middle.todayAbove != side -> haptics.play(HapticEvent.TICK)
                         // Remembrance stays quiet, even when its row starts a year.
                         year != null && middle.year != null && middle.year != year && !middle.remembrance ->
@@ -168,6 +191,49 @@ internal fun TimelineTab(
                     if (middle.year != null) year = middle.year
                 }
         }
+        // Back to today: a pill while the Today line is fully out of view (above the header or below
+        // the fog), pointing towards it. Tapping it, or the Timeline tab while on the timeline,
+        // glides back so Today rests mid-screen again, landing with a soft thud.
+        val away by remember { derivedStateOf { list.todayAway(todayIndex, bars) } }
+        var todaySize by remember { mutableIntStateOf(0) }
+        LaunchedEffect(list) {
+            snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }?.size }
+                .collect { size -> if (size != null) todaySize = size }
+        }
+        val reduced = LocalReducedMotion.current
+        val scope = rememberCoroutineScope()
+        suspend fun returnToToday() {
+            if (gliding) return
+            gliding = true
+            try {
+                val line = list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }
+                if (reduced) {
+                    // Nothing may move: straight there.
+                    list.scrollToItem(todayIndex)
+                    list.scrollBy(todaySize / 2f)
+                } else if (line != null) {
+                    list.animateScrollBy(line.offset + line.size / 2f, BackToTodayGlide)
+                } else {
+                    // Far away: start a screen short of Today on its side, then glide the rest.
+                    val screen = list.layoutInfo.viewportSize.height.toFloat()
+                    val start = if (list.firstVisibleItemIndex > todayIndex) screen else -screen
+                    list.scrollToItem(todayIndex)
+                    list.scrollBy(start)
+                    list.animateScrollBy(-start + todaySize / 2f, BackToTodayGlide)
+                }
+                haptics.play(HapticEvent.THUD)
+            } finally {
+                gliding = false
+            }
+        }
+        // A tap on the Timeline tab while on the timeline (a count, so each tap asks once).
+        var handledRequest by rememberSaveable { mutableIntStateOf(backToToday) }
+        LaunchedEffect(backToToday, placed) {
+            if (!placed || backToToday == handledRequest) return@LaunchedEffect
+            handledRequest = backToToday
+            returnToToday()
+        }
+
         // A moment has many rows; only the one tapped carries its parts into the moment's card (and back).
         var openedRow by rememberSaveable { mutableStateOf<String?>(null) }
         LazyColumn(
@@ -201,6 +267,92 @@ internal fun TimelineTab(
                 })
             }
         }
+
+        // Today above: just under the header, pointing up. Below: just above "Add a moment" (which
+        // starts below the fog's clear top), pointing down. Neither covers the header or the button.
+        val density = LocalDensity.current
+        val underHeader = with(density) { bars.headerBottom.toDp() } + 10.dp
+        val aboveButton = with(density) { (bars.pageHeight - bars.fogTop).coerceAtLeast(0f).toDp() } - FogClearTop + 10.dp
+        val goBack: () -> Unit = { scope.launch { returnToToday() } }
+        PillSlot(visible = away == TodayAway.ABOVE, reduced = reduced, modifier = Modifier.align(Alignment.TopCenter).padding(top = underHeader)) {
+            BackToTodayPill(up = true, onClick = goBack)
+        }
+        PillSlot(visible = away == TodayAway.BELOW, reduced = reduced, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = aboveButton.coerceAtLeast(0.dp))) {
+            BackToTodayPill(up = false, onClick = goBack)
+        }
+    }
+}
+
+/** Where the Today line is, when it's fully out of view. */
+private enum class TodayAway { ABOVE, BELOW }
+
+/**
+ * Whether the Today line is out of view: above the header, below where the fog begins, or off the
+ * list altogether. Null while any of it shows between them.
+ */
+private fun LazyListState.todayAway(todayIndex: Int, bars: FrostedBars): TodayAway? {
+    val info = layoutInfo
+    val line = info.visibleItemsInfo.firstOrNull { it.index == todayIndex }
+        ?: return if (firstVisibleItemIndex > todayIndex) TodayAway.ABOVE else TodayAway.BELOW
+    // The list's own coordinates start at its top edge, under the header, as the bars' do.
+    val top = (line.offset - info.viewportStartOffset).toFloat()
+    val bottom = top + line.size
+    return when {
+        bottom <= bars.headerBottom -> TodayAway.ABOVE
+        bars.fogTop > 0f && top >= bars.fogTop -> TodayAway.BELOW
+        else -> null
+    }
+}
+
+/** A decelerating glide, like a flick settling: about 0.75 s. */
+private val BackToTodayGlide = tween<Float>(durationMillis = 750, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f))
+
+/** The fog's clear top, above "Add a moment" (as the fog is laid out on home). */
+private val FogClearTop = 64.dp
+
+/** Fades and rises the pill in over 0.25 s, and fades it out; with reduced motion it just appears. */
+@Composable
+private fun PillSlot(visible: Boolean, reduced: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduced) EnterTransition.None else fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 4 },
+        exit = if (reduced) ExitTransition.None else fadeOut(tween(250)),
+        modifier = modifier,
+    ) { content() }
+}
+
+/**
+ * "Back to today": an amber dot like today's on the thread, the words, and an arrow towards today,
+ * on a near-opaque raised pill with a faint cream edge and a soft shadow. Read as its words.
+ */
+@Composable
+private fun BackToTodayPill(up: Boolean, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(22.dp)
+    val amber = MomentColour.AMBER.toColor()
+    Row(
+        Modifier
+            .shadow(12.dp, shape)
+            .focusRing(22.dp)
+            .clip(shape)
+            .background(palette.raised.copy(alpha = 0.92f))
+            .border(1.dp, palette.text.copy(alpha = 0.22f), shape)
+            .clickable(role = Role.Button, onClick = onClick)
+            .heightIn(min = 48.dp)
+            .padding(horizontal = 16.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        // A 10 dp dot with a faint halo.
+        Canvas(Modifier.size(18.dp).clearAndSetSemantics { }) {
+            drawCircle(amber.copy(alpha = 0.2f), radius = size.minDimension / 2)
+            drawCircle(amber, radius = 5.dp.toPx())
+        }
+        Text(
+            stringResource(Res.string.home_back_to_today),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 14.sp, lineHeight = 18.sp, fontWeight = FontWeight.SemiBold),
+            color = palette.text,
+        )
+        ArrowGlyph(up, palette.text, Modifier.size(16.dp).clearAndSetSemantics { })
     }
 }
 

@@ -176,8 +176,10 @@ fun HomeScreen(
         }
     }
     LaunchedEffect(pager.settledPage) { if (pager.settledPage == tappedPage) tappedPage = null }
+    // Tapping Timeline while on the timeline glides back to today, as "Back to today" does.
+    var backToToday by remember { mutableIntStateOf(0) }
     val selectTab: (Screen) -> Unit = { tab ->
-        if (tab.page != pager.targetPage) tappedPage = tab.page
+        if (tab.page != pager.targetPage) tappedPage = tab.page else if (!tab.isTiles) backToToday++
         onSelectTab(tab)
     }
 
@@ -236,6 +238,7 @@ fun HomeScreen(
                             },
                             shared = pageIndex == pager.currentPage,
                             onTodayPlaced = landOnToday.takeIf { pageIndex == pager.currentPage },
+                            backToToday = backToToday,
                         )
                     }
                 }

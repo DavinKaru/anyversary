@@ -124,6 +124,25 @@ fun ForwardGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
     }
 }
 
+/** An arrow pointing [up] or down: which way today is from here. */
+@Composable
+fun ArrowGlyph(up: Boolean, color: Color, modifier: Modifier = Modifier.size(16.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.8.dp.toPx()
+        val x = size.width / 2
+        val tip = if (up) size.height * 0.16f else size.height * 0.84f
+        val tail = if (up) size.height * 0.84f else size.height * 0.16f
+        val barb = if (up) size.height * 0.28f else -size.height * 0.28f
+        drawLine(color, Offset(x, tail), Offset(x, tip), stroke, cap = StrokeCap.Round)
+        val head = androidx.compose.ui.graphics.Path().apply {
+            moveTo(size.width * 0.22f, tip + barb)
+            lineTo(x, tip)
+            lineTo(size.width * 0.78f, tip + barb)
+        }
+        drawPath(head, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
 /** A pencil: change this moment. */
 @Composable
 fun EditGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
