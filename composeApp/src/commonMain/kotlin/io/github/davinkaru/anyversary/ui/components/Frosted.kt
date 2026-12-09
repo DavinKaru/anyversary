@@ -10,21 +10,33 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.composed
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Paint
+import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.layer.CompositingStrategy as LayerCompositingStrategy
 
@@ -39,6 +51,29 @@ class FrostedBars {
 
     /** The page's own height, so the room the fog takes can be worked out. */
     var pageHeight by mutableFloatStateOf(0f)
+
+    /** Where the page is laid out, to place [panes] on it. Set by [frostedBackdrop]. */
+    internal var page: LayoutCoordinates? = null
+
+    /** Glass floating above the bars (such as "Back to today"): the page shows blurred beneath each. */
+    val panes = mutableStateListOf<FrostedPane>()
+}
+
+/**
+ * A piece of glass floating over the page, above the bars: a rounded outline with the page blurred
+ * beneath it. Drawn by [frostedBackdrop] at [alpha], so it can fade in and out with what sits on it.
+ */
+@Stable
+class FrostedPane(val cornerRadius: Dp) {
+    /** The outline, in the page's own coordinates; null until it's placed. */
+    var bounds by mutableStateOf<Rect?>(null)
+    var alpha by mutableFloatStateOf(1f)
+
+    /** Places the pane where [coordinates] are, on the page under [bars]. */
+    fun place(bars: FrostedBars, coordinates: LayoutCoordinates) {
+        val page = bars.page?.takeIf { it.isAttached } ?: return
+        if (coordinates.isAttached) bounds = page.localBoundingBoxOf(coordinates, clipBounds = false)
+    }
 }
 
 @Composable
@@ -60,7 +95,8 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
     val header = rememberGraphicsLayer()
     val fog = rememberGraphicsLayer()
     val sharpFog = rememberGraphicsLayer()
-    drawWithContent {
+    val glass = rememberGraphicsLayer()
+    onGloballyPositioned { bars.page = it }.drawWithContent {
         val headerBottom = bars.headerBottom.coerceIn(0f, size.height)
         val fogTop = bars.fogTop.coerceIn(headerBottom, size.height)
         // The fog's mask over the whole page: nothing above the fog, clear at its top edge, whole
@@ -99,6 +135,22 @@ fun Modifier.frostedBackdrop(bars: FrostedBars): Modifier = composed {
             header.renderEffect = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
             header.record { this@drawWithContent.drawContent() }
             clipRect(bottom = headerBottom) { drawLayer(header) }
+        }
+
+        // Under each floating pane, the whole page blurred, faded as the pane is.
+        val panes = bars.panes.filter { it.alpha > 0f && it.bounds != null }
+        if (panes.isNotEmpty()) {
+            glass.renderEffect = BlurEffect(BLUR.toPx(), BLUR.toPx(), TileMode.Clamp)
+            glass.record { this@drawWithContent.drawContent() }
+            panes.forEach { pane ->
+                val area = pane.bounds ?: return@forEach
+                val radius = pane.cornerRadius.toPx()
+                clipPath(Path().apply { addRoundRect(RoundRect(area, CornerRadius(radius))) }) {
+                    drawIntoCanvas { it.saveLayer(area, Paint().apply { alpha = pane.alpha }) }
+                    drawLayer(glass)
+                    drawIntoCanvas { it.restore() }
+                }
+            }
         }
     }
 }

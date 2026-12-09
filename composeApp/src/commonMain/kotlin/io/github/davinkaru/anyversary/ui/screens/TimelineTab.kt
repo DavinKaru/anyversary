@@ -6,14 +6,22 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
-import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.components.ArrowGlyph
 import io.github.davinkaru.anyversary.resources.home_back_to_today
 import io.github.davinkaru.anyversary.core.moment.MomentColour
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.draw.shadow
-import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.SideEffect
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.EnterExitState
+import androidx.compose.animation.ExperimentalAnimationApi
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.ui.layout.onGloballyPositioned
+import io.github.davinkaru.anyversary.ui.components.FrostedPane
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.foundation.gestures.animateScrollBy
 import androidx.compose.foundation.Canvas
@@ -145,6 +153,7 @@ internal fun TimelineTab(
     shared: Boolean = false,
     onTodayPlaced: ((Offset) -> Unit)? = null,
     backToToday: Int = 0,
+    onTodayAway: (TodayAway?) -> Unit = {},
 ) {
     BoxWithConstraints(Modifier.fillMaxSize()) {
         // Half a screen of room at each end, so Today can sit mid-screen however few milestones
@@ -191,18 +200,21 @@ internal fun TimelineTab(
                     if (middle.year != null) year = middle.year
                 }
         }
-        // Back to today: a pill while the Today line is fully out of view (above the header or below
-        // the fog), pointing towards it. Tapping it, or the Timeline tab while on the timeline,
-        // glides back so Today rests mid-screen again, landing with a soft thud.
+        // Back to today: home shows a pill while the Today line is fully out of view (above the
+        // header or below the fog), pointing towards it. Tapping it, or the Timeline tab while on
+        // the timeline, glides back so Today rests mid-screen again, landing with a soft thud.
         // Keyed by where Today is in the list: it moves down as further milestones arrive above.
-        val away by remember(todayIndex, bars) { derivedStateOf { list.todayAway(todayIndex, bars) } }
+        val onAway by rememberUpdatedState(onTodayAway)
+        LaunchedEffect(list, todayIndex, bars) {
+            snapshotFlow { list.todayAway(todayIndex, bars) }.collect { onAway(it) }
+        }
+        DisposableEffect(Unit) { onDispose { onAway(null) } }
         var todaySize by remember { mutableIntStateOf(0) }
         LaunchedEffect(list, todayIndex) {
             snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }?.size }
                 .collect { size -> if (size != null) todaySize = size }
         }
         val reduced = LocalReducedMotion.current
-        val scope = rememberCoroutineScope()
         suspend fun returnToToday() {
             if (gliding) return
             gliding = true
@@ -268,24 +280,11 @@ internal fun TimelineTab(
                 })
             }
         }
-
-        // Today above: just under the header, pointing up. Below: just above "Add a moment" (which
-        // starts below the fog's clear top), pointing down. Neither covers the header or the button.
-        val density = LocalDensity.current
-        val underHeader = with(density) { bars.headerBottom.toDp() } + 10.dp
-        val aboveButton = with(density) { (bars.pageHeight - bars.fogTop).coerceAtLeast(0f).toDp() } - FogClearTop + 10.dp
-        val goBack: () -> Unit = { scope.launch { returnToToday() } }
-        PillSlot(visible = away == TodayAway.ABOVE, reduced = reduced, modifier = Modifier.align(Alignment.TopCenter).padding(top = underHeader)) {
-            BackToTodayPill(up = true, onClick = goBack)
-        }
-        PillSlot(visible = away == TodayAway.BELOW, reduced = reduced, modifier = Modifier.align(Alignment.BottomCenter).padding(bottom = aboveButton.coerceAtLeast(0.dp))) {
-            BackToTodayPill(up = false, onClick = goBack)
-        }
     }
 }
 
 /** Where the Today line is, when it's fully out of view. */
-private enum class TodayAway { ABOVE, BELOW }
+internal enum class TodayAway { ABOVE, BELOW }
 
 /**
  * Whether the Today line is out of view: above the header, below where the fog begins, or off the
@@ -308,34 +307,77 @@ private fun LazyListState.todayAway(todayIndex: Int, bars: FrostedBars): TodayAw
 /** A decelerating glide, like a flick settling: about 0.75 s. */
 private val BackToTodayGlide = tween<Float>(durationMillis = 750, easing = CubicBezierEasing(0.05f, 0.7f, 0.1f, 1f))
 
-/** The fog's clear top, above "Add a moment" (as the fog is laid out on home). */
-private val FogClearTop = 64.dp
-
-/** Fades and rises the pill in over 0.25 s, and fades it out; with reduced motion it just appears. */
+/**
+ * "Back to today" over home: above every bar, so neither the header nor the fog ever fades or covers
+ * it. Today above: centred 12 dp under the header, pointing up. Today below: centred 16 dp above the
+ * top of what the fog holds ("Add a moment", or the Undo message above it), pointing down.
+ */
 @Composable
-private fun PillSlot(visible: Boolean, reduced: Boolean, modifier: Modifier, content: @Composable () -> Unit) {
-    AnimatedVisibility(
-        visible = visible,
-        enter = if (reduced) EnterTransition.None else fadeIn(tween(250)) + slideInVertically(tween(250)) { it / 4 },
-        exit = if (reduced) ExitTransition.None else fadeOut(tween(250)),
-        modifier = modifier,
-    ) { content() }
+internal fun BoxScope.BackToToday(away: TodayAway?, bars: FrostedBars, onClick: () -> Unit) {
+    val reduced = LocalReducedMotion.current
+    val density = LocalDensity.current
+    val underHeader = with(density) { bars.headerBottom.toDp() } + 12.dp
+    val aboveFog = with(density) { (bars.pageHeight - bars.fogTop).coerceAtLeast(0f).toDp() } - FogClearTop + 16.dp
+    PillSlot(away == TodayAway.ABOVE, reduced, bars, Modifier.align(Alignment.TopCenter).padding(top = underHeader)) { glass ->
+        BackToTodayPill(up = true, glass = glass, bars = bars, onClick = onClick)
+    }
+    PillSlot(away == TodayAway.BELOW, reduced, bars, Modifier.align(Alignment.BottomCenter).padding(bottom = aboveFog.coerceAtLeast(0.dp))) { glass ->
+        BackToTodayPill(up = false, glass = glass, bars = bars, onClick = onClick)
+    }
 }
 
 /**
- * "Back to today": an amber dot like today's on the thread, the words, and an arrow towards today,
- * on a near-opaque raised pill with a faint cream edge and a soft shadow. Read as its words.
+ * Fades and rises the pill in over 0.25 s, and fades it out; with reduced motion it just appears.
+ * Its glass (the page blurred beneath it) fades with it.
+ */
+@OptIn(ExperimentalAnimationApi::class)
+@Composable
+private fun PillSlot(
+    visible: Boolean,
+    reduced: Boolean,
+    bars: FrostedBars,
+    modifier: Modifier,
+    content: @Composable (FrostedPane) -> Unit,
+) {
+    AnimatedVisibility(
+        visible = visible,
+        enter = if (reduced) EnterTransition.None else fadeIn(tween(PILL_FADE)) + slideInVertically(tween(PILL_FADE)) { it / 4 },
+        exit = if (reduced) ExitTransition.None else fadeOut(tween(PILL_FADE)),
+        modifier = modifier,
+    ) {
+        val glass = remember { FrostedPane(PillCorner) }
+        val shown by transition.animateFloat(
+            transitionSpec = { if (reduced) snap() else tween(PILL_FADE) },
+            label = "glass",
+        ) { if (it == EnterExitState.Visible) 1f else 0f }
+        SideEffect { glass.alpha = shown }
+        DisposableEffect(glass) {
+            bars.panes.add(glass)
+            onDispose { bars.panes.remove(glass) }
+        }
+        content(glass)
+    }
+}
+
+private const val PILL_FADE = 250
+private val PillCorner = 22.dp
+
+/**
+ * "Back to today": an amber dot like today's on the thread, the words in cream, and an arrow
+ * towards today, on dark glass (the page blurred beneath, under 92% of the header's tint) with a
+ * faint cream edge and a soft shadow. At least 48 dp tall. Read as its words.
  */
 @Composable
-private fun BackToTodayPill(up: Boolean, onClick: () -> Unit) {
-    val shape = RoundedCornerShape(22.dp)
+private fun BackToTodayPill(up: Boolean, glass: FrostedPane, bars: FrostedBars, onClick: () -> Unit) {
+    val shape = RoundedCornerShape(PillCorner)
     val amber = MomentColour.AMBER.toColor()
     Row(
         Modifier
+            .onGloballyPositioned { glass.place(bars, it) }
             .shadow(12.dp, shape)
-            .focusRing(22.dp)
+            .focusRing(PillCorner)
             .clip(shape)
-            .background(palette.raised.copy(alpha = 0.92f))
+            .background(palette.headerGlass.copy(alpha = 0.92f))
             .border(1.dp, palette.text.copy(alpha = 0.22f), shape)
             .clickable(role = Role.Button, onClick = onClick)
             .heightIn(min = 48.dp)
