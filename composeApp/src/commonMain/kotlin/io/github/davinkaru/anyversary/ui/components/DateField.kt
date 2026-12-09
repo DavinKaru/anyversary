@@ -6,8 +6,6 @@
 
 package io.github.davinkaru.anyversary.ui.components
 
-import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
-import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -22,8 +20,6 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -54,11 +50,15 @@ import io.github.davinkaru.anyversary.resources.setup_date_no_month
 import io.github.davinkaru.anyversary.resources.setup_date_optional
 import io.github.davinkaru.anyversary.resources.setup_date_year
 import io.github.davinkaru.anyversary.resources.setup_date_year_hint
+import io.github.davinkaru.anyversary.ui.components.monthpicker.DateParts
+import io.github.davinkaru.anyversary.ui.components.monthpicker.MonthPick
+import io.github.davinkaru.anyversary.ui.components.monthpicker.MonthPickerSheet
+import io.github.davinkaru.anyversary.ui.components.monthpicker.MonthPickerVariant
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.stringResource
 
 /** The months, as the date field names them. English only for now, like the rest of the copy. */
-private val MonthNames = listOf(
+internal val MonthNames = listOf(
     "January", "February", "March", "April", "May", "June",
     "July", "August", "September", "October", "November", "December",
 )
@@ -70,6 +70,10 @@ private val FieldHeight = 56.dp
  * A date in three parts: day, month and year, each with a short label above it and the same
  * height. The [question] ("When did you start it?") is the accessible label of every part. The
  * year is always needed; [dayOptional] lets the day be left out (we count from the 1st).
+ *
+ * The month is picked in a sheet of month cards: [monthPicker] says which (birthstones, or the
+ * quiet remembrance ones), and its Done button is in [accent]. Picking a month brings a day past
+ * that month's end down to its last day.
  */
 @Composable
 fun DateField(
@@ -80,6 +84,8 @@ fun DateField(
     onChange: (day: Int?, month: Int?, year: Int?) -> Unit,
     dayOptional: Boolean,
     modifier: Modifier = Modifier,
+    monthPicker: MonthPickerVariant = MonthPickerVariant.BIRTHSTONE,
+    accent: Color = palette.text,
 ) {
     val dayName = stringResource(Res.string.setup_date_day)
     val dayAccessible = stringResource(Res.string.setup_date_field, question, if (dayOptional) stringResource(Res.string.setup_date_optional, dayName) else dayName)
@@ -92,7 +98,9 @@ fun DateField(
     val stacked = LocalDensity.current.fontScale > 1.3f
     val layout: @Composable (dayModifier: Modifier, monthModifier: Modifier, yearModifier: Modifier) -> Unit = { dm, mm, ym ->
         LabelledPart(dayName, dm) { NumberField(day, dayHint, 2, dayAccessible) { onChange(it, month, year) } }
-        LabelledPart(monthName, mm) { MonthField(question, month) { onChange(day, it, year) } }
+        LabelledPart(monthName, mm) {
+            MonthField(question, DateParts(day, month, year), monthPicker, accent) { onChange(it.day, it.month, it.year) }
+        }
         LabelledPart(yearName, ym) { NumberField(year, yearHint, 4, yearAccessible) { onChange(day, month, it) } }
     }
     if (stacked) {
@@ -124,6 +132,8 @@ private fun LabelledPart(label: String, modifier: Modifier, content: @Composable
 @Composable
 private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: String, onValue: (Int?) -> Unit) {
     var text by remember(value == null) { mutableStateOf(value?.toString() ?: "") }
+    // Follow a value changed from outside, such as a day brought down when the month changes.
+    if (value != null && text.toIntOrNull() != value) text = value.toString()
     OutlinedTextField(
         value = text,
         onValueChange = { typed ->
@@ -141,44 +151,43 @@ private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: S
     )
 }
 
+/** The month part: shows the month, and opens the month picker sheet when tapped. */
 @Composable
-private fun MonthField(question: String, month: Int?, onMonth: (Int) -> Unit) {
-    var open by remember { mutableStateOf(false) }
-    val haptics = LocalHaptics.current
+private fun MonthField(question: String, date: DateParts, variant: MonthPickerVariant, accent: Color, onDate: (DateParts) -> Unit) {
+    var pick by remember { mutableStateOf<MonthPick?>(null) }
+    val month = date.month
     val shown = month?.let { MonthNames[it - 1] } ?: stringResource(Res.string.setup_date_no_month)
     val accessible = stringResource(Res.string.setup_date_field, question, stringResource(Res.string.setup_date_month)) +
         (month?.let { ": ${MonthNames[it - 1]}" } ?: "")
-    Box {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = FieldHeight)
-                .focusRing(16.dp)
-                .clip(FieldShape)
-                .background(palette.raised)
-                .border(1.dp, palette.controlEdge, FieldShape)
-                .clickable(role = Role.Button) { open = true }
-                .semantics { contentDescription = accessible }
-                .padding(horizontal = 16.dp, vertical = 8.dp),
-            contentAlignment = Alignment.CenterStart,
-        ) {
-            Text(
-                shown,
-                style = MaterialTheme.typography.bodyLarge,
-                color = if (month == null) palette.textSecondary else palette.text,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-            )
-        }
-        DropdownMenu(expanded = open, onDismissRequest = { open = false }) {
-            MonthNames.forEachIndexed { index, name ->
-                DropdownMenuItem(text = { Text(name) }, onClick = {
-                    if (index + 1 != month) haptics.play(HapticEvent.TICK)
-                    onMonth(index + 1)
-                    open = false
-                })
-            }
-        }
+    Box(
+        Modifier
+            .fillMaxWidth()
+            .heightIn(min = FieldHeight)
+            .focusRing(16.dp)
+            .clip(FieldShape)
+            .background(palette.raised)
+            .border(1.dp, palette.controlEdge, FieldShape)
+            .clickable(role = Role.Button) { pick = MonthPick(date) }
+            .semantics { contentDescription = accessible }
+            .padding(horizontal = 16.dp, vertical = 8.dp),
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        Text(
+            shown,
+            style = MaterialTheme.typography.bodyLarge,
+            color = if (month == null) palette.textSecondary else palette.text,
+            maxLines = 1,
+            overflow = TextOverflow.Ellipsis,
+        )
+    }
+    pick?.let { open ->
+        MonthPickerSheet(
+            variant = variant,
+            pick = open,
+            accent = accent,
+            onDone = { chosen -> if (chosen != open.original) onDate(chosen) },
+            onClose = { pick = null },
+        )
     }
 }
 
