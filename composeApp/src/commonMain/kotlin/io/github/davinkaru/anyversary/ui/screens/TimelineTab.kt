@@ -194,9 +194,10 @@ internal fun TimelineTab(
         // Back to today: a pill while the Today line is fully out of view (above the header or below
         // the fog), pointing towards it. Tapping it, or the Timeline tab while on the timeline,
         // glides back so Today rests mid-screen again, landing with a soft thud.
-        val away by remember { derivedStateOf { list.todayAway(todayIndex, bars) } }
+        // Keyed by where Today is in the list: it moves down as further milestones arrive above.
+        val away by remember(todayIndex, bars) { derivedStateOf { list.todayAway(todayIndex, bars) } }
         var todaySize by remember { mutableIntStateOf(0) }
-        LaunchedEffect(list) {
+        LaunchedEffect(list, todayIndex) {
             snapshotFlow { list.layoutInfo.visibleItemsInfo.firstOrNull { it.index == todayIndex }?.size }
                 .collect { size -> if (size != null) todaySize = size }
         }
