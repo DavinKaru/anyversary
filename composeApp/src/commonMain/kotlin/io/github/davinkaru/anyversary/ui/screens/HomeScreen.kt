@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.ui.input.pointer.pointerInput
 import kotlinx.datetime.minus
 import kotlinx.datetime.DateTimeUnit
 import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
@@ -263,6 +264,9 @@ private fun HomeHeader(
     Column(
         modifier
             .fillMaxWidth()
+            // The glass takes every touch on it, so a tap on the header never opens a card that has
+            // scrolled beneath it. (A touch reaches only the topmost thing that handles touches.)
+            .pointerInput(Unit) { }
             .drawBehind {
                 drawRect(Brush.verticalGradient(listOf(glass.copy(alpha = 0.5f), glass.copy(alpha = 0.85f))))
                 // A faint edge where the glass ends.
@@ -364,8 +368,12 @@ private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Uni
             .drawBehind {
                 drawRect(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.45f to background.copy(alpha = 0.72f), 1f to background.copy(alpha = 0.94f)))
             }
+            .padding(top = 64.dp)
+            // Below the clear top of the fog, it takes every touch, so a tap beside or under the
+            // button never opens a card faintly visible beneath. Cards above it stay tappable.
+            .pointerInput(Unit) { }
             .navigationBarsPadding()
-            .padding(start = 20.dp, end = 20.dp, top = 64.dp, bottom = 12.dp),
+            .padding(start = 20.dp, end = 20.dp, bottom = 12.dp),
     ) {
         // Just after "Delete all moments": the 10-second Undo, above "Add a moment".
         if (deleted) {
