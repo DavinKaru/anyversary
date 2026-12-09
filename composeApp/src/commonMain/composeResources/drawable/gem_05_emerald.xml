@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Emerald: the birthstone for month 05, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M24 20h52l12 12v40L76 84H24L12 72V32Z"
+        android:fillColor="#2FA36B" />
+    <path
+        android:pathData="M32 32h36l6 6v28l-6 6H32l-6-6V38Z"
+        android:fillColor="#87C6A5" />
+    <path
+        android:pathData="M24 20l8 12M76 20l-8 12M88 32l-14 6M88 72l-14-6M76 84l-8-12M24 84l8-12M12 72l14-6M12 32l14 6"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M24 20h52l12 12v40L76 84H24L12 72V32Z"
+        android:strokeColor="#246746"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>
