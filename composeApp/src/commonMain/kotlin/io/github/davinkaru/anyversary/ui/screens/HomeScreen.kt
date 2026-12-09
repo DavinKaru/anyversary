@@ -178,6 +178,8 @@ fun HomeScreen(
     LaunchedEffect(pager.settledPage) { if (pager.settledPage == tappedPage) tappedPage = null }
     // Tapping Timeline while on the timeline glides back to today, as "Back to today" does.
     var backToToday by remember { mutableIntStateOf(0) }
+    // Which side Today is on while it's out of view, as the timeline reports it.
+    var todayAway by remember { mutableStateOf<TodayAway?>(null) }
     val selectTab: (Screen) -> Unit = { tab ->
         if (tab.page != pager.targetPage) tappedPage = tab.page else if (!tab.isTiles) backToToday++
         onSelectTab(tab)
@@ -239,6 +241,7 @@ fun HomeScreen(
                             shared = pageIndex == pager.currentPage,
                             onTodayPlaced = landOnToday.takeIf { pageIndex == pager.currentPage },
                             backToToday = backToToday,
+                            onTodayAway = { todayAway = it },
                         )
                     }
                 }
@@ -259,8 +262,18 @@ fun HomeScreen(
             onAddMoment = { onNavigate(Screen.AddMoment()) },
             modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { bars.fogTop = it.positionInParent().y },
         )
+        // Last, so it sits above the header and the fog and neither fades or covers it. Only on the
+        // timeline (it goes as a swipe heads for the tiles).
+        BackToToday(
+            away = todayAway.takeIf { pager.targetPage != TILES_PAGE && !loaded.isNullOrEmpty() },
+            bars = bars,
+            onClick = { backToToday++ },
+        )
     }
 }
+
+/** The fog's clear top, above what it holds: the page shows through here, and nothing sits in it. */
+internal val FogClearTop = 64.dp
 
 /** Which page of home's pager a tab is: the timeline first, then the tiles. */
 private const val TILES_PAGE = 1
@@ -391,7 +404,7 @@ private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Uni
             .drawBehind {
                 drawRect(Brush.verticalGradient(0f to background.copy(alpha = 0f), 0.45f to background.copy(alpha = 0.72f), 1f to background.copy(alpha = 0.94f)))
             }
-            .padding(top = 64.dp)
+            .padding(top = FogClearTop)
             // Below the clear top of the fog, it takes every touch, so a tap beside or under the
             // button never opens a card faintly visible beneath. Cards above it stay tappable.
             .pointerInput(Unit) { }
