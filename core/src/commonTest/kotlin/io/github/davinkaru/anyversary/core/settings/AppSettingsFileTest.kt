@@ -57,12 +57,11 @@ class AppSettingsFileTest {
     }
 
     @Test
-    fun theHomeTabIsRemembered() {
-        assertEquals(HomeTab.TIMELINE, AppSettings().homeTab)
-        val text = AppSettingsFile.encode(AppSettings(homeTab = HomeTab.TILES))
-        assertTrue("\"tiles\"" in text, text)
-        assertEquals(HomeTab.TILES, AppSettingsFile.decode(text).homeTab)
-        assertEquals(HomeTab.TIMELINE, AppSettingsFile.decode("""{"homeTab": "somewhere"}""").homeTab)
+    fun aFileFromWhenTheHomeTabWasKeptStillReads() {
+        // Home opens on the timeline every time now; the old setting is skipped.
+        val settings = AppSettingsFile.decode("""{"homeTab": "tiles", "onboardingSeen": true}""")
+        assertTrue(settings.onboardingSeen)
+        assertTrue("homeTab" !in AppSettingsFile.encode(settings))
     }
 
     @Test

@@ -39,7 +39,6 @@ import io.github.davinkaru.anyversary.ui.navigation.toRoute
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.reminder.NotificationKind
-import io.github.davinkaru.anyversary.core.settings.HomeTab
 import androidx.compose.ui.Modifier
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.rememberNavigator
@@ -68,9 +67,11 @@ import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 fun AnyversaryApp() {
     val services = LocalAppServices.current
     val scope = rememberCoroutineScope()
-    // The settings have been read before the first screen (App waits for them).
+    // The settings have been read before the first screen (App waits for them). Every launch opens
+    // on the timeline, where the launch animation lands today's moment on the Today line; the tab
+    // last shown isn't kept.
     val navigator = rememberNavigator(
-        start = services.preferences.settings.value.let { if (it.onboardingSeen) it.homeTab.screen else Screen.Onboarding },
+        start = if (services.preferences.settings.value.onboardingSeen) Screen.Timeline else Screen.Onboarding,
     )
     val reducedMotion = LocalReducedMotion.current
     val saveable = rememberSaveableStateHolder()
@@ -151,12 +152,7 @@ fun AnyversaryApp() {
             when (screen) {
                 Screen.Timeline, Screen.Tiles -> HomeScreen(
                     selectedTab = screen,
-                    onSelectTab = { tab ->
-                        navigator.showTab(tab)
-                        // Remembered for the next launch.
-                        val homeTab = if (tab == Screen.Tiles) HomeTab.TILES else HomeTab.TIMELINE
-                        scope.launch { services.preferences.update { it.copy(homeTab = homeTab) } }
-                    },
+                    onSelectTab = navigator::showTab,
                     onNavigate = navigator::navigate,
                 )
                 is Screen.Moment -> MomentScreen(
@@ -238,6 +234,3 @@ private val Screen.stateKey: String
         this is Screen.Moment -> "moment"
         else -> toRoute()
     }
-
-/** The home tab's screen. */
-private val HomeTab.screen: Screen get() = if (this == HomeTab.TILES) Screen.Tiles else Screen.Timeline

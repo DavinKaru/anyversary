@@ -27,9 +27,6 @@ enum class MotionPreference {
     STILL,
 }
 
-/** The home screen's two tabs. */
-enum class HomeTab { TIMELINE, TILES }
-
 /**
  * The person's app-wide preferences, kept on the device next to the moments file. Phase 6e adds
  * the rest of the settings screen's choices here.
@@ -39,7 +36,6 @@ enum class HomeTab { TIMELINE, TILES }
  * @property milestones the default milestone choices for every moment that hasn't made its own.
  * @property extrasTipDone whether the reveal's tip about Extras is done with: dismissed, or Extras
  *   opened. It never shows again after that.
- * @property homeTab the home tab last shown, opened again at the next launch. Timeline by default.
  * @property higherContrast the Higher contrast switch: stronger text, edges and backgrounds. It
  *   also turns on by itself when the phone asks for more contrast.
  * @property showFacts whether perspective facts show (on moment cards, celebrations, the reveal
@@ -55,7 +51,6 @@ data class AppSettings(
     val onboardingSeen: Boolean = false,
     val milestones: MilestoneRules = MilestoneRules.DEFAULTS,
     val extrasTipDone: Boolean = false,
-    val homeTab: HomeTab = HomeTab.TIMELINE,
     val higherContrast: Boolean = false,
     val showFacts: Boolean = true,
     val distances: MeasurementSystem? = null,
@@ -80,7 +75,6 @@ object AppSettingsFile {
                 milestoneUnits = UNIT_NAMES.filterKeys { it in settings.milestones.units }.values.toList(),
                 milestoneExtras = EXTRA_NAMES.filterKeys { it in settings.milestones.extras }.values.toList(),
                 extrasTipDone = settings.extrasTipDone,
-                homeTab = if (settings.homeTab == HomeTab.TILES) "tiles" else "timeline",
                 higherContrast = settings.higherContrast,
                 showFacts = settings.showFacts,
                 distances = settings.distances?.let { if (it == MeasurementSystem.IMPERIAL) "miles" else "kilometres" },
@@ -107,7 +101,6 @@ object AppSettingsFile {
                 extras = file.milestoneExtras?.let { names -> EXTRA_NAMES.filterValues { it in names }.keys } ?: emptySet(),
             ),
             extrasTipDone = file.extrasTipDone,
-            homeTab = if (file.homeTab == "tiles") HomeTab.TILES else HomeTab.TIMELINE,
             higherContrast = file.higherContrast,
             showFacts = file.showFacts,
             distances = when (file.distances) {
@@ -147,7 +140,6 @@ private data class AppSettingsV1(
     val milestoneUnits: List<String>? = null,
     val milestoneExtras: List<String>? = null,
     val extrasTipDone: Boolean = false,
-    val homeTab: String = "timeline",
     val higherContrast: Boolean = false,
     val showFacts: Boolean = true,
     // null: from the phone's region.
