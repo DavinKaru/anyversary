@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Pearl: the birthstone for month 06, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M16,52a34,34 0 1,0 68,0a34,34 0 1,0 -68,0Z"
+        android:fillColor="#EFE6D6" />
+    <path
+        android:pathData="M24 62a34 34 0 0 0 56 8a30 30 0 0 1-56-8Z"
+        android:fillColor="#938D85"
+        android:fillAlpha="0.6" />
+    <path
+        android:pathData="M27,38a11,11 0 1,0 22,0a11,11 0 1,0 -22,0Z"
+        android:fillColor="#F1EAE0" />
+    <path
+        android:pathData="M31,35a4,4 0 1,0 8,0a4,4 0 1,0 -8,0Z"
+        android:fillColor="#F3F0EC" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>

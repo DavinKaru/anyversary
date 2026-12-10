@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Ruby: the birthstone for month 07, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M50 88 14 50C4 36 12 16 30 16c10 0 16 6 20 14 4-8 10-14 20-14 18 0 26 20 16 34Z"
+        android:fillColor="#D6204F" />
+    <path
+        android:pathData="M50 30 36 46l14 22 14-22Z"
+        android:fillColor="#E37E96" />
+    <path
+        android:pathData="M50 30v58M36 46H14M64 46h22M36 46 30 16M64 46l6-30"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M50 88 14 50C4 36 12 16 30 16c10 0 16 6 20 14 4-8 10-14 20-14 18 0 26 20 16 34Z"
+        android:strokeColor="#851B36"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>
