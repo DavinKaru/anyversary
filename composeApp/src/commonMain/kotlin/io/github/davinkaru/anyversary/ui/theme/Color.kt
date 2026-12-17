@@ -61,6 +61,16 @@ object AnyversaryColours {
     /** The deck cards' hairline edge, cream at 10%, so the darker cards at the back still show their edge. */
     val DeckEdge = TextPrimary.copy(alpha = 0.10f)
 
+    /** A bottom sheet's drag handle. */
+    val SheetHandle = Color(0xFF6B6769)
+
+    /** The dimmed screen behind a bottom sheet: near-black at 66%. */
+    val Scrim = Color(0xA8080809)
+
+    /** The month picker's quiet remembrance cards, and sand, their colour when chosen (Done too). */
+    val RemembranceCard = Color(0xFF1A191B)
+    val Sand = Color(0xFFD9C3A0)
+
     /** The frosted header's glass tint, before its opacity (about 50% at the top, 85% at the tabs). */
     val HeaderGlass = Color(red = 33, green = 32, blue = 34)
 

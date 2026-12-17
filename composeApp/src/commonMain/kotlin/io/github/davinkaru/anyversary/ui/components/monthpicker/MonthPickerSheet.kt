@@ -144,7 +144,7 @@ internal fun MonthPickerSheet(
             shape = SheetShape,
             containerColor = palette.raised,
             contentColor = palette.text,
-            scrimColor = MonthPickerColours.Scrim,
+            scrimColor = palette.scrim,
             dragHandle = { DragHandle() },
             // The foot is padded here (at least 28 dp, clear of the navigation bar), as designed.
             contentWindowInsets = { WindowInsets.safeDrawing.only(WindowInsetsSides.Top) },
@@ -181,8 +181,8 @@ internal fun MonthPickerSheet(
                         onDone(pick.done())
                         scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
                     },
-                    colour = if (remembrance) MonthPickerColours.Sand else accent,
-                    contentColour = MonthPickerColours.Ink,
+                    colour = if (remembrance) palette.sand else accent,
+                    contentColour = palette.background,
                 )
             }
         }
@@ -197,7 +197,7 @@ private fun DragHandle() {
             .padding(top = 12.dp)
             .size(40.dp, 4.dp)
             .clip(RoundedCornerShape(2.dp))
-            .background(MonthPickerColours.Handle)
+            .background(palette.sheetHandle)
             .clearAndSetSemantics { },
     )
 }
@@ -243,8 +243,8 @@ private fun BirthstoneCard(month: Int, selected: Boolean, tilt: Float, modifier:
     val stone = Birthstones[month - 1]
     val still = LocalReducedMotion.current
     val background by animateColorAsState(if (selected) stone.selected else stone.resting, motionSpec(tween(500, easing = CssEase)))
-    val text by animateColorAsState(if (selected) stone.selectedText else MonthPickerColours.Cream, motionSpec(tween(300, easing = CssEase)))
-    val edge by animateColorAsState(if (selected) MonthPickerColours.Cream else MonthPickerColours.RestingEdge, motionSpec(tween(300, easing = CssEase)))
+    val text by animateColorAsState(if (selected) stone.selectedText else palette.text, motionSpec(tween(300, easing = CssEase)))
+    val edge by animateColorAsState(if (selected) palette.text else BirthstoneColours.RestingEdge, motionSpec(tween(300, easing = CssEase)))
     val moves = selected && !still
     val lift by animateFloatAsState(if (moves) 1.06f else 1f, motionSpec(tween(320, easing = Spring)))
     val turn by animateFloatAsState(if (moves) tilt else 0f, motionSpec(tween(320, easing = Spring)))
@@ -293,7 +293,7 @@ private fun BirthstoneCard(month: Int, selected: Boolean, tilt: Float, modifier:
         },
     ) {
         MonthName(month, text)
-        Tick(selected, ring = MonthPickerColours.Cream, check = MonthPickerColours.Ink)
+        Tick(selected, ring = palette.text, check = palette.background)
     }
 }
 
@@ -304,9 +304,9 @@ private fun BirthstoneCard(month: Int, selected: Boolean, tilt: Float, modifier:
 @Composable
 private fun RemembranceCard(month: Int, selected: Boolean, modifier: Modifier, onClick: () -> Unit) {
     val change = motionSpec(tween<Color>(300, easing = CssEase))
-    val background by animateColorAsState(if (selected) MonthPickerColours.Sand else MonthPickerColours.RemembranceCard, change)
-    val text by animateColorAsState(if (selected) MonthPickerColours.Ink else MonthPickerColours.Cream, change)
-    val edge by animateColorAsState(if (selected) MonthPickerColours.Sand else MonthPickerColours.RemembranceEdge, change)
+    val background by animateColorAsState(if (selected) palette.sand else palette.remembranceCard, change)
+    val text by animateColorAsState(if (selected) palette.background else palette.text, change)
+    val edge by animateColorAsState(if (selected) palette.sand else palette.controlEdge, change)
     CardFrame(
         month = month,
         selected = selected,
@@ -324,7 +324,7 @@ private fun RemembranceCard(month: Int, selected: Boolean, modifier: Modifier, o
                 color = text.copy(alpha = 0.75f),
             )
         }
-        Tick(selected, ring = MonthPickerColours.Ink, check = MonthPickerColours.Sand)
+        Tick(selected, ring = palette.background, check = palette.sand)
     }
 }
 

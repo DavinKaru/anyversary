@@ -29,8 +29,8 @@ import org.jetbrains.compose.resources.DrawableResource
  */
 internal class Birthstone(val resting: Color, val selected: Color, val selectedText: Color, val gem: DrawableResource)
 
-private val Cream = MonthPickerColours.Cream
-private val Ink = MonthPickerColours.Ink
+private val Cream = BirthstoneColours.Cream
+private val Ink = BirthstoneColours.Ink
 
 /** The twelve birthstones, January first. */
 internal val Birthstones = listOf(
@@ -48,18 +48,15 @@ internal val Birthstones = listOf(
     Birthstone(Color(0xFF1B3536), Color(0xFF277474), Cream, Res.drawable.gem_12_turquoise),
 )
 
-/** The month picker's fixed colours, as designed. Illustration colours, not theme tokens. */
-internal object MonthPickerColours {
+/**
+ * The birthstone cards' own fixed colours, tuned with their shades: illustration colours, not theme
+ * tokens. Everything else in the picker reads the palette, so Higher contrast reaches it.
+ */
+internal object BirthstoneColours {
+    /** A selected card's month name, light or dark as its shade needs. */
     val Cream = Color(0xFFF3F0EC)
     val Ink = Color(0xFF141314)
 
     /** A resting birthstone card's edge: cream at 12%. */
     val RestingEdge = Color(0x1FF3F0EC)
-
-    val Handle = Color(0xFF6B6769)
-    val Scrim = Color(0xA8080809)
-
-    val RemembranceCard = Color(0xFF1A191B)
-    val RemembranceEdge = Color(0xFF7A7571)
-    val Sand = Color(0xFFD9C3A0)
 }
