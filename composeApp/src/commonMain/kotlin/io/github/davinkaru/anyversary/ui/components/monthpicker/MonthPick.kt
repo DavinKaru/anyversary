@@ -70,8 +70,11 @@ class MonthPick(val original: DateParts) {
         return true
     }
 
-    /** Done: the date with the chosen month, its day clamped to fit. Unchanged when nothing was picked. */
-    fun done(): DateParts = chosen?.let(original::withMonth) ?: original
+    /**
+     * Done: the date with the chosen month, its day clamped to fit. Unchanged when no other month
+     * was picked, even if the day doesn't fit the month it already had.
+     */
+    fun done(): DateParts = chosen?.takeIf { it != original.month }?.let(original::withMonth) ?: original
 
     /** Swiped away: the date stays exactly as it was. */
     fun cancel(): DateParts = original

@@ -70,6 +70,12 @@ class MonthPickTest {
         assertEquals(empty, MonthPick(empty).done())
         val filled = DateParts(31, 3, 1999)
         assertEquals(filled, MonthPick(filled).done())
+        // A day that doesn't fit its month is left for the person to fix, not changed behind their back.
+        val noSuchDay = DateParts(31, 4, 2023)
+        assertEquals(noSuchDay, MonthPick(noSuchDay).done())
+        val pick = MonthPick(noSuchDay)
+        pick.choose(4)
+        assertEquals(noSuchDay, pick.done())
     }
 
     @Test
