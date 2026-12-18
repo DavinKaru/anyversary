@@ -1,0 +1,147 @@
+{
+  "format": "anyversary-moments",
+  "version": 3,
+  "moments": [
+    {
+      "id": "demo-piano",
+      "title": "Learning the piano",
+      "phrase": "learning the piano",
+      "date": "2025-08-05",
+      "datePrecision": "day",
+      "kind": "started",
+      "owner": {
+        "type": "mine"
+      },
+      "colour": "amber",
+      "illustration": "keys",
+      "countingIn": [
+        "days",
+        "weeks"
+      ],
+      "headsUp": "day_before"
+    },
+    {
+      "id": "demo-mia",
+      "title": "Mia’s birthday",
+      "date": "2022-01-06",
+      "datePrecision": "day",
+      "kind": "birthday",
+      "owner": {
+        "type": "someone",
+        "name": "Mia"
+      },
+      "colour": "rose",
+      "illustration": "balloons",
+      "headsUp": "week_before"
+    },
+    {
+      "id": "demo-wedding",
+      "title": "Our wedding",
+      "date": "2018-10-13",
+      "datePrecision": "day",
+      "kind": "anniversary",
+      "owner": {
+        "type": "ours",
+        "with": "Sam"
+      },
+      "colour": "lilac",
+      "illustration": "rings",
+      "headsUp": "week_before",
+      "anniversaryOf": "wedding"
+    },
+    {
+      "id": "demo-biscuit",
+      "title": "Biscuit came home",
+      "phrase": "brought Biscuit home",
+      "date": "2021-08-02",
+      "datePrecision": "day",
+      "kind": "other",
+      "owner": {
+        "type": "mine"
+      },
+      "colour": "sky",
+      "illustration": "dog",
+      "headsUp": "day_before"
+    },
+    {
+      "id": "demo-marathon",
+      "title": "My first marathon",
+      "phrase": "ran my first marathon",
+      "date": "2022-12-17",
+      "datePrecision": "day",
+      "kind": "achieved",
+      "owner": {
+        "type": "mine"
+      },
+      "colour": "sage",
+      "illustration": "medal",
+      "countingIn": [
+        "days",
+        "full_moons"
+      ],
+      "headsUp": "day_before"
+    },
+    {
+      "id": "demo-nana",
+      "title": "Remembering Nana",
+      "date": "2016-02-14",
+      "datePrecision": "day",
+      "kind": "remembrance",
+      "owner": {
+        "type": "someone",
+        "name": "Nana"
+      },
+      "colour": "sand",
+      "illustration": "forgetmenot",
+      "headsUp": "week_before",
+      "remembranceQuotes": true
+    },
+    {
+      "id": "demo-lisbon",
+      "title": "Lisbon",
+      "phrase": "landed in Lisbon",
+      "date": "2024-02-17",
+      "datePrecision": "day",
+      "kind": "other",
+      "owner": {
+        "type": "mine"
+      },
+      "colour": "sky",
+      "illustration": "plane",
+      "countingIn": [
+        "days",
+        "weeks"
+      ],
+      "headsUp": "none"
+    },
+    {
+      "id": "demo-home",
+      "title": "Our first home",
+      "phrase": "living in our first home",
+      "date": "2018-03-01",
+      "datePrecision": "month",
+      "kind": "started",
+      "owner": {
+        "type": "ours",
+        "with": "Sam"
+      },
+      "colour": "sage",
+      "illustration": "house",
+      "headsUp": "day_before"
+    },
+    {
+      "id": "demo-mum",
+      "title": "Mum’s birthday",
+      "date": "2000-02-22",
+      "datePrecision": "no_year",
+      "kind": "birthday",
+      "owner": {
+        "type": "someone",
+        "name": "Mum"
+      },
+      "colour": "rose",
+      "illustration": "bouquet",
+      "headsUp": "week_before"
+    }
+  ]
+}
