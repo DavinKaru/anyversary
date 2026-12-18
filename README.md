@@ -77,20 +77,26 @@ The modules:
 
 ## Releasing
 
-One command per store builds, signs and uploads a test build ([fastlane](https://fastlane.tools); the lanes are in [`fastlane/Fastfile`](fastlane/Fastfile)):
+Work happens on the `development` branch, and pull requests go there. `main` holds only released code: it moves forward once per release, when that release goes to the stores.
+
+One command per store builds, signs and uploads a release ([fastlane](https://fastlane.tools); the lanes are in [`fastlane/Fastfile`](fastlane/Fastfile)). Neither submits for review or releases to the public; that stays a button you press in App Store Connect or Play Console.
+
+Before the first run, `bundle install`, then copy [`fastlane/.env.example`](fastlane/.env.example) to `fastlane/.env` and fill it in: an App Store Connect API key and your Apple team ID for iOS; the upload keystore and a Google Play service-account key for Android. Keep those files outside the repository. Google Play only accepts uploads from a key after the app's first bundle has been uploaded by hand in Play Console; `bundle exec fastlane android build` builds and signs one without uploading it.
+
+To release, for example, version 0.1.1:
 
 ```bash
-bundle install                        # once, to install fastlane
-bundle exec fastlane ios beta         # to TestFlight
-bundle exec fastlane android beta     # to Google Play closed testing, as a draft release
-bundle exec fastlane android build    # only build and sign the Android bundle
+# on development: set versionName in androidApp/build.gradle.kts and MARKETING_VERSION in
+# iosApp/Configuration/Config.xcconfig to 0.1.1, and commit
+git switch main
+git merge --ff-only development             # main catches up with what is being released
+git tag -s v0.1.1 -m "Anyversary 0.1.1"
+git push origin main v0.1.1
+bundle exec fastlane ios beta               # to TestFlight
+bundle exec fastlane android beta           # to Google Play closed testing, as a draft
 ```
 
-Neither lane submits for review or releases to the public; that stays a button you press in App Store Connect or Play Console.
-
-Before the first run, copy [`fastlane/.env.example`](fastlane/.env.example) to `fastlane/.env` and fill it in: an App Store Connect API key and your Apple team ID for iOS; the upload keystore and a Google Play service-account key for Android. Keep those files outside the repository. Google Play only accepts uploads from a key after the app's first bundle has been uploaded by hand in Play Console, so use `android build` for that one.
-
-The build number is the number of commits on the branch, so each release needs a clean working tree and at least one new commit (or pass one yourself: `bundle exec fastlane ios beta build:140`). The version people see (`0.1.0`) is set by hand in [`androidApp/build.gradle.kts`](androidApp/build.gradle.kts) (`versionName`) and [`iosApp/Configuration/Config.xcconfig`](iosApp/Configuration/Config.xcconfig) (`MARKETING_VERSION`); change both together.
+The build number is the release count: v0.1.0 was release 1, so v0.1.1 is build 2. The lanes work it out from the `v*` tags and refuse to build anything that isn't a release: committed, on `main`, and tagged with the version in the build files. Both stores refuse a build number they have already seen for a version, so if a build is refused, fix it and release the next patch version rather than uploading the same one again.
 
 ## Licence
 

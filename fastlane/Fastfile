@@ -14,9 +14,12 @@
 #
 # Keys and passwords come from fastlane/.env (see fastlane/.env.example), never from the repository.
 #
-# The build number is the number of commits on the branch, so it rises by itself and names the
-# commit a build came from. To upload a second build from the same commit, pass one by hand:
-#   bundle exec fastlane ios beta build:140
+# Releases are made from the main branch, which only ever holds released code; day-to-day work
+# happens on development. A release is tagged v<version> (v0.1.1, say), and its build number is
+# how many releases there have been, counting that one: v0.1.0 was release 1, so v0.1.1 is
+# build 2. The README's Releasing section has the steps. Both stores refuse a build number they
+# have already seen for a version, so if a build is refused, release a new patch version rather
+# than uploading the same one again. (`build:N` overrides the number, for emergencies only.)
 
 require "shellwords"
 
@@ -38,12 +41,39 @@ def path_setting(name)
   path
 end
 
+XCCONFIG = File.join(ROOT, "iosApp/Configuration/Config.xcconfig")
+GRADLE = File.join(ROOT, "androidApp/build.gradle.kts")
+
+def git(command)
+  sh("git -C #{ROOT.shellescape} #{command}", log: false).strip
+end
+
+# The version people see, read from both apps' build files, which must agree.
+def app_version
+  ios = File.read(XCCONFIG)[/^MARKETING_VERSION=(.+)$/, 1].to_s.strip
+  android = File.read(GRADLE)[/versionName = "([^"]+)"/, 1].to_s.strip
+  UI.user_error!("The iOS version (#{ios}) and the Android version (#{android}) differ. Set both to the same version.") unless ios == android
+  ios
+end
+
+def release_tags
+  git("tag --list 'v*' --sort=v:refname").split
+end
+
+# How many releases there have been, counting this one. The code being built must be a release:
+# committed, on main, and tagged v<version>.
 def build_number(options)
   return Integer(options[:build]) if options[:build]
 
-  # A build number taken from the commit count only means something for committed code.
   ensure_git_status_clean
-  Integer(sh("git rev-list --count HEAD", log: false).strip)
+  branch = git("branch --show-current")
+  UI.user_error!("Releases are made from main, and this is #{branch.empty? ? "a detached HEAD" : branch}. See the README's Releasing section.") unless branch == "main"
+
+  tag = "v#{app_version}"
+  unless git("tag --points-at HEAD --list 'v*'").split.include?(tag)
+    UI.user_error!("This commit is not tagged #{tag}. Tag the release first: git tag -s #{tag} -m \"Anyversary #{app_version}\"")
+  end
+  release_tags.index(tag) + 1
 end
 
 platform :ios do
