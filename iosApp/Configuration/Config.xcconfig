@@ -3,3 +3,8 @@
 TEAM_ID=
 BUNDLE_ID=io.github.davinkaru.anyversary
 APP_NAME=Anyversary
+
+// The version people see, and the build number. A release passes its own build number on the
+// command line (see fastlane/Fastfile), because App Store Connect refuses one it has seen before.
+MARKETING_VERSION=0.1.0
+CURRENT_PROJECT_VERSION=1
