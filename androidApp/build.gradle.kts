@@ -33,7 +33,9 @@ android {
     }
 
     defaultConfig {
-        applicationId = "io.github.davinkaru.anyversary"
+        // The app's identity in the stores (the iOS bundle id matches it). It differs from the
+        // code's package (`namespace`, above) on purpose: the two don't have to agree.
+        applicationId = "com.davinkaru.anyversary"
         minSdk = 26
         targetSdk = 37
         versionCode = releaseVersionCode ?: 1

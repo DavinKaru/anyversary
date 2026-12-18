@@ -24,7 +24,7 @@ skip_docs
 default_platform(:ios)
 
 ROOT = File.expand_path("..", __dir__)
-APP_ID = "io.github.davinkaru.anyversary"
+APP_ID = "com.davinkaru.anyversary"
 
 def setting(name)
   value = ENV[name].to_s.strip
