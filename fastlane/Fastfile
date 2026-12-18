@@ -1,0 +1,125 @@
+# This Source Code Form is subject to the terms of the Mozilla Public
+# License, v. 2.0. If a copy of the MPL was not distributed with this
+# file, You can obtain one at https://mozilla.org/MPL/2.0/.
+
+# One command per store:
+#
+#   bundle exec fastlane ios beta        build, sign and upload to TestFlight
+#   bundle exec fastlane android beta    build, sign and upload to Google Play closed testing
+#   bundle exec fastlane android build   build and sign the bundle only (the very first upload
+#                                        to Google Play has to be done by hand in Play Console)
+#
+# Neither lane submits anything for review or releases to the public: that last step stays a
+# deliberate press of a button in App Store Connect or Play Console.
+#
+# Keys and passwords come from fastlane/.env (see fastlane/.env.example), never from the repository.
+#
+# The build number is the number of commits on the branch, so it rises by itself and names the
+# commit a build came from. To upload a second build from the same commit, pass one by hand:
+#   bundle exec fastlane ios beta build:140
+
+require "shellwords"
+
+skip_docs
+default_platform(:ios)
+
+ROOT = File.expand_path("..", __dir__)
+APP_ID = "io.github.davinkaru.anyversary"
+
+def setting(name)
+  value = ENV[name].to_s.strip
+  UI.user_error!("#{name} is not set. Copy fastlane/.env.example to fastlane/.env and fill it in.") if value.empty?
+  value
+end
+
+def path_setting(name)
+  path = File.expand_path(setting(name))
+  UI.user_error!("#{name} points to #{path}, which does not exist.") unless File.exist?(path)
+  path
+end
+
+def build_number(options)
+  return Integer(options[:build]) if options[:build]
+
+  # A build number taken from the commit count only means something for committed code.
+  ensure_git_status_clean
+  Integer(sh("git rev-list --count HEAD", log: false).strip)
+end
+
+platform :ios do
+  desc "Build the iOS app and upload it to TestFlight"
+  lane :beta do |options|
+    key_id = setting("ASC_KEY_ID")
+    issuer_id = setting("ASC_ISSUER_ID")
+    key_path = path_setting("ASC_KEY_PATH")
+    team_id = setting("APPLE_TEAM_ID")
+    build = build_number(options)
+
+    app_store_connect_api_key(key_id: key_id, issuer_id: issuer_id, key_filepath: key_path)
+
+    # The archive is built unsigned and signed only when it is exported for the App Store.
+    # Signing an archive needs a development profile, and Apple only issues one to a team with a
+    # registered iPhone; the App Store profile used at export needs no devices. At export, signing
+    # is automatic: Xcode creates and renews the certificate and profile itself, signed in with
+    # the same API key, so there are no certificates to export or store.
+    signing = [
+      "-allowProvisioningUpdates",
+      "-authenticationKeyPath", key_path.shellescape,
+      "-authenticationKeyID", key_id.shellescape,
+      "-authenticationKeyIssuerID", issuer_id.shellescape
+    ].join(" ")
+
+    build_app(
+      project: File.join(ROOT, "iosApp/iosApp.xcodeproj"),
+      scheme: "iosApp",
+      configuration: "Release",
+      clean: true,
+      output_directory: File.join(ROOT, "build/ios"),
+      output_name: "Anyversary.ipa",
+      export_method: "app-store-connect",
+      export_options: { signingStyle: "automatic", teamID: team_id },
+      xcargs: "CODE_SIGNING_ALLOWED=NO DEVELOPMENT_TEAM=#{team_id.shellescape} CURRENT_PROJECT_VERSION=#{build}",
+      export_xcargs: signing
+    )
+
+    upload_to_testflight(skip_waiting_for_build_processing: true)
+    UI.success("Build #{build} is uploading to TestFlight. It appears in App Store Connect once Apple has processed it.")
+  end
+end
+
+platform :android do
+  desc "Build and sign the Android app bundle"
+  lane :build do |options|
+    ENV["ANYVERSARY_KEYSTORE"] = path_setting("ANYVERSARY_KEYSTORE")
+    %w[ANYVERSARY_KEYSTORE_PASSWORD ANYVERSARY_KEY_ALIAS ANYVERSARY_KEY_PASSWORD].each { |name| setting(name) }
+    build = build_number(options)
+
+    gradle(
+      project_dir: ROOT,
+      task: ":androidApp:bundleRelease",
+      properties: { "anyversary.versionCode" => build }
+    )
+    UI.success("Build #{build}: #{lane_context[SharedValues::GRADLE_AAB_OUTPUT_PATH]}")
+  end
+
+  desc "Build the Android app and upload it to a Google Play testing track"
+  lane :beta do |options|
+    json_key = path_setting("PLAY_JSON_KEY")
+    build(options)
+
+    # track: "alpha" is Play Console's closed testing track; "internal" is internal testing.
+    # status: an app that has never been public only accepts "draft" (you then press
+    # "Send for review" or "Start rollout" in Play Console); afterwards "completed" also works.
+    upload_to_play_store(
+      package_name: APP_ID,
+      json_key: json_key,
+      track: options[:track] || "alpha",
+      release_status: options[:status] || "draft",
+      skip_upload_apk: true,
+      skip_upload_metadata: true,
+      skip_upload_changelogs: true,
+      skip_upload_images: true,
+      skip_upload_screenshots: true
+    )
+  end
+end

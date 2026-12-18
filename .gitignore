@@ -46,3 +46,13 @@ DerivedData/
 # Workflow documents (decisions, screen specs, build phases, handoff notes): local only
 .workspace/
 /CLAUDE.md
+
+# Releases (fastlane): keys and passwords stay out of the repository
+fastlane/.env
+fastlane/report.xml
+fastlane/README.md
+vendor/bundle/
+.bundle/
+*.p8
+*.ipa
+*.dSYM.zip
