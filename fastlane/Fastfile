@@ -43,6 +43,7 @@ end
 
 XCCONFIG = File.join(ROOT, "iosApp/Configuration/Config.xcconfig")
 GRADLE = File.join(ROOT, "androidApp/build.gradle.kts")
+VERSION_FORMAT = /\A\d+\.\d+\.\d+\z/
 
 def git(command)
   sh("git -C #{ROOT.shellescape} #{command}", log: false).strip
@@ -52,7 +53,7 @@ end
 def app_version
   ios = File.read(XCCONFIG)[/^MARKETING_VERSION=(.+)$/, 1].to_s.strip
   android = File.read(GRADLE)[/versionName = "([^"]+)"/, 1].to_s.strip
-  UI.user_error!("The iOS version (#{ios}) and the Android version (#{android}) differ. Set both to the same version.") unless ios == android
+  UI.user_error!("The iOS version (#{ios}) and the Android version (#{android}) differ. Set both with `bundle exec fastlane bump version:X.Y.Z`.") unless ios == android
   ios
 end
 
@@ -74,6 +75,24 @@ def build_number(options)
     UI.user_error!("This commit is not tagged #{tag}. Tag the release first: git tag -s #{tag} -m \"Anyversary #{app_version}\"")
   end
   release_tags.index(tag) + 1
+end
+
+desc "Set the version for the next release and commit it (run on development)"
+lane :bump do |options|
+  version = options[:version].to_s.strip
+  UI.user_error!("Give the new version, for example: bundle exec fastlane bump version:0.1.1") unless version.match?(VERSION_FORMAT)
+  UI.user_error!("v#{version} has already been released.") if release_tags.include?("v#{version}")
+  ensure_git_status_clean
+
+  File.write(XCCONFIG, File.read(XCCONFIG).sub(/^MARKETING_VERSION=.*$/, "MARKETING_VERSION=#{version}"))
+  File.write(GRADLE, File.read(GRADLE).sub(/versionName = "[^"]+"/, "versionName = \"#{version}\""))
+  UI.user_error!("The version did not change in both build files.") unless app_version == version
+
+  git("add #{XCCONFIG.shellescape} #{GRADLE.shellescape}")
+  git(["commit",
+       "-m", "chore(release): version #{version}",
+       "-m", "Sets the version people see in both apps to #{version}, for the next release."].shelljoin)
+  UI.success("Version #{version} is committed. Next: merge development into main and tag v#{version} (see the README's Releasing section).")
 end
 
 platform :ios do

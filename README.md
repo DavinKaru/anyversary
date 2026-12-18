@@ -86,8 +86,8 @@ Before the first run, `bundle install`, then copy [`fastlane/.env.example`](fast
 To release, for example, version 0.1.1:
 
 ```bash
-# on development: set versionName in androidApp/build.gradle.kts and MARKETING_VERSION in
-# iosApp/Configuration/Config.xcconfig to 0.1.1, and commit
+git switch development
+bundle exec fastlane bump version:0.1.1     # sets the version in both apps and commits it
 git switch main
 git merge --ff-only development             # main catches up with what is being released
 git tag -s v0.1.1 -m "Anyversary 0.1.1"
