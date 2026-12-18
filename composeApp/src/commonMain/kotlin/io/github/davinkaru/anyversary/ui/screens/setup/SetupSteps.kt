@@ -108,6 +108,7 @@ import io.github.davinkaru.anyversary.resources.*
 import io.github.davinkaru.anyversary.ui.components.ChoiceChip
 import io.github.davinkaru.anyversary.ui.components.CheckGlyph
 import io.github.davinkaru.anyversary.ui.components.DateField
+import io.github.davinkaru.anyversary.ui.components.monthpicker.MonthPickerVariant
 import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
 import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
@@ -403,6 +404,8 @@ internal fun DetailsStep(
             year = draft.year,
             onChange = { d, m, y -> onChange(draft.copy(day = d, month = m, year = y)) },
             dayOptional = draft.dayIsOptional,
+            monthPicker = MonthPickerVariant.forKind(draft.kind),
+            accent = colour,
         )
         when {
             DraftProblem.NEEDS_DATE in problems -> Problem(stringResource(Res.string.problem_date))

@@ -210,6 +210,10 @@
     <string name="setup_date_no_month">Month</string>
     <string name="setup_date_day_hint">DD</string>
     <string name="setup_date_year_hint">YYYY</string>
+    <!-- The month picker sheet, opened from the date field's Month part. -->
+    <string name="month_picker_title">Which month?</string>
+    <string name="month_picker_group">Month</string>
+    <string name="month_picker_selected">%1$s selected</string>
     <string name="setup_illustration_label">Illustration: %1$s</string>
     <string name="setup_illustration_later">You can change the illustration later.</string>
     <string name="problem_name">Add their name.</string>

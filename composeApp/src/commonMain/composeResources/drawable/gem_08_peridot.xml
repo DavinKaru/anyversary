@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Peridot: the birthstone for month 08, ported from
+     01-month-picker-birthstones.html. Fixed illustration colours, not theme tokens. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="100dp"
+    android:height="100dp"
+    android:viewportWidth="100"
+    android:viewportHeight="100">
+    <path
+        android:pathData="M50 10C62 30 78 48 78 64a28 28 0 0 1-56 0c0-16 16-34 28-54Z"
+        android:fillColor="#A8C93A" />
+    <path
+        android:pathData="M50 40 38 60l12 16 12-16Z"
+        android:fillColor="#CADB8A" />
+    <path
+        android:pathData="M50 10v30M38 60H22M62 60h16M50 76v16M38 60 50 40l12 20"
+        android:strokeColor="#F3F0EC"
+        android:strokeWidth="2.5"
+        android:strokeAlpha="0.6"
+        android:strokeLineCap="round"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M50 10C62 30 78 48 78 64a28 28 0 0 1-56 0c0-16 16-34 28-54Z"
+        android:strokeColor="#6A7D2A"
+        android:strokeWidth="3"
+        android:strokeLineJoin="round" />
+    <path
+        android:pathData="M84 8l2 6 6 2-6 2-2 6-2-6-6-2 6-2Z"
+        android:fillColor="#F3F0EC" />
+</vector>
