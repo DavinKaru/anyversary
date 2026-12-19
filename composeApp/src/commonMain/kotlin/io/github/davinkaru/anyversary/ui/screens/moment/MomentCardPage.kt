@@ -21,6 +21,7 @@ import androidx.compose.ui.unit.em
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
+import io.github.davinkaru.anyversary.ui.components.sharedMomentCard
 import io.github.davinkaru.anyversary.ui.components.MomentPart
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.LinearEasing
@@ -212,6 +213,8 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
     Box(
         Modifier
             .fillMaxWidth()
+            // Grows out of the moment's tile when opened from Tiles, and shrinks back into it.
+            .sharedMomentCard(moment.id, cornerRadius = 32.dp, enabled = shared)
             .onGloballyPositioned { cardClip.bounds = it.boundsInRoot() }
             .clip(shape)
             .then(

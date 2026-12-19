@@ -20,9 +20,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
 import io.github.davinkaru.anyversary.ui.components.MomentPart
-import io.github.davinkaru.anyversary.ui.components.CardClip
-import androidx.compose.ui.layout.boundsInRoot
-import androidx.compose.ui.layout.onGloballyPositioned
+import io.github.davinkaru.anyversary.ui.components.sharedMomentCard
 import androidx.compose.runtime.remember
 import androidx.compose.ui.graphics.Color
 import androidx.compose.foundation.background
@@ -182,13 +180,11 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val number = counted?.substringBefore(' ')
     val unit = counted?.substringAfter(' ', "").orEmpty()
     val small = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
-    // The tile crops its illustration while it travels to and from the moment's card, as at rest.
-    val tileClip = remember { CardClip(20.dp) }
-
     Box(
         modifier
             .heightIn(min = minHeight(tile.size))
-            .onGloballyPositioned { tileClip.bounds = it.boundsInRoot() }
+            // Grows into the moment's card when it opens (a today tile opens its celebration instead).
+            .sharedMomentCard(moment.id, cornerRadius = 20.dp, enabled = shared && !today)
             .focusRing(20.dp)
             .clip(shape)
             .then(
@@ -213,7 +209,7 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                     .align(Alignment.BottomEnd)
                     .offset(x = art.bleedRight, y = art.bleedBottom)
                     .size(art.size)
-                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = tileClip)
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared)
                     .rotate(-8f)
                     .alpha(art.alpha)
                     .clearAndSetSemantics { },
