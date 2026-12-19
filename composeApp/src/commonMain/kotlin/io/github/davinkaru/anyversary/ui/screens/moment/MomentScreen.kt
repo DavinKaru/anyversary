@@ -79,6 +79,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.SheetValue
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -88,9 +89,11 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -138,7 +141,10 @@ import io.github.davinkaru.anyversary.ui.theme.motionSpec
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
 import org.jetbrains.compose.resources.stringResource
 
 /** Up to this many moments, the deck shows a dot for each; beyond it, "3 of 12". */
@@ -515,20 +521,70 @@ private class KeepTapsNode : Modifier.Node(), PointerInputModifierNode, Composit
 }
 
 /**
- * "Remind me": the moment's heads-up, changed and saved on the spot. Every big milestone is
- * always marked on the day; a heads-up adds a note a day or a week before.
+ * "Remind me": the moment's heads-up, changed and saved on the spot, so nothing picked is lost if
+ * the app goes to the background. Every big milestone is always marked on the day; a heads-up adds
+ * a note a day or a week before. Closing waits for the save to land first (see [closeRemindMe]);
+ * with reduced motion the sheet closes at once, without sliding.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
     val services = LocalAppServices.current
     val scope = rememberCoroutineScope()
-    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+    val still = LocalReducedMotion.current
+    val shown by rememberUpdatedState(moment)
     var failed by remember { mutableStateOf(false) }
+    var saving by remember { mutableStateOf<Job?>(null) }
+    var picked by remember { mutableStateOf<HeadsUp?>(null) }
+    var closing by remember { mutableStateOf(false) }
+    var sliding by remember { mutableStateOf(false) }
     val colour = if (moment.kind == MomentKind.REMEMBRANCE) palette.text else moment.colour.toColor()
 
+    // Lets the sheet's state, made before [finish], ask it to close.
+    val closer = remember { Closer() }
+    // While a save is still in hand, any other way of closing (a tap outside the sheet, Android's
+    // back, a swipe down let go) goes through [finish] too, so the save lands before the sheet
+    // slides; a swipe then springs back a little before sliding down. Otherwise it closes as usual.
+    val allowHide = remember {
+        { target: SheetValue ->
+            if (target == SheetValue.Hidden && !sliding && saving?.isActive == true && !closing) {
+                closer.request()
+                false
+            } else {
+                true
+            }
+        }
+    }
+    val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true, confirmValueChange = allowHide)
+
+    // Done, or the sheet swiped or tapped away (then it has already slid down).
+    fun finish(alreadyHidden: Boolean) {
+        if (closing) return
+        closing = true
+        scope.launch {
+            closeRemindMe(
+                saving = saving,
+                // Until the sheet's own moment shows the answer picked, so the screens have taken
+                // the save in; then one frame more. A failed save never shows it: half a second at most.
+                catchUp = {
+                    withTimeoutOrNull(500) { snapshotFlow { shown.headsUp }.first { failed || it == picked } }
+                    withFrameNanos { }
+                },
+                slideAway = {
+                    if (!alreadyHidden && !still) {
+                        sliding = true
+                        sheet.hide()
+                    }
+                },
+                close = onClose,
+            )
+        }
+    }
+
+    SideEffect { closer.request = { finish(alreadyHidden = false) } }
+
     ModalBottomSheet(
-        onDismissRequest = onClose,
+        onDismissRequest = { finish(alreadyHidden = true) },
         sheetState = sheet,
         containerColor = palette.raised,
         contentColor = palette.text,
@@ -550,7 +606,12 @@ private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
             Text(stringResource(Res.string.setup_headsup_subline), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
             Spacer(Modifier.height(20.dp))
             HeadsUpChoices(selected = moment.headsUp, colour = colour) { choice ->
-                scope.launch {
+                // Closing waits for the save in hand; a pick from here on wouldn't be waited for.
+                if (closing) return@HeadsUpChoices
+                picked = choice
+                val previous = saving
+                saving = scope.launch {
+                    previous?.join()
                     failed = try {
                         services.moments.update(moment.copy(headsUp = choice))
                         false
@@ -570,10 +631,39 @@ private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
                 )
             }
             Spacer(Modifier.height(20.dp))
-            PrimaryButton(stringResource(Res.string.action_done), onClick = {
-                scope.launch { sheet.hide() }.invokeOnCompletion { onClose() }
-            }, colour = colour)
+            PrimaryButton(stringResource(Res.string.action_done), onClick = { finish(alreadyHidden = false) }, colour = colour)
         }
+    }
+}
+
+/** Holds the latest way to close "Remind me", for the sheet state's callback made before it. */
+private class Closer {
+    var request: () -> Unit = {}
+}
+
+/**
+ * Closes "Remind me" without skipping its slide. A save tells every screen that the moments
+ * changed, and the work that follows on the main thread can outlast the slide: if it landed during
+ * the slide, the slide was skipped and the sheet simply vanished (issue #28). So a save still in
+ * hand is finished first, the screens get [catchUp] to take it in, and only then does the sheet
+ * [slideAway]. It always ends with [close], even if the slide is cut short.
+ */
+internal suspend fun closeRemindMe(
+    saving: Job?,
+    catchUp: suspend () -> Unit,
+    slideAway: suspend () -> Unit,
+    close: () -> Unit,
+) {
+    try {
+        if (saving != null) {
+            saving.join()
+            catchUp()
+        }
+        slideAway()
+    } finally {
+        // Even when the slide is cut short (a finger on the sheet stops it), so the sheet never
+        // stays behind, invisible, catching touches.
+        close()
     }
 }
 
