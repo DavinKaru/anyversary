@@ -14,7 +14,50 @@ import androidx.compose.foundation.layout.WindowInsets
 import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
 import io.github.davinkaru.anyversary.resources.moment_edit
 import io.github.davinkaru.anyversary.resources.moment_back_home
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.foundation.layout.IntrinsicSize
+import androidx.compose.foundation.layout.width
+import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.PointerEvent
+import androidx.compose.ui.input.pointer.PointerEventPass
+import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
+import androidx.compose.ui.input.pointer.changedToUpIgnoreConsumed
+import androidx.compose.ui.node.CompositionLocalConsumerModifierNode
+import androidx.compose.ui.node.ModifierNodeElement
+import androidx.compose.ui.node.PointerInputModifierNode
+import androidx.compose.ui.node.currentValueOf
+import androidx.compose.ui.platform.LocalViewConfiguration
+import androidx.compose.ui.unit.IntSize
+import io.github.davinkaru.anyversary.ui.components.LocalSharedTransitionScope
+import io.github.davinkaru.anyversary.ui.components.frostedBackdrop
+import io.github.davinkaru.anyversary.ui.components.rememberFrostedBars
+import io.github.davinkaru.anyversary.resources.moment_remind_me
+import io.github.davinkaru.anyversary.resources.moment_share
+import io.github.davinkaru.anyversary.ui.components.SecondaryButton
+import io.github.davinkaru.anyversary.ui.components.LocalScreenTransitionScope
+import io.github.davinkaru.anyversary.ui.navigation.LocalPageChange
+import io.github.davinkaru.anyversary.ui.navigation.Screen
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -169,14 +212,108 @@ fun MomentScreen(
         label = "deck background",
     )
 
+    // The bar acts on the moment showing. Paging onto a remembrance, it fades out still showing
+    // the last moment it served, so it never flashes another colour on the way.
+    var lastShown by remember { mutableStateOf<Moment?>(null) }
+    val barMoment = current?.takeIf { it.kind != MomentKind.REMEMBRANCE } ?: lastShown
+    SideEffect { if (barMoment != lastShown) lastShown = barMoment }
+    // The bar's height as last laid out (kept while it's hidden), read by each page as it's laid
+    // out. Measured afresh when the text size changes.
+    val fontScale = LocalDensity.current.fontScale
+    val barHeight = remember(fontScale) { mutableIntStateOf(0) }
+    val barRoom: () -> Int = remember(barHeight) { { barHeight.intValue } }
+    // At the largest text sizes the bar would take more than a third of the screen: then the
+    // buttons go back under the card and scroll with it.
+    var deckHeight by remember { mutableIntStateOf(0) }
+    val inline by remember(barHeight) { derivedStateOf { deckHeight > 0 && barHeight.intValue * 3 > deckHeight } }
+
+    // The header is frosted glass over the deck, as on home: the card scrolls up under it, blurred.
+    val frost = rememberFrostedBars()
+    var underHeader by remember { mutableStateOf(false) }
+    val headerRoom: () -> Int = remember(frost) { { frost.headerBottom.toInt() } }
+
     fun turnTo(page: Int) {
         scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
     }
 
-    // The page runs to the bottom edge, behind the home indicator or gesture bar; each card's
-    // scrolling content keeps clear of it, so the card doesn't end in a band above it.
-    Column(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The page runs to every edge. The cards scroll up under the header, frosted glass as on home,
+    // and down under the bar, behind the home indicator or gesture bar; each card's scrolling
+    // content keeps clear of both, so its first and last rows can always be read.
+    // The header is measured first, in the same pass, so the cards start below it from the very first
+    // frame (the card growing in from home takes its place from that frame).
+    Layout(
+        modifier = Modifier.fillMaxSize().background(background),
+        content = {
+        // Only the card scrolls: "Share moment" and "Remind me" sit in one bar for the whole deck,
+        // fixed at the bottom, and the cards slide and scroll beneath it.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .onSizeChanged { deckHeight = it.height }
+                .frostedBackdrop(frost),
+        ) {
+            HorizontalPager(
+                state = pager,
+                key = { ids[it] },
+                // The card is read first, then the bar.
+                modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                val moment = byId[ids[page]]
+                // A remembrance's card is quiet: no haptics.
+                if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
+                    MomentCardPage(
+                        moment = moment,
+                        today = today,
+                        engine = engine,
+                        // The milestone defaults are a key, so the card follows a change in settings.
+                        defaults = settings.milestones,
+                        onRemindMe = { reminding = moment.id },
+                        onShare = { onShare(moment.id) },
+                        // Only the card on show takes the parts travelling in from home.
+                        shared = page == pager.currentPage,
+                        headerRoom = headerRoom,
+                        // A remembrance has no buttons, so no bar to make room for.
+                        barRoom = barRoom.takeIf { !inline && moment.kind != MomentKind.REMEMBRANCE },
+                        // The page showing says whether its card has scrolled under the header.
+                        onUnderHeader = if (page == pager.currentPage) { under -> underHeader = under } else null,
+                    )
+                }
+            }
+            if (!inline) MomentBar(
+                moment = barMoment,
+                visible = current != null && current.kind != MomentKind.REMEMBRANCE,
+                fog = { background },
+                onShare = { barMoment?.let { onShare(it.id) } },
+                onRemindMe = { reminding = barMoment?.id },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { if (it.height > 0) barHeight.intValue = it.height }
+                    .semantics { isTraversalGroup = true },
+            )
+        }
+        val glass = background
+        val edge = palette.text.copy(alpha = 0.09f)
+        // The glass's edge shows only while the card is under it: at rest the header is seamless.
+        val edgeShows = animateFloatAsState(if (underHeader) 1f else 0f, motionSpec(tween(150)), label = "header edge")
+        Row(
+            Modifier
+                .fillMaxWidth()
+                // Read before the card.
+                .semantics { isTraversalGroup = true; traversalIndex = -1f }
+                // The glass takes every touch on it, so a tap on the header never reaches the card
+                // scrolled beneath it.
+                .pointerInput(Unit) { }
+                // The page's own tint, deepening toward the header's edge as home's glass does.
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(listOf(glass.copy(alpha = 0.5f), glass.copy(alpha = 0.85f))))
+                    if (edgeShows.value > 0f) drawLine(edge.copy(alpha = edge.alpha * edgeShows.value), Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx())
+                }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(stringResource(Res.string.moment_back_home), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.weight(1f))
             val page = pager.currentPage
@@ -206,33 +343,175 @@ fun MomentScreen(
             val showing = ids.getOrNull(page)
             IconButton(stringResource(Res.string.moment_edit), { showing?.let { onEdit(MomentId(it)) } }, circle = true) { EditGlyph(palette.text, Modifier.size(18.dp)) }
         }
-        HorizontalPager(
-            state = pager,
-            key = { ids[it] },
-            modifier = Modifier.weight(1f),
-            verticalAlignment = Alignment.Top,
-        ) { page ->
-            val moment = byId[ids[page]]
-            // A remembrance's card is quiet: no haptics.
-            if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
-                MomentCardPage(
-                    moment = moment,
-                    today = today,
-                    engine = engine,
-                    // The milestone defaults are a key, so the card follows a change in settings.
-                    defaults = settings.milestones,
-                    onRemindMe = { reminding = moment.id },
-                    onShare = { onShare(moment.id) },
-                    // Only the card on show takes the parts travelling in from home.
-                    shared = page == pager.currentPage,
-                )
-            }
+        },
+    ) { (deck, header), constraints ->
+        val headerPlaced = header.measure(constraints.copy(minHeight = 0))
+        frost.headerBottom = headerPlaced.height.toFloat()
+        val deckPlaced = deck.measure(constraints)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            deckPlaced.place(0, 0)
+            // Over the deck: the glass the card scrolls under.
+            headerPlaced.place(0, 0)
         }
     }
 
     reminding?.let { id -> byId[id.value] }?.let { moment ->
         QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) { RemindMeSheet(moment, onClose = { reminding = null }) }
     }
+}
+
+/**
+ * The deck's bar, fixed at the bottom: "Share moment" and "Remind me" for [moment], side by side as
+ * they were under the card. No panel and no edge: the card scrolls under a fog of the page's own
+ * colour ([fog], read as it's drawn, so a change of colour between moments only redraws it), clear
+ * at its top and solid by the time it reaches the buttons, so the card fades into the page and
+ * nothing shows through the outlined "Remind me". A plain fade rather than the home screen's blurred
+ * glass: a blur here would be redrawn every frame the card scrolls, pages or plays its illustration.
+ * The bar sits above the home indicator or gesture bar and runs behind it. It fades out for a
+ * remembrance, which has no buttons.
+ */
+@OptIn(ExperimentalSharedTransitionApi::class)
+@Composable
+private fun MomentBar(
+    moment: Moment?,
+    visible: Boolean,
+    fog: () -> Color,
+    onShare: () -> Unit,
+    onRemindMe: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    val reduced = LocalReducedMotion.current
+    val rise = with(LocalDensity.current) { BarRise.roundToPx() }
+    // The button follows the moment's colour as the page's tint does.
+    val colour by animateColorAsState(moment?.colour?.toColor() ?: palette.text, motionSpec(tween(300)), label = "bar colour")
+    // Opening a moment from home, the card grows from its tile above everything else on screen, so
+    // the bar waits until it has landed (the change of page and any shared move both over) and then
+    // fades in. Going back home it leaves first, so it's never under the shrinking card either; a
+    // back swipe moves it as far as the finger has gone, so a cancelled swipe brings it back. To and
+    // from any other page (settings, the share card) it slides with the page.
+    val screen = LocalScreenTransitionScope.current
+    val pages = LocalPageChange.current
+    val growing = pages != null && betweenHomeAndMoment(pages.currentState, pages.targetState)
+    val cardLanding = pages?.targetState is Screen.Moment &&
+        (growing || LocalSharedTransitionScope.current?.isTransitionActive == true)
+    val leaving = if (screen == null || reduced || !growing) {
+        Modifier
+    } else {
+        with(screen) { Modifier.animateEnterExit(enter = EnterTransition.None, exit = fadeOut(tween(BAR_LEAVE_MILLIS))) }
+    }
+    AnimatedVisibility(
+        visible = visible && moment != null && !cardLanding,
+        modifier = modifier.then(leaving),
+        // Arriving, it fades in gently rather than snapping in after the card has settled.
+        enter = if (reduced) EnterTransition.None else fadeIn(tween(BAR_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)),
+        exit = if (reduced) ExitTransition.None else fadeOut(tween(BAR_FADE_MILLIS)),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .drawBehind {
+                    val fog = fog()
+                    // Clear at the top, solid from where the buttons begin down to the screen's edge.
+                    drawRect(
+                        Brush.verticalGradient(
+                            0f to fog.copy(alpha = 0f),
+                            0.5f to fog.copy(alpha = 0.7f),
+                            1f to fog,
+                            startY = 0f,
+                            endY = BarFade.toPx(),
+                        ),
+                    )
+                },
+        ) {
+            // Beside and below the buttons, a tap never reaches the card hidden under the fog; a
+            // swipe or scroll that starts there still turns the page or scrolls the card.
+            Spacer(Modifier.matchParentSize().padding(top = BarFade).keepTapsOffTheCard())
+            Column(
+                Modifier
+                    .fillMaxWidth()
+                    // The buttons rise a little into place as the fog fades in under them.
+                    .then(
+                        if (reduced) {
+                            Modifier
+                        } else {
+                            Modifier.animateEnterExit(
+                                enter = slideInVertically(tween(BAR_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)) { rise },
+                                exit = ExitTransition.None,
+                            )
+                        },
+                    )
+                    .padding(top = BarFade)
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                    .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
+            ) {
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    // While it fades out onto a remembrance, its buttons no longer act.
+                    PrimaryButton(stringResource(Res.string.moment_share), onClick = { if (visible) onShare() }, colour = colour, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = { if (visible) onRemindMe() }, modifier = Modifier.width(IntrinsicSize.Max))
+                }
+            }
+        }
+    }
+}
+
+/** Whether a change of page is a moment opening from home (Timeline or Tiles), or going back there. */
+private fun betweenHomeAndMoment(from: Any?, to: Any?): Boolean =
+    (from as? Screen)?.isHomeTab == true && to is Screen.Moment || from is Screen.Moment && (to as? Screen)?.isHomeTab == true
+
+/** How far the fog fades in above the buttons: clear at its top edge, solid at the buttons. */
+private val BarFade = 36.dp
+private const val BAR_FADE_MILLIS = 200
+
+/** Arriving, the bar fades in over 360 ms and its buttons rise 16 dp, slowing as they land. */
+private const val BAR_ARRIVE_MILLIS = 360
+private val BarRise = 16.dp
+
+/** Going back home, the bar is gone within the first 90 ms, well before the card shrinks onto its tile. */
+private const val BAR_LEAVE_MILLIS = 90
+
+/**
+ * Takes the taps that land on it and lets everything else through: it shares each touch with the
+ * card beneath, and when the finger lifts without having moved (a tap), it uses that up before the
+ * card sees it. A drag goes on to the card untouched, so it still scrolls and pages.
+ */
+private fun Modifier.keepTapsOffTheCard(): Modifier = this then KeepTapsOffTheCard
+
+private object KeepTapsOffTheCard : ModifierNodeElement<KeepTapsNode>() {
+    override fun create() = KeepTapsNode()
+    override fun update(node: KeepTapsNode) = Unit
+    override fun hashCode(): Int = "KeepTapsOffTheCard".hashCode()
+    override fun equals(other: Any?): Boolean = other === this
+}
+
+private class KeepTapsNode : Modifier.Node(), PointerInputModifierNode, CompositionLocalConsumerModifierNode {
+    private var down: Offset? = null
+    private var moved = false
+
+    override fun onPointerEvent(pointerEvent: PointerEvent, pass: PointerEventPass, bounds: IntSize) {
+        // First, before the card underneath has its turn.
+        if (pass != PointerEventPass.Initial) return
+        val slop = currentValueOf(LocalViewConfiguration).touchSlop
+        pointerEvent.changes.forEach { change ->
+            when {
+                change.changedToDownIgnoreConsumed() -> {
+                    down = change.position
+                    moved = false
+                }
+                change.changedToUpIgnoreConsumed() -> {
+                    if (!moved) change.consume()
+                    down = null
+                }
+                else -> down?.let { if ((change.position - it).getDistance() > slop) moved = true }
+            }
+        }
+    }
+
+    override fun onCancelPointerInput() {
+        down = null
+        moved = false
+    }
+
+    override fun sharePointerInputWithSiblings(): Boolean = true
 }
 
 /**
