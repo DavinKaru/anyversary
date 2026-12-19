@@ -248,8 +248,10 @@ private fun PreviewCard(moment: Moment, chosen: String?, colour: Color) {
     val services = LocalAppServices.current
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val count = remember(moment) {
-        val sentence = MomentCards.build(moment, services.reminders.milestones, services.reminders.today()).sentence
-        listOf(sentence.number, sentence.rest).filter { it.isNotEmpty() }.joinToString(" ")
+        val card = MomentCards.build(moment, services.reminders.milestones, services.reminders.today())
+        val sentence = card.sentence
+        // A remembrance in its first year has no count: "Remembered since 6 October 2026".
+        if (card.firstYear) sentence.sentence else listOf(sentence.number, sentence.rest).filter { it.isNotEmpty() }.joinToString(" ")
     }
     val shape = RoundedCornerShape(24.dp)
     Box(

@@ -29,6 +29,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -53,6 +54,7 @@ import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.home_celebrate
 import io.github.davinkaru.anyversary.resources.home_open_moment
+import io.github.davinkaru.anyversary.resources.home_remembered_since
 import io.github.davinkaru.anyversary.resources.home_remembering
 import io.github.davinkaru.anyversary.resources.home_today
 import io.github.davinkaru.anyversary.ui.components.focusRing
@@ -141,6 +143,8 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val label = stringResource(if (today) Res.string.home_celebrate else Res.string.home_open_moment)
     val count = tile.countNow
     val counted = when {
+        // A remembrance in its first year shows the date it's remembered since, not a count.
+        tile.firstYear -> null
         today -> tile.next?.let { next -> next.value?.let { MomentWording.count(next.unit, it) } }
         count != null -> MomentWording.count(tile.countUnit, count)
         else -> null
@@ -152,6 +156,7 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val small = MaterialTheme.typography.bodySmall.copy(fontSize = TileGeometry.SMALL_SIZE.sp, lineHeight = TileGeometry.SMALL_LINE.sp)
     val todayWord = stringResource(Res.string.home_today)
     val rememberingWord = stringResource(Res.string.home_remembering)
+    val sinceWord = stringResource(Res.string.home_remembered_since)
     val id = if (remembrance) moment.illustrationId ?: "sprig" else moment.illustrationId
     val outline = remember(id, tile.size) { TileOutlines.of(id, tile.size) }
     val nextText = when {
@@ -181,7 +186,7 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
             // past the edge of the list still reads whole: title, count, next milestone. Today's
             // reads its title, "Today" and the count (its last line says the same again).
             .clearAndSetSemantics {
-                contentDescription = listOfNotNull(
+                contentDescription = if (tile.firstYear) MomentWording.rememberedSinceTile(moment) else listOfNotNull(
                     moment.title,
                     when {
                         today -> todayWord
@@ -221,7 +226,24 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                 }
             }
         },
-        number = if (number == null) null else slot {
+        number = if (tile.firstYear) {
+            slot {
+                // "since 6 October 2026", in the count's place and size, shrinking to fit as a count does.
+                Row(Modifier.fitWidth()) {
+                    Text(sinceWord, style = small, color = quiet, maxLines = 1, modifier = Modifier.alignByBaseline())
+                    Spacer(Modifier.width(TileGeometry.UNIT_GAP.dp))
+                    Text(
+                        MomentWording.date(moment),
+                        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = TileGeometry.countSize(tile.size, single).sp, lineHeight = 1.em),
+                        color = numberColour,
+                        maxLines = 1,
+                        softWrap = false,
+                        // Only the date grows into the card's date as the moment opens.
+                        modifier = Modifier.alignByBaseline().sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+                    )
+                }
+            }
+        } else if (number == null) null else slot {
             Text(
                 number,
                 style = TextStyle(
