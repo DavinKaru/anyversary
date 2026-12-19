@@ -31,6 +31,7 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import io.github.davinkaru.anyversary.ui.screens.HomeBuilds
 import io.github.davinkaru.anyversary.core.perspective.FactLibrary
 import io.github.davinkaru.anyversary.core.perspective.RemembranceQuotes
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
@@ -63,6 +64,9 @@ class AppServices(
     /** The app's version, for About ("1.0"). */
     val version: String,
 ) {
+    /** Home's tiles and timeline, built off the main thread and kept for the life of the app. */
+    val home: HomeBuilds = HomeBuilds()
+
     /**
      * Opens the reminder test screen. Set by debug builds only (Android's debug source set, iOS's
      * `#if DEBUG` Swift), so a release build never has it and Settings shows no way in.

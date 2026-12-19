@@ -23,9 +23,6 @@ import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.ui.geometry.Offset
-import kotlinx.coroutines.withContext
-import kotlinx.coroutines.Dispatchers
-import io.github.davinkaru.anyversary.core.home.TimelineSections
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.produceState
@@ -84,7 +81,6 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.LocalAppServices
-import io.github.davinkaru.anyversary.core.home.HomeTiles
 import io.github.davinkaru.anyversary.core.home.HomeTimeline
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
@@ -138,21 +134,31 @@ fun HomeScreen(
     val bars = rememberFrostedBars()
     val density = LocalDensity.current
 
+    // Home is composed afresh each time it comes back into view, and its own moments arrive a few
+    // frames later; until then it starts from the ones its tiles and timeline were last built from,
+    // so a closing card always finds its tile or row (HomeBuilds).
+    val builds = services.home
     val loaded = (moments as? MomentsState.Loaded)?.moments
+        ?: (moments as? MomentsState.Loading)?.let { builds.tiles.value?.inputs?.moments ?: builds.timeline.value?.inputs?.moments }
     val engine = reminders.milestones
     // The milestone defaults are a key: changing them in settings redraws home on the way back.
+    val inputs = loaded?.let { HomeInputs(it, today, settings.milestones) }
     // The timeline starts a year ahead and reaches further each time it's scrolled near the top.
-    // Built off the main thread: a century of milestones for every moment is real work.
+    // Both are built off the main thread (a century of milestones for every moment is real work),
+    // usually ahead of time; until a new one arrives, the last one stays.
     var horizonDays by rememberSaveable { mutableIntStateOf(HomeTimeline.HORIZON_DAYS) }
     // Kept with the reach it was built for, so a wider one is asked for only once the last has arrived.
-    val built by produceState<Pair<Int, TimelineSections>?>(null, loaded, today, settings.milestones, horizonDays) {
-        val moments = loaded ?: return@produceState
+    val built by produceState(builds.timelineFor(inputs, horizonDays)?.let { horizonDays to it }, inputs, horizonDays) {
+        val key = inputs ?: return@produceState
         val reach = horizonDays
-        value = reach to withContext(Dispatchers.Default) { HomeTimeline.build(moments, engine, today, reach) }
+        value = reach to builds.buildTimeline(key, engine, reach)
     }
     val timeline = built?.second
     val builtReach = built?.first ?: horizonDays
-    val tiles = remember(loaded, today, settings.milestones) { loaded?.let { HomeTiles.build(it, engine, today) } }
+    val tiles by produceState(builds.tilesFor(inputs), inputs) {
+        val key = inputs ?: return@produceState
+        value = builds.buildTiles(key, engine)
+    }
 
     // The splash holds until the tab it opens on can be drawn, then the launch plays over it.
     val launch = LocalLaunch.current

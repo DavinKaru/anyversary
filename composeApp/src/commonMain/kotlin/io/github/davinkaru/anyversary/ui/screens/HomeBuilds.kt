@@ -1,0 +1,66 @@
+/*
+ * This Source Code Form is subject to the terms of the Mozilla Public
+ * License, v. 2.0. If a copy of the MPL was not distributed with this
+ * file, You can obtain one at https://mozilla.org/MPL/2.0/.
+ */
+
+package io.github.davinkaru.anyversary.ui.screens
+
+import io.github.davinkaru.anyversary.core.home.HomeTile
+import io.github.davinkaru.anyversary.core.home.HomeTiles
+import io.github.davinkaru.anyversary.core.home.HomeTimeline
+import io.github.davinkaru.anyversary.core.home.TimelineSections
+import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
+import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
+import io.github.davinkaru.anyversary.core.moment.Moment
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.withContext
+import kotlinx.datetime.LocalDate
+
+/** What home's tiles and timeline are built from. */
+data class HomeInputs(val moments: List<Moment>, val today: LocalDate, val rules: MilestoneRules)
+
+/**
+ * Home's tiles and timeline, built off the main thread and kept for the life of the app.
+ *
+ * Home is composed afresh each time it comes back into view (after a moment's card, say), and its
+ * moments arrive a few frames later. Without these it would have nothing to draw on its first
+ * frames, so the tile or row a closing card travels back to could be missing. Home starts from the
+ * last ones built, and builds new ones off the main thread when its moments or settings change.
+ */
+class HomeBuilds {
+    /** The tiles, with what they were built from. */
+    class Tiles(val inputs: HomeInputs, val tiles: List<HomeTile>)
+
+    /** The timeline, with what it was built from and how far ahead it reaches. */
+    class Timeline(val inputs: HomeInputs, val reach: Int, val sections: TimelineSections)
+
+    private val _tiles = MutableStateFlow<Tiles?>(null)
+    private val _timeline = MutableStateFlow<Timeline?>(null)
+
+    /** The latest tiles built, for any inputs. */
+    val tiles: StateFlow<Tiles?> = _tiles.asStateFlow()
+
+    /** The latest timeline built, for any inputs and reach. */
+    val timeline: StateFlow<Timeline?> = _timeline.asStateFlow()
+
+    /** The tiles for [inputs], if they're the ones built last. */
+    fun tilesFor(inputs: HomeInputs?): List<HomeTile>? = _tiles.value?.takeIf { it.inputs == inputs }?.tiles
+
+    /** The timeline for [inputs] reaching [reach] days ahead, if it's the one built last. */
+    fun timelineFor(inputs: HomeInputs?, reach: Int): TimelineSections? =
+        _timeline.value?.takeIf { it.inputs == inputs && it.reach == reach }?.sections
+
+    /** The tiles for [inputs]: the ones built last if they match, otherwise built now, off the main thread. */
+    suspend fun buildTiles(inputs: HomeInputs, engine: MilestoneEngine): List<HomeTile> =
+        tilesFor(inputs) ?: withContext(Dispatchers.Default) { HomeTiles.build(inputs.moments, engine, inputs.today) }
+            .also { _tiles.value = Tiles(inputs, it) }
+
+    /** The timeline for [inputs] reaching [reach] days ahead, like [buildTiles]. */
+    suspend fun buildTimeline(inputs: HomeInputs, engine: MilestoneEngine, reach: Int): TimelineSections =
+        timelineFor(inputs, reach) ?: withContext(Dispatchers.Default) { HomeTimeline.build(inputs.moments, engine, inputs.today, reach) }
+            .also { _timeline.value = Timeline(inputs, reach, it) }
+}
