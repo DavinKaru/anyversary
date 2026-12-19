@@ -118,6 +118,7 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(20.dp))
                     .background(palette.raised)
+                    .border(1.dp, palette.hairline, RoundedCornerShape(20.dp))
                     .padding(20.dp)
                     .semantics { liveRegion = LiveRegionMode.Polite },
             ) {
