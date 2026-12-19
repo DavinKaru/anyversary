@@ -24,8 +24,9 @@ import kotlin.test.fail
  * Every illustration's drawn area is read from the converted drawings ([DrawnAreas]: every shape it
  * paints, and on today's tile every pose of its motion) and placed in every size of tile as the app
  * places it. [TilePlanner] then lays out words of every shape around it: short and long titles,
- * counts of no digits (a moment with no year) and of 1 to 6 digits, next milestones of one or many
- * lines, at text sizes from Android's smallest to iOS's largest, in two columns and one, on phones
+ * no count, counts of 1 to 6 digits, a birthday without a year's date ("31" over "September"),
+ * next milestones of one or many lines (and "Every year", which even a small tile shows), at
+ * text sizes from Android's smallest to iOS's largest, in two columns and one, on phones
  * from 320 to 430 dp wide, at the tile's own height and in a taller row. No block of words may come
  * within [MARGIN] of the ink. The check uses the drawn area itself, finely, not the rounded
  * [TileOutlines] table the planner reads, so it also proves the table errs on the side of more ink.
@@ -118,17 +119,26 @@ class TileWordsClearOfArtTest {
         val badge = size == TileSize.LARGE || size == TileSize.WIDE
         val titleRow = max(TileGeometry.TITLE_LINE, if (badge) TileGeometry.BADGE_LINE else 0f) * fontScale
         val titles = listOf("short title" to 70f, "long title" to 900f).map { (n, w) -> n to w * fontScale + if (badge) 80f * fontScale else 0f }
-        val counts = listOf<Pair<String, Int?>>("no year" to null, "1 digit" to 1, "4 digits" to 4, "6 digits" to 6)
-        val nexts = if (TileGeometry.showsNext(size, single)) listOf("short next" to 9, "long next" to 28) else listOf("no next" to 0)
+        // A count's digits and its unit's width in ems of the small text: "days", or a birthday
+        // without a year's month ("31" "September"). "No count" is a moment with nothing to count.
+        val counts = listOf<Triple<String, Int?, Float>>(
+            Triple("no count", null, 0f), Triple("1 digit", 1, 2.3f), Triple("4 digits", 4, 2.3f), Triple("6 digits", 6, 2.3f),
+            Triple("every-year date", 2, 5.2f),
+        )
+        val nexts = buildList {
+            if (TileGeometry.showsNext(size, single)) addAll(listOf("short next" to 9, "long next" to 30)) else add("no next" to 0)
+            // A birthday without a year: "Every year" even on a small tile.
+            if (size != TileSize.WIDE) add("every year" to 10)
+        }
         for ((titleName, titleWidth) in titles) {
-            for ((countName, digits) in counts) {
+            for ((countName, digits, unitEms) in counts) {
                 for ((nextName, chars) in nexts) {
                     val count = digits?.let {
                         val commas = (it - 1) / 3
                         TileWords.Count(
                             numberWidth = (it * 0.67f + commas * 0.34f) * countSize,
                             numberHeight = countSize,
-                            unitWidth = 2.3f * small,
+                            unitWidth = unitEms * small,
                             unitHeight = TileGeometry.SMALL_LINE * fontScale,
                             minScale = TileGeometry.MIN_COUNT / TileGeometry.countSize(size, single),
                         )
