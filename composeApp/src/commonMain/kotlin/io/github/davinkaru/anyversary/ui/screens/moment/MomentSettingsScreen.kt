@@ -125,8 +125,6 @@ import io.github.davinkaru.anyversary.resources.moment_row_quote
 import io.github.davinkaru.anyversary.resources.moment_years
 import io.github.davinkaru.anyversary.resources.settings_milestones_row
 import io.github.davinkaru.anyversary.resources.setup_headsup_day
-import io.github.davinkaru.anyversary.resources.setup_headsup_headline
-import io.github.davinkaru.anyversary.resources.setup_headsup_subline
 import io.github.davinkaru.anyversary.resources.setup_headsup_week
 import io.github.davinkaru.anyversary.resources.setup_owner_mine
 import io.github.davinkaru.anyversary.resources.setup_owner_ours
@@ -159,7 +157,7 @@ import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
 
 /** The parts of moment settings, each a page of its own. */
-private enum class SettingsPage { MAIN, KIND, DETAILS, ILLUSTRATION, HEADS_UP, MILESTONES }
+private enum class SettingsPage { MAIN, KIND, DETAILS, ILLUSTRATION, MILESTONES }
 
 /** Keeps the moment being changed through rotation and process death, as the moments file writes it. */
 private val EditedSaver = Saver<Moment?, String>(
@@ -197,6 +195,8 @@ fun MomentSettingsScreen(
     var draft by remember { mutableStateOf<MomentDraft?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
+    // The heads-up is picked in the "Remind me" sheet, as on the moment's card, over the list.
+    var remindMe by rememberSaveable { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
 
     val moment = edited
@@ -254,6 +254,7 @@ fun MomentSettingsScreen(
                     page = next
                 },
                 onChange = { edited = it },
+                onHeadsUp = { remindMe = true },
                 onDelete = { confirmDelete = true },
             )
             SettingsPage.KIND -> SubPage(onBack = { page = SettingsPage.MAIN }) {
@@ -283,24 +284,6 @@ fun MomentSettingsScreen(
                     page = SettingsPage.MAIN
                 },
             )
-            SettingsPage.HEADS_UP -> SubPage(onBack = { page = SettingsPage.MAIN }) {
-                Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 16.dp)) {
-                    Text(
-                        stringResource(Res.string.setup_headsup_headline),
-                        style = MaterialTheme.typography.headlineMedium,
-                        color = palette.text,
-                        modifier = Modifier.focusOnOpen().semantics { heading() },
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(stringResource(Res.string.setup_headsup_subline), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
-                    Spacer(Modifier.height(24.dp))
-                    HeadsUpChoices(moment.headsUp, if (moment.kind == MomentKind.REMEMBRANCE) palette.text else colour) {
-                        edited = moment.copy(headsUp = it)
-                    }
-                    Spacer(Modifier.height(24.dp))
-                    PrimaryButton(stringResource(Res.string.action_done), onClick = { page = SettingsPage.MAIN }, colour = colour)
-                }
-            }
             SettingsPage.MILESTONES -> MomentMilestones(
                 moment,
                 onBack = { page = SettingsPage.MAIN },
@@ -311,6 +294,12 @@ fun MomentSettingsScreen(
     }
     } }
 
+    if (remindMe) {
+        // Changes the edited moment, like every other row: saved with Save, and the row shows it at once.
+        QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
+            RemindMeSheet(moment, onClose = { remindMe = false }, onChoose = { edited = moment.copy(headsUp = it) })
+        }
+    }
     if (confirmDelete) {
         Confirm(
             title = stringResource(Res.string.moment_delete_title, moment.title),
@@ -369,6 +358,7 @@ private fun MainPage(
     onSave: () -> Unit,
     onOpen: (SettingsPage) -> Unit,
     onChange: (Moment) -> Unit,
+    onHeadsUp: () -> Unit,
     onDelete: () -> Unit,
 ) {
     val services = LocalAppServices.current
@@ -422,7 +412,7 @@ private fun MainPage(
                     thumbnail = illustration?.let { info -> @Composable { Illustration(info.id, colour, Modifier.size(30.dp).clearAndSetSemantics { }, still = true) } },
                 ) { onOpen(SettingsPage.ILLUSTRATION) }
                 RowDivider()
-                SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp)) { onOpen(SettingsPage.HEADS_UP) }
+                SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp), onClick = onHeadsUp)
                 if (moment.kind == MomentKind.REMEMBRANCE) {
                     RowDivider()
                     SwitchRow(stringResource(Res.string.moment_row_quote), moment.remembranceQuotes) { onChange(moment.copy(remembranceQuotes = it)) }

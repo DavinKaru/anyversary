@@ -516,11 +516,12 @@ private class KeepTapsNode : Modifier.Node(), PointerInputModifierNode, Composit
 
 /**
  * "Remind me": the moment's heads-up, changed and saved on the spot. Every big milestone is
- * always marked on the day; a heads-up adds a note a day or a week before.
+ * always marked on the day; a heads-up adds a note a day or a week before. With [onChoose] (the
+ * moment's settings, which save everything together), a choice goes there instead of being saved.
  */
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
+internal fun RemindMeSheet(moment: Moment, onClose: () -> Unit, onChoose: ((HeadsUp) -> Unit)? = null) {
     val services = LocalAppServices.current
     val scope = rememberCoroutineScope()
     val sheet = rememberModalBottomSheetState(skipPartiallyExpanded = true)
@@ -550,6 +551,7 @@ private fun RemindMeSheet(moment: Moment, onClose: () -> Unit) {
             Text(stringResource(Res.string.setup_headsup_subline), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
             Spacer(Modifier.height(20.dp))
             HeadsUpChoices(selected = moment.headsUp, colour = colour) { choice ->
+                if (onChoose != null) return@HeadsUpChoices onChoose(choice)
                 scope.launch {
                     failed = try {
                         services.moments.update(moment.copy(headsUp = choice))
