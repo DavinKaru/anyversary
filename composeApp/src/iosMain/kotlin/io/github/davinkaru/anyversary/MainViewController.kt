@@ -17,6 +17,7 @@ import io.github.davinkaru.anyversary.reminders.IosNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTapDelegate
 import io.github.davinkaru.anyversary.reminders.Reminders
 import io.github.davinkaru.anyversary.settings.AppPreferences
+import io.github.davinkaru.anyversary.ui.DebugLaunch
 import kotlinx.cinterop.ExperimentalForeignApi
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
@@ -59,6 +60,16 @@ fun startAnyversary() = IosServices.start()
 @Suppress("unused") // Called from Swift, in debug builds only.
 fun enableDebugTools(open: () -> Unit) {
     IosServices.services.openDebugTools = open
+}
+
+/**
+ * Debug builds only, from `#if DEBUG` Swift, before [MainViewController]: where the app opens, for
+ * screenshots and recordings. [startTab] is "tiles" or "timeline"; [openMoment] is a moment's id,
+ * whose card opens over home. Release builds never call it.
+ */
+@Suppress("unused") // Called from Swift, in debug builds only.
+fun debugLaunch(startTab: String?, openMoment: String?) {
+    DebugLaunch.set(startTab, openMoment)
 }
 
 /** The app-wide objects on iOS, built once. */
