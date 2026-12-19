@@ -114,15 +114,23 @@ extension AnyversaryUITestCase {
             .map(\.label)
     }
 
-    /// Scrolls the page gently (up, then back down if needed) until `element` can be tapped.
+    /// Whether `element`'s middle is on screen, clear of home's header and its bottom bar. A tile
+    /// below the bottom edge can still report itself hittable, so that alone isn't enough.
+    func isInView(_ element: XCUIElement) -> Bool {
+        guard element.exists, element.isHittable else { return false }
+        let middle = element.frame.midY, height = app.frame.height
+        return middle > height * 0.23 && middle < height * 0.84
+    }
+
+    /// Scrolls the page gently (up, then back down if needed) until `element` is in view.
     @discardableResult
     func scrollIntoView(_ element: XCUIElement, maxSwipes: Int = 12) -> XCUIElement {
-        if element.exists && element.isHittable { return element }
+        if isInView(element) { return element }
         for direction in [true, false] {
             for _ in 0..<maxSwipes {
                 if direction { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
                 settle(0.5)
-                if element.exists && element.isHittable { return element }
+                if isInView(element) { return element }
             }
         }
         XCTFail("Couldn't scroll \(element) into view")
