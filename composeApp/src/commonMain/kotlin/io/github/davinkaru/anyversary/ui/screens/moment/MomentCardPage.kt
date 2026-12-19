@@ -14,10 +14,13 @@ import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.layout.boundsInRoot
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.offset
 import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.gestures.BringIntoViewSpec
 import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import androidx.compose.ui.layout.onGloballyPositioned
 import io.github.davinkaru.anyversary.ui.components.CardClip
@@ -171,6 +174,10 @@ private val MIN_NUMBER_SIZE = 48.sp
  * the ways of counting, the perspective deck and what's coming up). The page scrolls when the card
  * is taller than the screen.
  *
+ * The deck's header is glass over the page: [headerRoom] gives its height in pixels, and the page
+ * starts below it, so the card scrolls up under it. [onUnderHeader] (on the page showing) hears
+ * whether anything has scrolled under the header, so its edge shows only then.
+ *
  * "Share moment" and "Remind me" usually sit in the deck's bar, fixed at the bottom of the screen:
  * then [barRoom] gives the bar's height in pixels, and the page ends with that much room so the
  * card's last row scrolls fully clear of it. With no bar (null), they sit side by side below the
@@ -187,23 +194,30 @@ internal fun MomentCardPage(
     onRemindMe: () -> Unit,
     onShare: () -> Unit,
     shared: Boolean = false,
+    headerRoom: () -> Int = { 0 },
     barRoom: (() -> Int)? = null,
+    onUnderHeader: ((Boolean) -> Unit)? = null,
 ) {
     var unitName by rememberSaveable(moment.id.value) { mutableStateOf<String?>(null) }
     val unit = unitName?.let { name -> CountingUnit.entries.firstOrNull { it.name == name } }
     val card = remember(moment, today, unit, defaults) { MomentCards.build(moment, engine, today, unit) }
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val colour = moment.colour.toColor()
-    // Focus moving down the card (keyboard, switch access, D-pad) scrolls each control clear of the
-    // bar, not just inside the screen, where the bar would hide it and its focus outline.
-    val platform = LocalBringIntoViewSpec.current
-    val clearOfBar = remember(barRoom) { barRoom?.let(::ClearOfBar) }
+    // Focus moving through the card (keyboard, switch access, D-pad) scrolls each control clear of
+    // the header and the bar, not just inside the screen, where they would hide it and its outline.
+    val clearOfBars = remember(headerRoom, barRoom) { ClearOfBars(headerRoom, barRoom ?: { 0 }) }
+    val scroll = rememberScrollState()
+    val underHeader by rememberUpdatedState(onUnderHeader)
+    LaunchedEffect(scroll, onUnderHeader != null) {
+        if (onUnderHeader != null) snapshotFlow { scroll.value > 0 }.collect { underHeader?.invoke(it) }
+    }
 
-    CompositionLocalProvider(LocalBringIntoViewSpec provides (clearOfBar ?: platform)) {
+    CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfBars) {
         Column(
             Modifier
                 .fillMaxSize()
-                .verticalScroll(rememberScrollState())
+                .verticalScroll(scroll)
+                .topRoom(headerRoom)
                 .then(
                     if (barRoom == null) {
                         // The page runs behind the home indicator; its end keeps clear of it.
@@ -239,19 +253,31 @@ internal fun MomentCardPage(
 }
 
 /**
- * Brings a focused control into view above the bar: the scroll area runs under the bar, so its
- * bottom [room] pixels count as off screen. Otherwise as the platform does it: no scroll when the
- * control is already in view or taller than the room for it, else the least scroll that shows it.
+ * Room at the top of the page, [room] pixels, read as the page is laid out: the header settling
+ * its size moves the page down without composing the card again.
  */
-private class ClearOfBar(private val room: () -> Int) : BringIntoViewSpec {
+private fun Modifier.topRoom(room: () -> Int): Modifier = layout { measurable, constraints ->
+    val top = room().coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.offset(vertical = -top))
+    layout(placeable.width, placeable.height + top) { placeable.place(0, top) }
+}
+
+/**
+ * Brings a focused control into view between the header and the bar: the scroll area runs under
+ * both, so its top [header] and bottom [bar] pixels count as off screen. Otherwise as the platform
+ * does it: no scroll when the control is already in view or taller than the room for it, else the
+ * least scroll that shows it.
+ */
+private class ClearOfBars(private val header: () -> Int, private val bar: () -> Int) : BringIntoViewSpec {
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
-        val visible = (containerSize - room()).coerceAtLeast(0f)
+        val top = header().toFloat().coerceIn(0f, containerSize)
+        val bottom = (containerSize - bar()).coerceAtLeast(top)
         val end = offset + size
         return when {
-            offset >= 0f && end <= visible -> 0f
-            offset < 0f && end > visible -> 0f
-            abs(offset) < abs(end - visible) -> offset
-            else -> end - visible
+            offset >= top && end <= bottom -> 0f
+            offset < top && end > bottom -> 0f
+            abs(offset - top) < abs(end - bottom) -> offset - top
+            else -> end - bottom
         }
     }
 }

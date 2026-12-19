@@ -19,6 +19,7 @@ import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -32,9 +33,12 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.Layout
 import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.semantics.isTraversalGroup
+import androidx.compose.ui.semantics.traversalIndex
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.input.pointer.PointerEvent
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.changedToDownIgnoreConsumed
@@ -46,6 +50,8 @@ import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
 import io.github.davinkaru.anyversary.ui.components.LocalSharedTransitionScope
+import io.github.davinkaru.anyversary.ui.components.frostedBackdrop
+import io.github.davinkaru.anyversary.ui.components.rememberFrostedBars
 import io.github.davinkaru.anyversary.resources.moment_remind_me
 import io.github.davinkaru.anyversary.resources.moment_share
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
@@ -221,14 +227,93 @@ fun MomentScreen(
     var deckHeight by remember { mutableIntStateOf(0) }
     val inline by remember(barHeight) { derivedStateOf { deckHeight > 0 && barHeight.intValue * 3 > deckHeight } }
 
+    // The header is frosted glass over the deck, as on home: the card scrolls up under it, blurred.
+    val frost = rememberFrostedBars()
+    var underHeader by remember { mutableStateOf(false) }
+    val headerRoom: () -> Int = remember(frost) { { frost.headerBottom.toInt() } }
+
     fun turnTo(page: Int) {
         scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
     }
 
-    // The page runs to the bottom edge, behind the home indicator or gesture bar; each card's
-    // scrolling content keeps clear of it, so the card doesn't end in a band above it.
-    Column(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
-        Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
+    // The page runs to every edge. The cards scroll up under the header, frosted glass as on home,
+    // and down under the bar, behind the home indicator or gesture bar; each card's scrolling
+    // content keeps clear of both, so its first and last rows can always be read.
+    // The header is measured first, in the same pass, so the cards start below it from the very first
+    // frame (the card growing in from home takes its place from that frame).
+    Layout(
+        modifier = Modifier.fillMaxSize().background(background),
+        content = {
+        // Only the card scrolls: "Share moment" and "Remind me" sit in one bar for the whole deck,
+        // fixed at the bottom, and the cards slide and scroll beneath it.
+        Box(
+            Modifier
+                .fillMaxSize()
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal))
+                .onSizeChanged { deckHeight = it.height }
+                .frostedBackdrop(frost),
+        ) {
+            HorizontalPager(
+                state = pager,
+                key = { ids[it] },
+                // The card is read first, then the bar.
+                modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
+                verticalAlignment = Alignment.Top,
+            ) { page ->
+                val moment = byId[ids[page]]
+                // A remembrance's card is quiet: no haptics.
+                if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
+                    MomentCardPage(
+                        moment = moment,
+                        today = today,
+                        engine = engine,
+                        // The milestone defaults are a key, so the card follows a change in settings.
+                        defaults = settings.milestones,
+                        onRemindMe = { reminding = moment.id },
+                        onShare = { onShare(moment.id) },
+                        // Only the card on show takes the parts travelling in from home.
+                        shared = page == pager.currentPage,
+                        headerRoom = headerRoom,
+                        // A remembrance has no buttons, so no bar to make room for.
+                        barRoom = barRoom.takeIf { !inline && moment.kind != MomentKind.REMEMBRANCE },
+                        // The page showing says whether its card has scrolled under the header.
+                        onUnderHeader = if (page == pager.currentPage) { under -> underHeader = under } else null,
+                    )
+                }
+            }
+            if (!inline) MomentBar(
+                moment = barMoment,
+                visible = current != null && current.kind != MomentKind.REMEMBRANCE,
+                fog = { background },
+                onShare = { barMoment?.let { onShare(it.id) } },
+                onRemindMe = { reminding = barMoment?.id },
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .onSizeChanged { if (it.height > 0) barHeight.intValue = it.height }
+                    .semantics { isTraversalGroup = true },
+            )
+        }
+        val glass = background
+        val edge = palette.text.copy(alpha = 0.09f)
+        // The glass's edge shows only while the card is under it: at rest the header is seamless.
+        val edgeShows = animateFloatAsState(if (underHeader) 1f else 0f, motionSpec(tween(150)), label = "header edge")
+        Row(
+            Modifier
+                .fillMaxWidth()
+                // Read before the card.
+                .semantics { isTraversalGroup = true; traversalIndex = -1f }
+                // The glass takes every touch on it, so a tap on the header never reaches the card
+                // scrolled beneath it.
+                .pointerInput(Unit) { }
+                // The page's own tint, deepening toward the header's edge as home's glass does.
+                .drawBehind {
+                    drawRect(Brush.verticalGradient(listOf(glass.copy(alpha = 0.5f), glass.copy(alpha = 0.85f))))
+                    if (edgeShows.value > 0f) drawLine(edge.copy(alpha = edge.alpha * edgeShows.value), Offset(0f, size.height - 0.5.dp.toPx()), Offset(size.width, size.height - 0.5.dp.toPx()), 1.dp.toPx())
+                }
+                .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                .padding(start = 14.dp, end = 14.dp, top = 4.dp, bottom = 6.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
             IconButton(stringResource(Res.string.moment_back_home), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.weight(1f))
             val page = pager.currentPage
@@ -258,45 +343,15 @@ fun MomentScreen(
             val showing = ids.getOrNull(page)
             IconButton(stringResource(Res.string.moment_edit), { showing?.let { onEdit(MomentId(it)) } }, circle = true) { EditGlyph(palette.text, Modifier.size(18.dp)) }
         }
-        // Only the card scrolls: "Share moment" and "Remind me" sit in one bar for the whole deck,
-        // fixed at the bottom, and the cards slide and scroll beneath it.
-        Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { deckHeight = it.height }) {
-            HorizontalPager(
-                state = pager,
-                key = { ids[it] },
-                // The card is read first, then the bar.
-                modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
-                verticalAlignment = Alignment.Top,
-            ) { page ->
-                val moment = byId[ids[page]]
-                // A remembrance's card is quiet: no haptics.
-                if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
-                    MomentCardPage(
-                        moment = moment,
-                        today = today,
-                        engine = engine,
-                        // The milestone defaults are a key, so the card follows a change in settings.
-                        defaults = settings.milestones,
-                        onRemindMe = { reminding = moment.id },
-                        onShare = { onShare(moment.id) },
-                        // Only the card on show takes the parts travelling in from home.
-                        shared = page == pager.currentPage,
-                        // A remembrance has no buttons, so no bar to make room for.
-                        barRoom = barRoom.takeIf { !inline && moment.kind != MomentKind.REMEMBRANCE },
-                    )
-                }
-            }
-            if (!inline) MomentBar(
-                moment = barMoment,
-                visible = current != null && current.kind != MomentKind.REMEMBRANCE,
-                fog = { background },
-                onShare = { barMoment?.let { onShare(it.id) } },
-                onRemindMe = { reminding = barMoment?.id },
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .onSizeChanged { if (it.height > 0) barHeight.intValue = it.height }
-                    .semantics { isTraversalGroup = true },
-            )
+        },
+    ) { (deck, header), constraints ->
+        val headerPlaced = header.measure(constraints.copy(minHeight = 0))
+        frost.headerBottom = headerPlaced.height.toFloat()
+        val deckPlaced = deck.measure(constraints)
+        layout(constraints.maxWidth, constraints.maxHeight) {
+            deckPlaced.place(0, 0)
+            // Over the deck: the glass the card scrolls under.
+            headerPlaced.place(0, 0)
         }
     }
 
