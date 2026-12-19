@@ -29,6 +29,10 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
+import io.github.davinkaru.anyversary.core.perspective.FactLibrary
+import io.github.davinkaru.anyversary.core.perspective.RemembranceQuotes
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
 import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.reminders.Reminders
@@ -98,6 +102,20 @@ fun App(services: AppServices) {
     LaunchedEffect(services) {
         services.reminders.checkWaitingCelebrations()
         runCatching { services.deletion.purgeLeftover() }
+    }
+    // The perspective facts and quotes are read and checked once, off the main thread, so the first
+    // moment opened doesn't stall while they load. A failure is left for the screen that shows them.
+    LaunchedEffect(Unit) {
+        withContext(Dispatchers.Default) {
+            try {
+                FactLibrary.bundled
+                RemembranceQuotes.bundled
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Read again, and reported, where they're shown.
+            }
+        }
     }
     val ready by produceState(initialValue = illustrationsLoaded() && services.preferences.isLoaded, services) {
         preloadIllustrations()

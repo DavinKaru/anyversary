@@ -152,13 +152,14 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
         }
         Spacer(Modifier.size(4.dp))
         Box(Modifier.fillMaxWidth().padding(bottom = 18.dp)) {
-            // Every face of every card, invisible: they give the stack the height of the tallest one.
-            // Laid out once, when the deck opens.
+            // The faces that could be the tallest, invisible: they give the stack the height of the
+            // tallest one. Every face shares its width and type, so the longest texts are the tallest;
+            // a few of each side are measured, not every face of every card, which made opening a
+            // moment stall. Laid out once, when the deck opens.
+            val tallest = remember(deck) { TallestFaces(deck.cards) }
             Box(Modifier.alpha(0f).clearAndSetSemantics { }) {
-                deck.cards.forEach { card ->
-                    CardFace(card, back = false, onTurn = {})
-                    CardFace(card, back = true, onTurn = {})
-                }
+                tallest.fronts.forEach { card -> CardFace(card, back = false, onTurn = {}) }
+                tallest.backs.forEach { card -> CardFace(card, back = true, onTurn = {}) }
             }
             // The shuffle's clock, 0 to 1 at an even pace; each part eases on its own.
             val clock = shuffle.value
@@ -251,6 +252,18 @@ private fun faceAt(faces: List<Color>, at: Float): Color {
     val further = (nearer + 1).coerceAtMost(faces.lastIndex)
     return lerp(faces[nearer], faces[further], at - nearer)
 }
+
+/**
+ * The cards whose faces could be the tallest: the few with the longest fact, and the few with the
+ * longest source text. More than one of each, since line breaks can make a slightly shorter text
+ * take an extra line.
+ */
+private class TallestFaces(cards: List<FactCard>) {
+    val fronts = cards.sortedByDescending { it.text.length }.take(CANDIDATES)
+    val backs = cards.sortedByDescending { it.howWeKnow.length }.take(CANDIDATES)
+}
+
+private const val CANDIDATES = 4
 
 /** Draw order: the front on top while it lifts, then behind every other card as it drops back. */
 private fun stackOrder(slot: Int, progress: Float): Float =
