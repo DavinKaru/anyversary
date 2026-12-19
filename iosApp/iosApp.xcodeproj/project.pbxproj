@@ -18,6 +18,7 @@
 		7A5E00000000000000AA0044 /* TileTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0014 /* TileTests.swift */; };
 		7A5E00000000000000AA0045 /* SwipeBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0015 /* SwipeBackTests.swift */; };
 		7A5E00000000000000AA0046 /* TimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0016 /* TimelineTests.swift */; };
+		7A5E00000000000000AA0049 /* OrientationTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0019 /* OrientationTests.swift */; };
 		7A5E00000000000000AA0047 /* DeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0017 /* DeckTests.swift */; };
 		7A5E00000000000000AA0048 /* TextSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0018 /* TextSizeTests.swift */; };
 /* End PBXBuildFile section */
@@ -47,6 +48,7 @@
 		7A5E00000000000000AA0014 /* TileTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TileTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0015 /* SwipeBackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeBackTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0016 /* TimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineTests.swift; sourceTree = "<group>"; };
+		7A5E00000000000000AA0019 /* OrientationTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OrientationTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0017 /* DeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0018 /* TextSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSizeTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA000B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
@@ -121,6 +123,7 @@
 				7A5E00000000000000AA0014 /* TileTests.swift */,
 				7A5E00000000000000AA0015 /* SwipeBackTests.swift */,
 				7A5E00000000000000AA0016 /* TimelineTests.swift */,
+				7A5E00000000000000AA0019 /* OrientationTests.swift */,
 				7A5E00000000000000AA0017 /* DeckTests.swift */,
 				7A5E00000000000000AA0018 /* TextSizeTests.swift */,
 			);
@@ -258,6 +261,7 @@
 				7A5E00000000000000AA0044 /* TileTests.swift in Sources */,
 				7A5E00000000000000AA0045 /* SwipeBackTests.swift in Sources */,
 				7A5E00000000000000AA0046 /* TimelineTests.swift in Sources */,
+				7A5E00000000000000AA0049 /* OrientationTests.swift in Sources */,
 				7A5E00000000000000AA0047 /* DeckTests.swift in Sources */,
 				7A5E00000000000000AA0048 /* TextSizeTests.swift in Sources */,
 			);
