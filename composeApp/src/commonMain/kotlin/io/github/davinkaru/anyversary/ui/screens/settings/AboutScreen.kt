@@ -56,14 +56,23 @@ import io.github.davinkaru.anyversary.resources.about_title
 import io.github.davinkaru.anyversary.resources.app_icon
 import io.github.davinkaru.anyversary.resources.app_name
 import io.github.davinkaru.anyversary.resources.deck_link_failed
-import io.github.davinkaru.anyversary.resources.picker_suggest
+import io.github.davinkaru.anyversary.resources.about_feedback_note
+import io.github.davinkaru.anyversary.resources.about_idea
+import io.github.davinkaru.anyversary.resources.about_idea_label
+import io.github.davinkaru.anyversary.resources.about_idea_sub
+import io.github.davinkaru.anyversary.resources.about_rate
+import io.github.davinkaru.anyversary.resources.about_rate_label
+import io.github.davinkaru.anyversary.resources.about_rate_sub
+import io.github.davinkaru.anyversary.resources.about_report_label
+import io.github.davinkaru.anyversary.resources.about_report_sub
 import io.github.davinkaru.anyversary.resources.settings_version
 import io.github.davinkaru.anyversary.ui.components.ChoicesCard
 import io.github.davinkaru.anyversary.ui.components.RowDivider
+import io.github.davinkaru.anyversary.ui.Feedback
+import io.github.davinkaru.anyversary.ui.deviceDetails
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
-import io.github.davinkaru.anyversary.ui.screens.moment.PROJECT
-import io.github.davinkaru.anyversary.ui.screens.moment.encode
-import io.github.davinkaru.anyversary.ui.screens.moment.suggestIllustrationLink
+import io.github.davinkaru.anyversary.ui.rememberMailOpener
+import io.github.davinkaru.anyversary.ui.storeReviewLink
 import io.github.davinkaru.anyversary.ui.theme.frauncesItalic
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.painterResource
@@ -71,8 +80,9 @@ import org.jetbrains.compose.resources.stringResource
 
 /**
  * About: the app icon (the real asset, never a redrawn copy), the wordmark and line, the version;
- * then Ideas and feedback, Credits, and Code and licences. Every link opens in the browser, and
- * only when tapped.
+ * then Ideas and feedback, Credits, and Code and licences. Feedback goes by email, opened in the
+ * person's own mail app, or as an App Store rating (iOS only for now). Every link opens in the
+ * browser or the store, and only when tapped.
  */
 @Composable
 fun AboutScreen(onBack: () -> Unit) {
@@ -82,6 +92,10 @@ fun AboutScreen(onBack: () -> Unit) {
     fun open(url: String) {
         linkFailed = !opener.open(url)
     }
+    val mail = rememberMailOpener()
+    var noMailApp by remember { mutableStateOf(false) }
+
+    if (noMailApp) NoMailAppSheet(onClose = { noMailApp = false })
 
     SettingsPage(stringResource(Res.string.about_title), onBack) {
         Column(
@@ -119,12 +133,39 @@ fun AboutScreen(onBack: () -> Unit) {
 
         GroupLabel(stringResource(Res.string.about_ideas))
         ChoicesCard {
-            NavRow(stringResource(Res.string.picker_suggest), onClick = { open(suggestIllustrationLink("")) })
+            NavRow(
+                stringResource(Res.string.about_report),
+                subtitle = stringResource(Res.string.about_report_sub),
+                end = RowEnd.MAIL,
+                description = stringResource(Res.string.about_report_label),
+                onClick = { mail.compose(Feedback.problem(services.version, deviceDetails())) { noMailApp = true } },
+            )
             RowDivider()
-            NavRow(stringResource(Res.string.about_report), onClick = {
-                open("$PROJECT/issues/new?title=${encode("Problem: ")}&body=${encode("What happened, and what did you expect?\n\n")}")
-            })
+            NavRow(
+                stringResource(Res.string.about_idea),
+                subtitle = stringResource(Res.string.about_idea_sub),
+                end = RowEnd.MAIL,
+                description = stringResource(Res.string.about_idea_label),
+                onClick = { mail.compose(Feedback.idea()) { noMailApp = true } },
+            )
+            val review = storeReviewLink
+            if (review != null) {
+                RowDivider()
+                NavRow(
+                    stringResource(Res.string.about_rate),
+                    subtitle = stringResource(Res.string.about_rate_sub),
+                    end = RowEnd.EXTERNAL,
+                    description = stringResource(Res.string.about_rate_label),
+                    onClick = { open(review) },
+                )
+            }
         }
+        Text(
+            stringResource(Res.string.about_feedback_note),
+            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
+            color = palette.textSecondary,
+            modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
+        )
 
         GroupLabel(stringResource(Res.string.about_credits))
         ChoicesCard {
@@ -137,7 +178,7 @@ fun AboutScreen(onBack: () -> Unit) {
 
         GroupLabel(stringResource(Res.string.about_code))
         ChoicesCard {
-            NavRow(stringResource(Res.string.about_source), value = stringResource(Res.string.about_source_value), onClick = { open(PROJECT) })
+            NavRow(stringResource(Res.string.about_source), value = stringResource(Res.string.about_source_value), onClick = { open(SOURCE_CODE) })
             RowDivider()
             NavRow(
                 stringResource(Res.string.about_licence),
@@ -155,3 +196,6 @@ fun AboutScreen(onBack: () -> Unit) {
         }
     }
 }
+
+/** The source code's home. */
+private const val SOURCE_CODE = "https://github.com/DavinKaru/anyversary"

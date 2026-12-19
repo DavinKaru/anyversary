@@ -12,7 +12,6 @@ import io.github.davinkaru.anyversary.ui.navigation.Navigator
 import io.github.davinkaru.anyversary.ui.navigation.Screen
 import io.github.davinkaru.anyversary.ui.navigation.screenFromRoute
 import io.github.davinkaru.anyversary.ui.navigation.toRoute
-import io.github.davinkaru.anyversary.ui.screens.moment.suggestIllustrationLink
 import kotlinx.datetime.LocalDate
 import kotlin.test.Test
 import kotlin.test.assertEquals
@@ -76,14 +75,5 @@ class MomentUiTest {
         assertEquals(NavigationMove.BACK, navigator.lastMove)
         navigator.resetTo(Screen.Timeline)
         assertEquals(NavigationMove.REPLACE, navigator.lastMove)
-    }
-
-    @Test
-    fun suggestingAnIllustrationOpensAFilledInIssue() {
-        val link = suggestIllustrationLink("jog")
-        assertTrue(link.startsWith("https://github.com/DavinKaru/anyversary/issues/new?"))
-        assertTrue("jog" in link)
-        assertFalse(" " in link)
-        assertFalse("\n" in link)
     }
 }

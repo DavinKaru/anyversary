@@ -188,6 +188,29 @@ fun CloseGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
     }
 }
 
+/** An envelope, for a row that opens an email in the person's mail app. */
+@Composable
+fun MailGlyph(color: Color, modifier: Modifier = Modifier.size(18.dp)) {
+    Canvas(modifier) {
+        val stroke = 1.6.dp.toPx()
+        val w = size.width
+        val h = size.height
+        drawRoundRect(
+            color,
+            topLeft = Offset(w * 0.125f, h * 0.21f),
+            size = androidx.compose.ui.geometry.Size(w * 0.75f, h * 0.58f),
+            cornerRadius = androidx.compose.ui.geometry.CornerRadius(w * 0.08f),
+            style = Stroke(stroke),
+        )
+        val flap = androidx.compose.ui.graphics.Path().apply {
+            moveTo(w * 0.125f, h * 0.29f)
+            lineTo(w * 0.5f, h * 0.54f)
+            lineTo(w * 0.875f, h * 0.29f)
+        }
+        drawPath(flap, color, style = Stroke(stroke, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round))
+    }
+}
+
 /** A box with an arrow leaving it: the link opens outside the app. */
 @Composable
 fun ExternalLinkGlyph(color: Color, modifier: Modifier = Modifier.size(16.dp)) {

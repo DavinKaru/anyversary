@@ -39,6 +39,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
@@ -50,7 +51,9 @@ import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.action_back
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
+import io.github.davinkaru.anyversary.ui.components.ExternalLinkGlyph
 import io.github.davinkaru.anyversary.ui.components.ForwardGlyph
+import io.github.davinkaru.anyversary.ui.components.MailGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
@@ -133,27 +136,50 @@ internal val RowTitle: TextStyle @Composable get() = MaterialTheme.typography.bo
 internal val RowSubtitle: TextStyle @Composable get() = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp)
 internal val RowValue: TextStyle @Composable get() = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp)
 
-/** A row that opens a page: its name (and a line under it), its value, a chevron; read as one button. */
+/** What sits at a row's end: a chevron for a page, an envelope for an email, a box and arrow for a link out. */
+internal enum class RowEnd { CHEVRON, MAIL, EXTERNAL }
+
+/**
+ * A row that opens a page: its name (and a line under it), its value, a chevron; read as one button.
+ * [description] replaces what's read out when the row's words don't say where it goes.
+ */
 @Composable
-internal fun NavRow(title: String, value: String? = null, subtitle: String? = null, onClick: () -> Unit) {
+internal fun NavRow(
+    title: String,
+    value: String? = null,
+    subtitle: String? = null,
+    end: RowEnd = RowEnd.CHEVRON,
+    description: String? = null,
+    onClick: () -> Unit,
+) {
     BoxWithConstraints(Modifier.fillMaxWidth()) {
-        NavRowContent(title, value, subtitle, maxValueWidth = maxWidth * 0.4f, onClick = onClick)
+        NavRowContent(title, value, subtitle, end, description, maxValueWidth = maxWidth * 0.4f, onClick = onClick)
     }
 }
 
 @Composable
-private fun NavRowContent(title: String, value: String?, subtitle: String?, maxValueWidth: Dp, onClick: () -> Unit) {
+private fun NavRowContent(
+    title: String,
+    value: String?,
+    subtitle: String?,
+    end: RowEnd,
+    description: String?,
+    maxValueWidth: Dp,
+    onClick: () -> Unit,
+) {
+    // With a description, it's all that's read: the words under it are left out.
+    val words = if (description != null) Modifier.clearAndSetSemantics { } else Modifier
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
             .focusRing(16.dp)
             .clickable(role = Role.Button, onClick = onClick)
-            .semantics(mergeDescendants = true) { }
+            .semantics(mergeDescendants = true) { if (description != null) contentDescription = description }
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(Modifier.weight(1f).padding(vertical = 6.dp)) {
+        Column(Modifier.weight(1f).padding(vertical = 6.dp).then(words)) {
             Text(title, style = RowTitle, color = palette.text)
             if (subtitle != null) Text(subtitle, style = RowSubtitle, color = palette.textSecondary)
         }
@@ -166,11 +192,16 @@ private fun NavRowContent(title: String, value: String?, subtitle: String?, maxV
                 style = RowValue,
                 color = palette.textSecondary,
                 textAlign = TextAlign.End,
-                modifier = Modifier.widthIn(max = maxValueWidth),
+                modifier = Modifier.widthIn(max = maxValueWidth).then(words),
             )
         }
         Spacer(Modifier.width(10.dp))
-        ForwardGlyph(palette.textSecondary, Modifier.size(16.dp).clearAndSetSemantics { })
+        val glyph = Modifier.size(16.dp).clearAndSetSemantics { }
+        when (end) {
+            RowEnd.CHEVRON -> ForwardGlyph(palette.textSecondary, glyph)
+            RowEnd.MAIL -> MailGlyph(palette.textSecondary, Modifier.size(18.dp).clearAndSetSemantics { })
+            RowEnd.EXTERNAL -> ExternalLinkGlyph(palette.textSecondary, glyph)
+        }
     }
 }
 

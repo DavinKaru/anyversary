@@ -300,7 +300,7 @@ private fun DeleteAllSheet(moments: List<Moment>, noCopy: Boolean, onSaveFirst: 
 }
 
 /** A 1 dp line along a sheet's rounded top edge, curving down into its corners. */
-private fun Modifier.topEdge(colour: Color, radius: Dp): Modifier = drawWithContent {
+internal fun Modifier.topEdge(colour: Color, radius: Dp): Modifier = drawWithContent {
     drawContent()
     val r = radius.toPx()
     val inset = 0.5.dp.toPx()
