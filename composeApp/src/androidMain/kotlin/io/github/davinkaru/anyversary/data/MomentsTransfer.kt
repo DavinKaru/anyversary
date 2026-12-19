@@ -83,11 +83,11 @@ private suspend fun exportMoments(resolver: ContentResolver, uri: Uri, repositor
  */
 private suspend fun importMoments(resolver: ContentResolver, uri: Uri, repository: MomentRepository): TransferResult =
     try {
-        val text = withContext(Dispatchers.IO) {
+        // Read and decoded off the main thread, so the screen never waits on them.
+        val moments = withContext(Dispatchers.IO) {
             val input = resolver.openInputStream(uri) ?: throw IOException("Couldn't open $uri")
-            input.use { it.readAtMost(MAX_IMPORT_BYTES) }
+            MomentsFile.decode(input.use { it.readAtMost(MAX_IMPORT_BYTES) })
         }
-        val moments = MomentsFile.decode(text)
         repository.saveAll(moments)
         TransferResult.Imported(moments.size)
     } catch (e: MomentsFileException) {
