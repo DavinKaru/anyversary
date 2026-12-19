@@ -111,6 +111,8 @@
     <string name="home_today">Today</string>
     <string name="home_today_count">Today: %1$s</string>
     <string name="home_remembering">Remembering</string>
+    <!-- A small tile for a birthday without a year, under its date ("31 December"). -->
+    <string name="home_every_year">Every year</string>
 
     <!-- 0b · Empty timeline -->
     <string name="empty_today">Today · %1$s</string>

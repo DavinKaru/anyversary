@@ -54,6 +54,7 @@ import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.home_celebrate
 import io.github.davinkaru.anyversary.resources.home_open_moment
 import io.github.davinkaru.anyversary.resources.home_remembering
+import io.github.davinkaru.anyversary.resources.home_every_year
 import io.github.davinkaru.anyversary.resources.home_today
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
@@ -145,9 +146,12 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
         count != null -> MomentWording.count(tile.countUnit, count)
         else -> null
     }
+    // A birthday without a year comes round rather than counts: its date is the hero, the day
+    // where the number would be and the month as its unit ("31" "December").
+    val everyYear = if (tile.everyYear) MomentWording.everyYearDate(moment) else null
     // "2,185 days": the number and its unit, set apart.
-    val number = counted?.substringBefore(' ')
-    val unit = counted?.substringAfter(' ', "").orEmpty()
+    val number = everyYear?.day ?: counted?.substringBefore(' ')
+    val unit = everyYear?.month ?: counted?.substringAfter(' ', "").orEmpty()
     val badge = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = TileGeometry.BADGE_LINE.sp)
     val small = MaterialTheme.typography.bodySmall.copy(fontSize = TileGeometry.SMALL_SIZE.sp, lineHeight = TileGeometry.SMALL_LINE.sp)
     val todayWord = stringResource(Res.string.home_today)
@@ -155,6 +159,12 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val id = if (remembrance) moment.illustrationId ?: "sprig" else moment.illustrationId
     val outline = remember(id, tile.size) { TileOutlines.of(id, tile.size) }
     val nextText = when {
+        // "Every year · next in 12 days" where there's room; a small tile says just "Every year".
+        everyYear != null -> when {
+            remembrance -> null
+            tile.daysUntil != null && (today || TileGeometry.showsNext(tile.size, single)) -> MomentWording.everyYearNext(tile.daysUntil!!)
+            else -> stringResource(Res.string.home_every_year)
+        }
         today -> counted?.let { stringResource(Res.string.home_today_count, it) }
         TileGeometry.showsNext(tile.size, single) -> nextLine(tile)
         else -> null
@@ -181,8 +191,12 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
             // past the edge of the list still reads whole: title, count, next milestone. Today's
             // reads its title, "Today" and the count (its last line says the same again).
             .clearAndSetSemantics {
-                contentDescription = listOfNotNull(
+                contentDescription = if (everyYear != null && tile.daysUntil != null) {
+                    // "Mum's birthday, every year on 31 December, next in 12 days."
+                    MomentWording.everyYearSpoken(moment, tile.daysUntil!!)
+                } else listOfNotNull(
                     moment.title,
+                    everyYear?.let { "${it.day} ${it.month}" },
                     when {
                         today -> todayWord
                         remembrance -> rememberingWord
@@ -233,7 +247,9 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                 maxLines = 1,
                 softWrap = false,
                 modifier = Modifier
-                    .sharedMomentPart(moment.id, MomentPart.NUMBER, shared)
+                    // The card shows a birthday without a year as "31 December" in one piece, so its
+                    // day alone doesn't travel there (it would stretch to fill it).
+                    .sharedMomentPart(moment.id, MomentPart.NUMBER, shared && everyYear == null)
                     .fitWidth(),
             )
         },
