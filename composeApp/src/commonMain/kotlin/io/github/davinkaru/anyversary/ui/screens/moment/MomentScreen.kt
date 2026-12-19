@@ -26,6 +26,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.drawBehind
@@ -210,9 +211,15 @@ fun MomentScreen(
     var lastShown by remember { mutableStateOf<Moment?>(null) }
     val barMoment = current?.takeIf { it.kind != MomentKind.REMEMBRANCE } ?: lastShown
     SideEffect { if (barMoment != lastShown) lastShown = barMoment }
-    // The bar's height as last laid out (kept while it's hidden), read by each page as it's laid out.
-    var barHeight by remember { mutableIntStateOf(0) }
-    val barRoom: () -> Int = remember { { barHeight } }
+    // The bar's height as last laid out (kept while it's hidden), read by each page as it's laid
+    // out. Measured afresh when the text size changes.
+    val fontScale = LocalDensity.current.fontScale
+    val barHeight = remember(fontScale) { mutableIntStateOf(0) }
+    val barRoom: () -> Int = remember(barHeight) { { barHeight.intValue } }
+    // At the largest text sizes the bar would take more than a third of the screen: then the
+    // buttons go back under the card and scroll with it.
+    var deckHeight by remember { mutableIntStateOf(0) }
+    val inline by remember(barHeight) { derivedStateOf { deckHeight > 0 && barHeight.intValue * 3 > deckHeight } }
 
     fun turnTo(page: Int) {
         scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
@@ -253,7 +260,7 @@ fun MomentScreen(
         }
         // Only the card scrolls: "Share moment" and "Remind me" sit in one bar for the whole deck,
         // fixed at the bottom, and the cards slide and scroll beneath it.
-        Box(Modifier.weight(1f).fillMaxWidth()) {
+        Box(Modifier.weight(1f).fillMaxWidth().onSizeChanged { deckHeight = it.height }) {
             HorizontalPager(
                 state = pager,
                 key = { ids[it] },
@@ -275,11 +282,11 @@ fun MomentScreen(
                         // Only the card on show takes the parts travelling in from home.
                         shared = page == pager.currentPage,
                         // A remembrance has no buttons, so no bar to make room for.
-                        barRoom = barRoom.takeIf { moment.kind != MomentKind.REMEMBRANCE },
+                        barRoom = barRoom.takeIf { !inline && moment.kind != MomentKind.REMEMBRANCE },
                     )
                 }
             }
-            MomentBar(
+            if (!inline) MomentBar(
                 moment = barMoment,
                 visible = current != null && current.kind != MomentKind.REMEMBRANCE,
                 fog = { background },
@@ -287,7 +294,7 @@ fun MomentScreen(
                 onRemindMe = { reminding = barMoment?.id },
                 modifier = Modifier
                     .align(Alignment.BottomCenter)
-                    .onSizeChanged { if (it.height > 0) barHeight = it.height }
+                    .onSizeChanged { if (it.height > 0) barHeight.intValue = it.height }
                     .semantics { isTraversalGroup = true },
             )
         }
