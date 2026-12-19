@@ -20,6 +20,11 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyGridState
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
+import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -46,6 +51,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
@@ -86,6 +92,7 @@ import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SearchField
 import io.github.davinkaru.anyversary.ui.components.focusRing
+import kotlin.math.min
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.Feedback
 import io.github.davinkaru.anyversary.ui.components.MailGlyph
@@ -139,70 +146,91 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             )
             QuietButton(stringResource(Res.string.action_done), onClick = { onDone(chosen) }, colour = colour, weight = FontWeight.SemiBold)
         }
-        Column(
-            Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp),
-            verticalArrangement = Arrangement.spacedBy(14.dp),
-        ) {
-            PreviewCard(moment, chosen, colour)
-            if (remembrance) {
-                Text(
-                    stringResource(Res.string.picker_quiet_note),
-                    style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
-                    color = palette.textSecondary,
-                    modifier = Modifier.padding(horizontal = 4.dp),
-                )
+        // The preview, search, suggestions and categories stay put and only the grid scrolls. At
+        // large text sizes (or with the keyboard up) they could crowd the grid out, so they never
+        // take more than leaves the grid [MIN_GRID] (or half the space, when there's very little,
+        // as with the keyboard up on a small phone): past that they scroll within their own space.
+        val gridItems = remember(allowed, category, searching, results) {
+            when {
+                searching -> results
+                remembrance -> allowed
+                else -> allowed.filter { it.category == category }
             }
-            SearchField(
-                value = query,
-                onValueChange = { query = it },
-                placeholder = stringResource(Res.string.picker_search),
-                label = searchLabel,
-            )
-            if (searching) {
-                val trimmed = query.trim()
-                if (results.isEmpty()) {
-                    // No count to show: a note in place of the grid, read out as it appears.
-                    Text(
-                        stringResource(Res.string.picker_no_match),
-                        style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
-                        color = palette.textOnTint,
-                        modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
-                    )
-                } else {
-                    GridTitle(
-                        if (results.size == 1) {
-                            stringResource(Res.string.picker_match_one, trimmed)
-                        } else {
-                            stringResource(Res.string.picker_match_many, results.size, trimmed)
-                        },
-                        live = true,
-                    )
-                }
-                TileGrid(results, chosen, colour, columns) { chosen = it }
-            } else {
-                Text(
-                    stringResource(Res.string.picker_suggested),
-                    style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
-                    color = colour,
-                    modifier = Modifier.semantics { heading() },
-                )
-                SuggestedRow(suggested.take(5), chosen, colour) { chosen = it }
-                if (remembrance) {
-                    quietName?.let { GridTitle(it) }
-                    TileGrid(allowed, chosen, colour, columns) { chosen = it }
-                } else {
-                    Row(
-                        Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        categories.forEach { c ->
-                            ChoiceChip(c.name, selected = c.id == category, onClick = { category = c.id }, colour = colour)
-                        }
+        }
+        Column(Modifier.weight(1f).fillMaxWidth()) {
+            Column(
+                Modifier
+                    .layout { measurable, constraints ->
+                        // Measured with the room the grid keeps taken off; no second pass.
+                        val keep = if (constraints.hasBoundedHeight) min(MIN_GRID.roundToPx(), constraints.maxHeight / 2) else 0
+                        val placeable = measurable.measure(constraints.copy(minHeight = 0, maxHeight = (constraints.maxHeight - keep).coerceAtLeast(0)))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
                     }
-                    categoryName?.let { GridTitle(it) }
-                    TileGrid(allowed.filter { it.category == category }, chosen, colour, columns) { chosen = it }
+                    .verticalScroll(rememberScrollState())
+                    .padding(start = 20.dp, end = 20.dp, top = 8.dp, bottom = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(14.dp),
+            ) {
+                PreviewCard(moment, chosen, colour)
+                if (remembrance) {
+                    Text(
+                        stringResource(Res.string.picker_quiet_note),
+                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp),
+                        color = palette.textSecondary,
+                        modifier = Modifier.padding(horizontal = 4.dp),
+                    )
+                }
+                SearchField(
+                    value = query,
+                    onValueChange = { query = it },
+                    placeholder = stringResource(Res.string.picker_search),
+                    label = searchLabel,
+                )
+                if (searching) {
+                    val trimmed = query.trim()
+                    if (results.isEmpty()) {
+                        // No count to show: a note in place of the grid, read out as it appears.
+                        Text(
+                            stringResource(Res.string.picker_no_match),
+                            style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
+                            color = palette.textOnTint,
+                            modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        )
+                    } else {
+                        GridTitle(
+                            if (results.size == 1) {
+                                stringResource(Res.string.picker_match_one, trimmed)
+                            } else {
+                                stringResource(Res.string.picker_match_many, results.size, trimmed)
+                            },
+                            live = true,
+                        )
+                    }
+                } else {
+                    Text(
+                        stringResource(Res.string.picker_suggested),
+                        style = MaterialTheme.typography.labelLarge.copy(fontSize = 12.sp, fontWeight = FontWeight.SemiBold),
+                        color = colour,
+                        modifier = Modifier.semantics { heading() },
+                    )
+                    SuggestedRow(suggested.take(5), chosen, colour) { chosen = it }
+                    if (remembrance) {
+                        quietName?.let { GridTitle(it) }
+                    } else {
+                        Row(
+                            Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()).selectableGroup(),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            categories.forEach { c ->
+                                ChoiceChip(c.name, selected = c.id == category, onClick = { category = c.id }, colour = colour)
+                            }
+                        }
+                        categoryName?.let { GridTitle(it) }
+                    }
                 }
             }
+            // A new category or search starts the grid at its top.
+            val gridState = rememberSaveable(category, query, saver = LazyGridState.Saver) { LazyGridState() }
+            TileGrid(gridItems, chosen, colour, columns, gridState, Modifier.weight(1f)) { chosen = it }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -320,19 +348,34 @@ private fun TickBadge(colour: Color, modifier: Modifier) {
     ) { CheckGlyph(palette.background, Modifier.size(12.dp)) }
 }
 
-/** A calm grid of still tiles, each with its name inside; the chosen one has a border and a tick. */
+/**
+ * A calm grid of still tiles, each with its name inside; the chosen one has a border and a tick.
+ * The one part of the picker that scrolls, lazily.
+ */
 @Composable
-private fun TileGrid(items: List<IllustrationInfo>, chosen: String?, colour: Color, columns: Int, onChoose: (String) -> Unit) {
-    if (items.isEmpty()) return
-    Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        items.chunked(columns).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                row.forEach { item -> Tile(item, item.id == chosen, colour, Modifier.weight(1f)) { onChoose(item.id) } }
-                repeat(columns - row.size) { Spacer(Modifier.weight(1f)) }
-            }
-        }
+private fun TileGrid(
+    items: List<IllustrationInfo>,
+    chosen: String?,
+    colour: Color,
+    columns: Int,
+    state: LazyGridState,
+    modifier: Modifier,
+    onChoose: (String) -> Unit,
+) {
+    LazyVerticalGrid(
+        columns = GridCells.Fixed(columns),
+        state = state,
+        modifier = modifier.fillMaxWidth().selectableGroup(),
+        contentPadding = PaddingValues(start = 20.dp, end = 20.dp, top = 2.dp, bottom = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
+    ) {
+        items(items, key = { it.id }) { item -> Tile(item, item.id == chosen, colour, Modifier) { onChoose(item.id) } }
     }
 }
+
+/** The least height the grid keeps: a row of tiles even at the largest text size. */
+private val MIN_GRID = 152.dp
 
 @Composable
 private fun Tile(item: IllustrationInfo, selected: Boolean, colour: Color, modifier: Modifier, onClick: () -> Unit) {
@@ -358,6 +401,8 @@ private fun Tile(item: IllustrationInfo, selected: Boolean, colour: Color, modif
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 15.sp),
                 color = palette.text,
                 textAlign = TextAlign.Center,
+                // Always two lines' room, so every tile in a row of the grid is the same height.
+                minLines = 2,
                 maxLines = 2,
                 modifier = Modifier.clearAndSetSemantics { },
             )
