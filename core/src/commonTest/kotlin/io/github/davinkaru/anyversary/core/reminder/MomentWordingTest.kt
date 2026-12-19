@@ -301,4 +301,83 @@ class MomentWordingTest {
         assertEquals("in 2028", MomentWording.soonOrYear(today, LocalDate(2028, 3, 1)))
         assertEquals("Dec 2026", MomentWording.monthYear(LocalDate(2026, 12, 18)))
     }
+
+    // Issue #30: a title mid-sentence reads naturally, and names keep their capitals. The titles
+    // are from the test moments file, with the owners they have there, plus names that start with
+    // an ordinary word.
+
+    private fun mid(title: String, owner: Owner = Owner.Mine, kind: MomentKind = MomentKind.OTHER) =
+        MomentWording.titleInSentence(moment(kind, owner = owner, title = title))
+
+    @Test
+    fun `an ordinary first word loses its capital mid-sentence`() {
+        val lowered = listOf(
+            "First love letter", "Best mates", "Moving day", "First steps", "New job", "First gym session",
+            "Cycling to work", "Learning to swim", "Daily yoga", "Early mornings", "Learning the piano",
+            "Learning guitar", "Reading every day", "Pottery class", "First video game", "Vegetable garden",
+            "Road trip", "First camping trip", "Best in show", "A very good day", "Office party",
+        )
+        for (title in lowered) assertEquals(title.replaceFirstChar { it.lowercaseChar() }, mid(title), title)
+    }
+
+    @Test
+    fun `names keep their capitals mid-sentence`() {
+        val kept = listOf(
+            "Miso came home", "Rufus came home", "Bubbles the goldfish", "Around the world",
+            // An ordinary word that begins a name: the next word's capital gives it away.
+            "New York trip", "New Year’s Eve", "Big Ben", "Little Women", "Reading Festival", "Early Learning Centre",
+            "Met Gala", "Left Bank",
+        )
+        for (title in kept) assertEquals(title, mid(title), title)
+        assertEquals("Leo was born", mid("Leo was born", Owner.Someone("Leo"), MomentKind.BIRTHDAY))
+        assertEquals("Sam's birthday", mid("Sam's birthday", Owner.Someone("Sam"), MomentKind.BIRTHDAY))
+        assertEquals("Ava's first birthday", mid("Ava's first birthday", Owner.Someone("Ava"), MomentKind.BIRTHDAY))
+    }
+
+    @Test
+    fun `a single word or an unusual capital is left as typed`() {
+        for (title in listOf("Lisbon", "Graduation", "Retirement", "Photography", "Journalling", "Together", "NYC trip", "FIRST day")) {
+            assertEquals(title, mid(title), title)
+        }
+    }
+
+    @Test
+    fun `your own words are still turned as before`() {
+        assertEquals("your first toast", mid("Our first toast", Owner.Ours("Alex"), MomentKind.ANNIVERSARY))
+        assertEquals("your first marathon", mid("My first marathon", kind = MomentKind.ACHIEVED))
+        // ownWords already turned every first-person word in a title, before this change too.
+        assertEquals("Passed your driving test", mid("Passed my driving test", kind = MomentKind.ACHIEVED))
+    }
+
+    @Test
+    fun `after since a title that starts with something done gets its subject`() {
+        fun since(title: String, owner: Owner = Owner.Mine, kind: MomentKind = MomentKind.OTHER) =
+            line(moment(kind, owner = owner, title = title), CountingUnit.DAYS, 50)
+        assertEquals("50 days since you went vegan", since("Went vegan", kind = MomentKind.STARTED))
+        assertEquals("50 days since you got the keys", since("Got the keys"))
+        assertEquals("50 days since you got your diploma", since("Got my diploma", kind = MomentKind.ACHIEVED))
+        assertEquals("50 days since you passed your driving test", since("Passed my driving test", kind = MomentKind.ACHIEVED))
+        assertEquals("50 days since you adopted Biscuit", since("Adopted Biscuit"))
+        assertEquals("50 days since you climbed Kilimanjaro", since("Climbed Kilimanjaro", kind = MomentKind.ACHIEVED))
+        assertEquals("50 days since you started running", since("Started running", kind = MomentKind.STARTED))
+        assertEquals("50 days since Sam got the keys", since("Got the keys", Owner.Someone("Sam")))
+        assertEquals("50 days since you & Alex got the keys", since("Got the keys", Owner.Ours("Alex"), MomentKind.ANNIVERSARY))
+        // In a list of names it keeps its capital: "including Went vegan" is no worse than before.
+        assertEquals("Went vegan", mid("Went vegan"))
+    }
+
+    @Test
+    fun `the sentences use the title as it reads mid-sentence`() {
+        val toast = moment(MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"), title = "Our first toast")
+        assertEquals("2,000 days since your first toast", line(toast, CountingUnit.DAYS, 2_000))
+        val letter = moment(MomentKind.ANNIVERSARY, owner = Owner.Ours("Alex"), title = "First love letter")
+        assertEquals("10,000 days since first love letter", line(letter, CountingUnit.DAYS, 10_000))
+        val vegan = moment(MomentKind.STARTED, title = "Went vegan")
+        assertEquals("It’s been 50 days since you went vegan.", MomentWording.reveal(vegan, 50).sentence)
+        assertEquals("It’s been 50 days since you went vegan", MomentWording.card(vegan, CountingUnit.DAYS, 50).sentence)
+        val lisbon = moment(MomentKind.OTHER, title = "Lisbon")
+        assertEquals("1,000 days since Lisbon", line(lisbon, CountingUnit.DAYS, 1_000))
+        // At the start of a sentence the title keeps its capital.
+        assertEquals("Went vegan, 11 March 2024", MomentWording.whenItHappened(moment(MomentKind.OTHER, title = "Went vegan")))
+    }
 }

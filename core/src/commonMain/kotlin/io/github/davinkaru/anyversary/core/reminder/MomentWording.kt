@@ -82,15 +82,15 @@ object MomentWording {
                 AnniversaryOccasion.GETTING_TOGETHER -> if (someone != null) "$count since $someone got together" else "$count together"
                 AnniversaryOccasion.ENGAGEMENT -> if (someone != null) "$count since $someone got engaged" else "$count engaged"
                 AnniversaryOccasion.OTHER, null ->
-                    if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${moment.title}"
+                    if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${titleAfterSince(moment)}"
             }
             MomentKind.STARTED -> when {
-                phrase == null -> "$count since ${moment.title}"
+                phrase == null -> "$count since ${titleAfterSince(moment)}"
                 someone != null -> "$count since $someone started $phrase"
                 else -> "$count of $phrase"
             }
             MomentKind.ACHIEVED, MomentKind.OTHER ->
-                if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${moment.title}"
+                if (phrase != null) "$count since ${subject(owner)} $phrase" else "$count since ${titleAfterSince(moment)}"
         }
     }
 
@@ -152,12 +152,12 @@ object MomentWording {
                     AnniversaryOccasion.GETTING_TOGETHER -> RevealSentence("$who been together for", count, "and counting.")
                     AnniversaryOccasion.ENGAGEMENT -> RevealSentence("$who been engaged for", count, "and counting.")
                     AnniversaryOccasion.OTHER, null ->
-                        RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${moment.title}.")
+                        RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${titleAfterSince(moment)}.")
                 }
             }
-            MomentKind.STARTED -> RevealSentence(since, count, if (phrase != null) "since $subject started $phrase." else "since ${moment.title}.")
+            MomentKind.STARTED -> RevealSentence(since, count, if (phrase != null) "since $subject started $phrase." else "since ${titleAfterSince(moment)}.")
             MomentKind.ACHIEVED, MomentKind.OTHER ->
-                RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${moment.title}.")
+                RevealSentence(since, count, if (phrase != null) "since $subject $phrase." else "since ${titleAfterSince(moment)}.")
             MomentKind.REMEMBRANCE -> error("Handled above.")
         }
     }
@@ -194,13 +194,13 @@ object MomentWording {
                     AnniversaryOccasion.GETTING_TOGETHER -> RevealSentence("$who been together for", number, units)
                     AnniversaryOccasion.ENGAGEMENT -> RevealSentence("$who been engaged for", number, units)
                     AnniversaryOccasion.OTHER, null ->
-                        RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${moment.title}")
+                        RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${titleAfterSince(moment)}")
                 }
             }
             MomentKind.STARTED ->
-                RevealSentence(since, number, if (phrase != null) "$units since $subject started $phrase" else "$units since ${moment.title}")
+                RevealSentence(since, number, if (phrase != null) "$units since $subject started $phrase" else "$units since ${titleAfterSince(moment)}")
             MomentKind.ACHIEVED, MomentKind.OTHER ->
-                RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${moment.title}")
+                RevealSentence(since, number, if (phrase != null) "$units since $subject $phrase" else "$units since ${titleAfterSince(moment)}")
         }
     }
 
@@ -403,16 +403,74 @@ object MomentWording {
 
     /**
      * A moment's name in the middle of a sentence ("including Nana, Sam's birthday and your first
-     * marathon"): a remembrance by the person's name, the person's own titles in the second person,
-     * lowered only where the first word was turned ("My first marathon" → "your first marathon").
+     * marathon"): a remembrance by the person's name, the person's own titles in the second person.
+     * The title's first letter is lowered only where it is surely just the start of a sentence: the
+     * first word was turned ("My first marathon" → "your first marathon"), or the title starts with
+     * an ordinary word ([ORDINARY_FIRST_WORDS]) written with only its first letter capital and
+     * followed by a word in lower case ("Best mates" → "best mates", but "New York trip" stays).
+     * Anything else keeps its capitals: one word ("Lisbon", "Graduation"), a name ("Miso came home",
+     * "Sam’s birthday") or an unusual word ("NYC trip"). A capital left is better than a name lowered.
      */
     fun titleInSentence(moment: Moment): String {
         if (moment.kind == MomentKind.REMEMBRANCE) return rememberedName(moment)
         val title = moment.title.trim()
         val turned = ownWords(moment.owner, title)
         val first = title.substringBefore(' ')
-        return if (ownWords(moment.owner, first) != first) turned.replaceFirstChar { it.lowercaseChar() } else turned
+        if (ownWords(moment.owner, first) != first) return turned.replaceFirstChar { it.lowercaseChar() }
+        val second = title.substringAfter(' ', "").trimStart().firstOrNull()
+        val lower = plainFirstWord(title) && second != null && second.isLowerCase() && first.lowercase() in ORDINARY_FIRST_WORDS
+        return if (lower) turned.replaceFirstChar { it.lowercaseChar() } else turned
     }
+
+    /**
+     * A title after "since": as [titleInSentence], but a title that starts with something done
+     * ([DONE_FIRST_WORDS]: "Went vegan", "Got my diploma") gets its subject, as a phrase does:
+     * "since you went vegan", "since Sam got the keys", "since you got your diploma".
+     */
+    private fun titleAfterSince(moment: Moment): String {
+        val title = moment.title.trim()
+        val first = title.substringBefore(' ')
+        if (moment.kind != MomentKind.REMEMBRANCE && plainFirstWord(title) && first.lowercase() in DONE_FIRST_WORDS) {
+            return "${subject(moment.owner)} ${ownWords(moment.owner, title).replaceFirstChar { it.lowercaseChar() }}"
+        }
+        return titleInSentence(moment)
+    }
+
+    /** Two words or more, the first with only its first letter capital ("Went", not "NYC" or "iPhone"). */
+    private fun plainFirstWord(title: String): Boolean {
+        val first = title.substringBefore(' ')
+        return ' ' in title && first.first().isUpperCase() && first.drop(1).all { it.isLowerCase() }
+    }
+
+    /**
+     * Ordinary words a title can start with, so their capital may be only the start of the title
+     * ([titleInSentence]). Some also begin names ("New York", "Big Ben", "Reading Festival"), so a
+     * title is lowered only when the next word is in lower case. Deliberately short: a word missing
+     * here just keeps its capital. English only: each language needs its own list when translation
+     * starts, together with [DONE_FIRST_WORDS].
+     */
+    private val ORDINARY_FIRST_WORDS: Set<String> = setOf(
+        // Articles, possessives and pointers.
+        "a", "an", "the", "my", "our", "your", "his", "her", "their", "this",
+        // Order and kind.
+        "first", "last", "best", "new", "old", "big", "little", "daily", "early", "every",
+        // What's going on.
+        "learning", "reading", "cycling", "moving", "running", "writing", "playing", "living", "working",
+        // Things a title often starts with.
+        "office", "road", "pottery", "vegetable", "family", "school",
+    )
+
+    /**
+     * Words for something done that a title can start with ("Went vegan", "Got the keys"). After
+     * "since" such a title needs its subject ([titleAfterSince]). English only, as
+     * [ORDINARY_FIRST_WORDS]. "Met", "Left" and "Made" are left out: they begin names ("Met Gala",
+     * "Left Bank", "Made in Chelsea").
+     */
+    private val DONE_FIRST_WORDS: Set<String> = setOf(
+        "got", "went", "moved", "started", "began", "quit", "passed", "won", "climbed", "launched",
+        "planted", "adopted", "bought", "built", "finished", "joined", "opened", "learned",
+        "learnt", "took", "signed", "ran", "became",
+    )
 
     /**
      * The person's own words, turned from first to second person for their own and shared moments
