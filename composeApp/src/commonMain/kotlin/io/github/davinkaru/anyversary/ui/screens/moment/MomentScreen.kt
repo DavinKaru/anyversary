@@ -6,6 +6,11 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
 import io.github.davinkaru.anyversary.resources.moment_edit
 import io.github.davinkaru.anyversary.resources.moment_back_home
@@ -22,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -169,7 +173,9 @@ fun MomentScreen(
         scope.launch { if (reduced) pager.scrollToPage(page) else pager.animateScrollToPage(page) }
     }
 
-    Column(Modifier.fillMaxSize().background(background).safeDrawingPadding()) {
+    // The page runs to the bottom edge, behind the home indicator or gesture bar; each card's
+    // scrolling content keeps clear of it, so the card doesn't end in a band above it.
+    Column(Modifier.fillMaxSize().background(background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 4.dp), verticalAlignment = Alignment.CenterVertically) {
             IconButton(stringResource(Res.string.moment_back_home), onBack, circle = true) { BackGlyph(palette.text, Modifier.size(20.dp)) }
             Spacer(Modifier.weight(1f))

@@ -6,6 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.foundation.layout.asPaddingValues
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.PaddingValues
@@ -33,7 +39,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -125,11 +130,13 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
         onOpenNotifications = onOpenNotifications,
     )
 
-    Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
+    // Runs to the bottom edge, as the other settings pages do; the list keeps its end clear of it.
+    Column(Modifier.fillMaxSize().background(palette.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         SettingsHeader(stringResource(Res.string.milestones_title), onBack, titleSize = 24.sp)
         // The whole page scrolls; once the intro has gone, the Coming up card stays at the top
         // (unless the text is so large the card would crowd out the choices).
-        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp)) {
+        val bottomInset = WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom).asPaddingValues().calculateBottomPadding()
+        LazyColumn(Modifier.weight(1f), contentPadding = PaddingValues(start = 20.dp, end = 20.dp, bottom = 40.dp + bottomInset)) {
             item {
                 // The intro, then (when some moments have their own choices) a link to them in the same line.
                 val intro = stringResource(Res.string.milestones_intro)

@@ -6,6 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import androidx.compose.foundation.layout.windowInsetsBottomHeight
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.WindowInsets
 import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
@@ -21,7 +27,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.safeDrawingPadding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -65,14 +70,22 @@ internal fun SettingsPage(
     fillHeight: Boolean = false,
     content: @Composable ColumnScope.() -> Unit,
 ) {
-    Column(Modifier.fillMaxSize().background(palette.background).safeDrawingPadding()) {
+    // The page runs to the bottom edge, behind the home indicator or gesture bar; only its content
+    // keeps clear of them, so nothing ends in an empty band above them.
+    Column(Modifier.fillMaxSize().background(palette.background).windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))) {
         SettingsHeader(title, onBack, titleSize)
         if (fillHeight) {
             // At least as tall as the page, so a weighted spacer can push the last part to the bottom;
             // it still scrolls when the text is large.
             BoxWithConstraints(Modifier.weight(1f)) {
                 val pageHeight = maxHeight
-                Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = pageHeight).padding(start = 20.dp, end = 20.dp, bottom = 24.dp)) {
+                Column(
+                    Modifier
+                        .verticalScroll(rememberScrollState())
+                        .heightIn(min = pageHeight)
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                        .padding(start = 20.dp, end = 20.dp, bottom = 24.dp),
+                ) {
                     content()
                 }
             }
@@ -80,6 +93,7 @@ internal fun SettingsPage(
             Column(Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp)) {
                 content()
                 Spacer(Modifier.height(40.dp))
+                Spacer(Modifier.windowInsetsBottomHeight(WindowInsets.safeDrawing))
             }
         }
     }
