@@ -17,13 +17,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlin.coroutines.CoroutineContext
 
 /**
  * The person's app-wide settings, read from [store] (`settings.json`, next to the moments file)
  * and kept as observable state. Until the file has been read, [settings] holds the defaults, so
- * the app can draw straight away.
+ * the app can draw straight away. The store is read and written on [io] (a background dispatcher;
+ * tests pass their own).
  */
-class AppPreferences(private val store: MomentStore) {
+class AppPreferences(private val store: MomentStore, private val io: CoroutineContext = Dispatchers.Default) {
     private val lock = Mutex()
     private val state = MutableStateFlow(AppSettings())
     private var loaded = false
@@ -45,19 +47,29 @@ class AppPreferences(private val store: MomentStore) {
             } catch (e: Exception) {
                 null
             }
-            state.value = withContext(Dispatchers.Default) { AppSettingsFile.decode(text) }
+            state.value = withContext(io) { AppSettingsFile.decode(text) }
             loaded = true
         }
     }
 
-    /** Changes the settings and saves them. */
+    /**
+     * Changes the settings and saves them. A file that can't be saved isn't worth stopping the app
+     * for either: the change still holds while the app runs, and the next change saves the whole
+     * file again.
+     */
     suspend fun update(change: (AppSettings) -> AppSettings) {
         load()
         lock.withLock {
             val new = change(state.value)
             if (new == state.value) return@withLock
             state.value = new
-            withContext(Dispatchers.Default) { store.write(AppSettingsFile.encode(new)) }
+            try {
+                withContext(io) { store.write(AppSettingsFile.encode(new)) }
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // Kept in memory only; see above.
+            }
         }
     }
 
