@@ -74,7 +74,7 @@ Each row also shows that moment's heads-up a day before, so every kind and owner
 | Yours | `{count} since you {words}` | 1 year since you ran your first marathon | `You {words} on {date}. Tap to celebrate.` | You ran your first marathon on 3 February 2026. Tap to celebrate. | Tomorrow: one year since you ran your first marathon<br>First marathon · Wednesday 3 February |
 | Ours | `{count} since you & {Partner} {words}` | 1,000 days since you & Alex climbed Kilimanjaro | `You & {Partner} {words} on {date}. Tap to celebrate.` | You & Alex climbed Kilimanjaro on 20 March 2024. Tap to celebrate. | Tomorrow: 1,000 days since you & Alex climbed Kilimanjaro<br>Kilimanjaro · Tuesday 15 December |
 | Someone’s | `{count} since {Name} {words}` | 5 years since Sam graduated from uni | `{Name} {words} on {date}. Tap to celebrate.` | Sam graduated from uni on 30 November 2021. Tap to celebrate. | Tomorrow: five years since Sam graduated from uni<br>Sam’s graduation · Monday 30 November |
-| Without words | `{count} since {title}` | 1 year since First marathon | `{title}, {date}. Tap to celebrate.` | First marathon, 3 February 2026. Tap to celebrate. | Tomorrow: one year since First marathon<br>First marathon · Wednesday 3 February |
+| Without words | `{count} since {title}` | 1 year since first marathon | `{title}, {date}. Tap to celebrate.` | First marathon, 3 February 2026. Tap to celebrate. | Tomorrow: one year since first marathon<br>First marathon · Wednesday 3 February |
 
 ### Something else
 
