@@ -90,7 +90,10 @@ internal object IosServices {
             ),
             preferences = preferences,
             deletion = DeleteAllUndo(PendingDeletion(moments, FileMomentStore(fileUrl(DeleteAllUndo.FILE_NAME)))),
-            version = (NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String).orEmpty(),
+            version = versionWithBuild(
+                NSBundle.mainBundle.infoDictionary?.get("CFBundleShortVersionString") as? String,
+                NSBundle.mainBundle.infoDictionary?.get("CFBundleVersion") as? String,
+            ),
         )
     }
 
