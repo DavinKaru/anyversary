@@ -4,10 +4,11 @@ The dates are worked out back from the day the screenshots are taken, so the mil
 where the slides need them: learning the piano reaches 500 days on the day itself (the milestone
 slide), and the rest have milestones coming up over the next few weeks and months.
 
-    python3 store-graphics/make_demo_moments.py                 # for today
-    python3 store-graphics/make_demo_moments.py --date 2026-12-20
+    python3 store-graphics/make_demo_moments.py --release 0.1.1                    # for today
+    python3 store-graphics/make_demo_moments.py --release 0.1.1 --date 2026-12-20
 
-Then import store-graphics/demo-moments.json in the app (Settings, import) on that day.
+It writes store-graphics/<release>/demo-moments.json, beside that release's screenshots and art.
+Import it in the app (Settings, import) on that day.
 """
 
 import argparse
@@ -96,11 +97,14 @@ def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__.splitlines()[0])
     parser.add_argument("--date", type=dt.date.fromisoformat, default=dt.date.today(),
                         help="the day the screenshots will be taken (default: today)")
-    parser.add_argument("--out", type=Path, default=Path(__file__).with_name("demo-moments.json"))
+    parser.add_argument("--release", required=True,
+                        help="the app version these store graphics are for, such as 0.1.1")
     args = parser.parse_args()
+    out = Path(__file__).parent / args.release / "demo-moments.json"
+    out.parent.mkdir(parents=True, exist_ok=True)
     document = {"format": "anyversary-moments", "version": 3, "moments": moments(args.date)}
-    args.out.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
-    print(f"Wrote {len(document['moments'])} moments for {args.date} to {args.out}")
+    out.write_text(json.dumps(document, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
+    print(f"Wrote {len(document['moments'])} moments for {args.date} to {out}")
 
 
 if __name__ == "__main__":
