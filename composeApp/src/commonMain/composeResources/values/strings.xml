@@ -111,6 +111,7 @@
     <string name="home_today">Today</string>
     <string name="home_today_count">Today: %1$s</string>
     <string name="home_remembering">Remembering</string>
+    <string name="home_remembered_since">since</string>
 
     <!-- 0b · Empty timeline -->
     <string name="empty_today">Today · %1$s</string>
@@ -269,6 +270,7 @@
     <!-- 1.6 · Reveal -->
     <string name="reveal_remembrance_note">We’ll mark the day quietly each year, and a few gentle milestones along the way.</string>
     <string name="reveal_next_remembrance">Next remembrance day</string>
+    <string name="reveal_first_remembrance">First remembrance day</string>
     <string name="reveal_passed">You’ve already passed</string>
     <string name="reveal_show_earlier">Show earlier milestones</string>
     <string name="reveal_next_up">Next up</string>
@@ -324,6 +326,7 @@
     <string name="moment_coming_up_for">Coming up for %1$s</string>
     <string name="moment_days_we_mark">Days we’ll mark</string>
     <string name="moment_next_remembrance">Next remembrance day: %1$s</string>
+    <string name="moment_first_remembrance">First remembrance day: %1$s</string>
     <string name="moment_quote_title">A quote for today</string>
     <string name="moment_another_quote">Another quote</string>
     <string name="moment_remind_me">Remind me</string>

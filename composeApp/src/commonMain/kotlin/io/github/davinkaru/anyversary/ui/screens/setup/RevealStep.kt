@@ -63,6 +63,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.card.MomentCards
 import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.Moment
@@ -71,6 +72,7 @@ import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.perspective.PerspectiveFacts
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
+import io.github.davinkaru.anyversary.resources.reveal_first_remembrance
 import io.github.davinkaru.anyversary.resources.reveal_next_remembrance
 import io.github.davinkaru.anyversary.resources.reveal_next_up
 import io.github.davinkaru.anyversary.resources.reveal_passed
@@ -108,7 +110,9 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
             verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
             val days = remember(shown) { engine.countAt(shown, CountingUnit.DAYS, today) ?: 0L }
-            val sentence = remember(shown, days) { MomentWording.reveal(shown, days) }
+            // A remembrance before its first remembrance day: "We’ll remember Nana on 6 October each year."
+            val firstYear = remember(shown) { MomentCards.firstYear(shown, engine, today) }
+            val sentence = remember(shown, days) { MomentWording.reveal(shown, days, firstYear) }
             Column(Modifier.fillMaxWidth().semantics(mergeDescendants = true) { contentDescription = sentence.sentence; heading() }) {
                 if (sentence.lead.isNotEmpty()) {
                     Text(sentence.lead, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
@@ -125,7 +129,12 @@ internal fun RevealStep(momentId: MomentId, onSeeTimeline: () -> Unit, onOpenMil
             if (remembrance) {
                 Text(stringResource(Res.string.reveal_remembrance_note), style = MaterialTheme.typography.bodyLarge, color = palette.textOnTint)
                 engine.nextMilestone(shown, today, CountingUnit.YEARS)?.let { next ->
-                    NextCard(stringResource(Res.string.reveal_next_remembrance), next, today, accent = null)
+                    NextCard(
+                        stringResource(if (firstYear) Res.string.reveal_first_remembrance else Res.string.reveal_next_remembrance),
+                        next,
+                        today,
+                        accent = null,
+                    )
                 }
             } else {
                 factUnits()?.let { units ->

@@ -29,6 +29,9 @@ import kotlinx.datetime.daysUntil
  * @property next the next milestone in [unit] (or, without a count, the next birthday).
  * @property comingUp the next milestones across the moment's own ways of counting, soonest first:
  *   two for most moments ("Coming up for Sam"), three for a remembrance ("Days we'll mark").
+ * @property firstYear a remembrance before its first remembrance day ([MomentCards.firstYear]):
+ *   its card shows the date it's remembered since, not a count, and [next] is the first
+ *   remembrance day.
  */
 data class MomentCard(
     val moment: Moment,
@@ -38,6 +41,7 @@ data class MomentCard(
     val next: Milestone?,
     val daysUntilNext: Long?,
     val comingUp: List<TimelineEntry>,
+    val firstYear: Boolean = false,
 ) {
     /**
      * A birthday without a year: a day that comes round, not a count. Its card shows the date as
@@ -76,17 +80,30 @@ object MomentCards {
             else -> unit ?: defaultUnit(moment, engine, today)
         }
         val value = shown?.let { engine.countAt(moment, it, today) }
+        // A remembrance is counted in years, so its first year is its count being under 1.
+        val firstYear = moment.kind == MomentKind.REMEMBRANCE && shown != null && (value ?: 0L) < 1L
         val next = engine.nextMilestone(moment, today, shown ?: CountingUnit.YEARS)
         return MomentCard(
             moment = moment,
             unit = shown,
             units = if (shown == null || moment.kind == MomentKind.REMEMBRANCE) emptyList() else ALL_UNITS,
-            sentence = MomentWording.card(moment, shown ?: CountingUnit.YEARS, value),
+            sentence = MomentWording.card(moment, shown ?: CountingUnit.YEARS, value, firstYear),
             next = next,
             daysUntilNext = next?.let { today.daysUntil(it.date).toLong() },
             comingUp = comingUp(moment, engine, today, if (moment.kind == MomentKind.REMEMBRANCE) DAYS_WE_MARK else COMING_UP),
+            firstYear = firstYear,
         )
     }
+
+    /**
+     * A remembrance in its first year: before its first remembrance day, when not a whole year has
+     * passed (including one added for today, or for a day still to come). Nothing is counted then,
+     * so nothing reads "0 years"; from the first remembrance day on, it counts in years as usual.
+     */
+    fun firstYear(moment: Moment, engine: MilestoneEngine, today: LocalDate): Boolean =
+        moment.kind == MomentKind.REMEMBRANCE &&
+            moment.datePrecision != DatePrecision.NO_YEAR &&
+            (engine.countAt(moment, CountingUnit.YEARS, today) ?: 0L) < 1L
 
     /**
      * The unit a card opens in: today's milestone if there is one, otherwise the next milestone's,

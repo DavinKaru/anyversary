@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.core.home
 
+import io.github.davinkaru.anyversary.core.card.MomentCards
 import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
@@ -40,6 +41,8 @@ enum class TileSize(val fullWidth: Boolean) {
  *   the moment's own smallest unit (days, unless it isn't counted in days).
  * @property countNow how far the moment has come today in [countUnit], or `null` when it can't be
  *   counted (a birthday without a year).
+ * @property firstYear a remembrance before its first remembrance day: its tile shows "since" and
+ *   the date instead of a count ([io.github.davinkaru.anyversary.core.card.MomentCards.firstYear]).
  */
 data class HomeTile(
     val moment: Moment,
@@ -48,6 +51,7 @@ data class HomeTile(
     val daysUntil: Long?,
     val countUnit: CountingUnit,
     val countNow: Long?,
+    val firstYear: Boolean = false,
 ) {
     val isToday: Boolean get() = daysUntil == 0L
 
@@ -97,7 +101,7 @@ object HomeTiles {
             val landsToday = days == 0L && !remembrance
             val unit = if (landsToday) next?.unit ?: CountingUnit.DAYS else ownUnit(engine, moment)
             val count = if (landsToday) next?.value else engine.countAt(moment, unit, today)
-            HomeTile(moment, size, next, days, unit, count?.takeIf { it > 0 })
+            HomeTile(moment, size, next, days, unit, count?.takeIf { it > 0 }, firstYear = remembrance && MomentCards.firstYear(moment, engine, today))
         }
     }
 

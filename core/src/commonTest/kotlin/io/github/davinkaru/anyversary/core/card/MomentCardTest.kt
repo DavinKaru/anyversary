@@ -191,4 +191,57 @@ class MomentCardTest {
         val waiting = listOf(engine.passedMilestones(sam, today).first())
         assertEquals(waiting.single(), Celebrations.milestoneFor(sam, engine, today, waiting))
     }
+
+    // Issue #29: a remembrance before its first remembrance day never reads "0 years".
+    private val grandad = moment("grandad", LocalDate(2026, 10, 6), MomentKind.REMEMBRANCE, owner = Owner.Someone("Grandad"))
+
+    @Test
+    fun `a remembrance in its first year shows the date it's remembered since`() {
+        // The day it was added, the day before its first remembrance day, and any day between.
+        for (day in listOf(LocalDate(2026, 10, 6), LocalDate(2026, 12, 6), LocalDate(2027, 10, 5))) {
+            val card = MomentCards.build(grandad, engine, day)
+            assertTrue(card.firstYear, "first year on $day")
+            assertTrue(MomentCards.firstYear(grandad, engine, day), "the tiles and the reveal agree on $day")
+            assertEquals("Remembered since", card.sentence.lead, "on $day")
+            assertEquals("6 October 2026", card.sentence.number, "on $day")
+            assertEquals("", card.sentence.rest, "on $day")
+            assertEquals("Remembered since 6 October 2026", card.sentence.sentence, "on $day")
+            assertEquals(LocalDate(2027, 10, 6), card.next?.date, "the first remembrance day, on $day")
+        }
+    }
+
+    @Test
+    fun `from the first remembrance day it counts in years as before`() {
+        val card = MomentCards.build(grandad, engine, LocalDate(2027, 10, 6))
+        assertEquals(false, card.firstYear)
+        assertEquals(false, MomentCards.firstYear(grandad, engine, LocalDate(2027, 10, 6)), "the tiles and the reveal agree")
+        assertEquals("It’s been 1 year since 6 October 2026", card.sentence.sentence)
+        assertEquals(LocalDate(2028, 10, 6), card.next?.date)
+        // And an older remembrance was never in its first year.
+        assertEquals(false, MomentCards.build(nana, engine, today).firstYear)
+    }
+
+    @Test
+    fun `a remembrance added for a day still to come is in its first year too`() {
+        val ahead = grandad.copy(date = LocalDate(2026, 12, 25))
+        val card = MomentCards.build(ahead, engine, today)
+        assertTrue(card.firstYear)
+        assertEquals("Remembered since 25 December 2026", card.sentence.sentence)
+    }
+
+    @Test
+    fun `the reveal in a remembrance's first year says the day we'll remember`() {
+        val sentence = MomentWording.reveal(grandad, days = 0, firstYear = true)
+        assertEquals("We’ll remember Grandad on", sentence.lead)
+        assertEquals("6 October", sentence.number)
+        assertEquals("each year.", sentence.rest)
+        assertEquals("We’ll remember Grandad on 6 October each year.", sentence.sentence)
+        // After the first remembrance day the reveal reads as before.
+        assertEquals("Remembering Grandad 365 days since 6 October 2026.", MomentWording.reveal(grandad, days = 365).sentence)
+    }
+
+    @Test
+    fun `a first-year remembrance tile reads its name and the date`() {
+        assertEquals("Grandad, remembered since 6 October 2026", MomentWording.rememberedSinceTile(grandad))
+    }
 }

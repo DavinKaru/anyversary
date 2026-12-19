@@ -169,4 +169,16 @@ class HomeTest {
         val other = small.copy(moment = running)
         assertEquals(listOf(listOf(small, other), listOf(wide)), HomeTiles.rows(listOf(small, wide, other), columns = 2))
     }
+
+    @Test
+    fun `a remembrance tile in its first year shows the date and no count`() {
+        // Issue #29. Added on 6 October 2026; its first remembrance day is 6 October 2027.
+        val grandad = moment("grandad", LocalDate(2026, 10, 6), MomentKind.REMEMBRANCE, owner = Owner.Someone("Grandad"))
+        fun tile(day: LocalDate) = HomeTiles.build(listOf(grandad), engine, day).single()
+        assertTrue(tile(LocalDate(2026, 10, 6)).firstYear, "the day it's added")
+        assertTrue(tile(LocalDate(2027, 10, 5)).firstYear, "the day before the first remembrance day")
+        assertEquals(false, tile(LocalDate(2027, 10, 6)).firstYear, "the first remembrance day")
+        assertEquals(false, HomeTiles.build(listOf(nana), engine, today).single().firstYear, "an older remembrance")
+        assertEquals(false, HomeTiles.build(listOf(sam), engine, today).single().firstYear, "not a remembrance")
+    }
 }

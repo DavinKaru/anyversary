@@ -138,6 +138,20 @@ class TileWordsClearOfArtTest {
                     add(Words("$titleName, $countName, $nextName", TileWords(titleRow, titleWidth, count, TileGeometry.SMALL_LINE * fontScale, lines, TilePlanner.FLOOR_EMS * small)))
                 }
             }
+            // A remembrance in its first year (#29): "since 30 September 2026" in the count's place,
+            // the longest date there is, with no unit and no next milestone.
+            if (size == TileSize.WIDE) {
+                val since = 5 * 0.55f * small + TileGeometry.UNIT_GAP * fontScale
+                val date = (6 * 0.67f + 9 * 0.55f + 2 * 0.25f) * countSize
+                val count = TileWords.Count(
+                    numberWidth = since + date,
+                    numberHeight = countSize,
+                    unitWidth = 0f,
+                    unitHeight = 0f,
+                    minScale = TileGeometry.MIN_COUNT / TileGeometry.countSize(size, single),
+                )
+                add(Words("$titleName, first-year date", TileWords(titleRow, titleWidth, count, TileGeometry.SMALL_LINE * fontScale, null, TilePlanner.FLOOR_EMS * small)))
+            }
         }
     }
 

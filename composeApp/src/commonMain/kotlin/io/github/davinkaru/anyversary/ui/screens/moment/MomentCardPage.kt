@@ -24,6 +24,7 @@ import androidx.compose.runtime.snapshotFlow
 import kotlin.math.abs
 import androidx.compose.ui.layout.onGloballyPositioned
 import io.github.davinkaru.anyversary.ui.components.CardClip
+import io.github.davinkaru.anyversary.resources.moment_first_remembrance
 import io.github.davinkaru.anyversary.resources.moment_next_remembrance
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.draw.alpha
@@ -361,11 +362,16 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                         Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
                     }
                     // One line always: a long number ("10,000") shrinks to fit beside the illustration.
+                    // A remembrance in its first year shows its date there instead, smaller, and a
+                    // long date ("30 September 2026") may shrink much further than a number, so it
+                    // fits beside the illustration on the narrowest phones and the largest text.
+                    val hero = if (card.firstYear) 44.sp else 76.sp
+                    val smallest = if (card.firstYear) 16.sp else MIN_NUMBER_SIZE
                     BasicText(
                         sentence.number,
-                        style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.em, color = palette.text),
+                        style = numberStyle().copy(fontSize = hero, lineHeight = 1.em, color = palette.text),
                         maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
+                        autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = hero, stepSize = 2.sp),
                         modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
                     if (sentence.rest.isNotEmpty()) {
@@ -374,10 +380,13 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 }
             }
             if (remembrance) {
-                // "Next remembrance day: 6 December 2027".
+                // "Next remembrance day: 6 December 2027"; "First remembrance day: …" in the first year.
                 card.next?.let { next ->
                     Text(
-                        stringResource(Res.string.moment_next_remembrance, MomentWording.date(next.date)),
+                        stringResource(
+                            if (card.firstYear) Res.string.moment_first_remembrance else Res.string.moment_next_remembrance,
+                            MomentWording.date(next.date),
+                        ),
                         style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
                         color = palette.textSecondary,
                     )

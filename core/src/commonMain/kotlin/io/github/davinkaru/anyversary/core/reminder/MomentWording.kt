@@ -123,12 +123,14 @@ object MomentWording {
      * "448 days" / "since you started learning the piano." [days] is the count today. Screen
      * readers read [RevealSentence.sentence], the three lines as one.
      */
-    fun reveal(moment: Moment, days: Long): RevealSentence {
+    fun reveal(moment: Moment, days: Long, firstYear: Boolean = false): RevealSentence {
         val owner = moment.owner
         val count = count(CountingUnit.DAYS, days)
         val subject = subject(owner)
         val phrase = moment.phrase?.let { ownWords(owner, it) }
         if (moment.kind == MomentKind.REMEMBRANCE) {
+            // Before the first remembrance day there's nothing yet to count.
+            if (firstYear) return RevealSentence("We’ll remember ${rememberedName(moment)} on", dayMonth(moment), "each year.")
             return RevealSentence("Remembering ${rememberedName(moment)}", count, "since ${date(moment)}.")
         }
         if (moment.datePrecision == DatePrecision.NO_YEAR) {
@@ -166,8 +168,10 @@ object MomentWording {
      * "It's been" / "11 years" / "since 6 December 2015" for a remembrance. [value] is the count today. A
      * birthday without a year, and a moment that began today, read as on the reveal.
      */
-    fun card(moment: Moment, unit: CountingUnit, value: Long?): RevealSentence {
+    fun card(moment: Moment, unit: CountingUnit, value: Long?, firstYear: Boolean = false): RevealSentence {
         val owner = moment.owner
+        // A remembrance before its first remembrance day: never "0 years", the date instead.
+        if (firstYear) return rememberedSince(moment)
         if (moment.datePrecision == DatePrecision.NO_YEAR || value == null) return reveal(moment, 0)
         if (value <= 0L && unit == CountingUnit.DAYS) return reveal(moment, 0)
         val number = number(value)
@@ -451,6 +455,18 @@ object MomentWording {
         is Owner.Someone -> owner.name
         is Owner.Ours -> "you & ${owner.withName}"
     }
+
+    /**
+     * A remembrance before its first remembrance day, on its card: "Remembered since" /
+     * "6 October 2026", with nothing after; read as "Remembered since 6 October 2026".
+     */
+    fun rememberedSince(moment: Moment): RevealSentence = RevealSentence("Remembered since", date(moment), "")
+
+    /** A remembrance's tile before its first remembrance day, as a screen reader reads it: "Nana, remembered since 6 October 2026". */
+    fun rememberedSinceTile(moment: Moment): String = "${rememberedName(moment)}, remembered since ${date(moment)}"
+
+    /** The day and month a moment comes round on: "6 October". */
+    fun dayMonth(moment: Moment): String = "${moment.date.day} ${monthName(moment.date.month)}"
 
     /** The name of the person a remembrance is for ("Nana"); never a pronoun. */
     fun rememberedName(moment: Moment): String =
