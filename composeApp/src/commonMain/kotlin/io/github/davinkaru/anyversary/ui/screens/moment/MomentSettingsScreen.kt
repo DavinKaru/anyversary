@@ -34,6 +34,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -388,74 +389,79 @@ private fun MainPage(
         )
         QuietButton(stringResource(Res.string.action_save), onClick = onSave, colour = colour, weight = FontWeight.SemiBold)
     }
-    Column(Modifier.verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 8.dp)) {
-        if (saveFailed) {
-            Text(
-                stringResource(Res.string.setup_save_failed),
-                style = MaterialTheme.typography.bodyMedium,
-                color = palette.warning,
-                modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
-            )
-        }
-        // One card of rows: what each part is on the left, its value on the right.
-        ChoicesCard {
-            SettingsRow(stringResource(Res.string.moment_row_date), MomentWording.date(moment)) { onOpen(SettingsPage.DETAILS) }
-            RowDivider()
-            SettingsRow(stringResource(Res.string.moment_row_kind), kindValue(moment)) { onOpen(SettingsPage.KIND) }
-            RowDivider()
-            val rules = MilestoneRules.forMoment(moment, settings.milestones)
-            SettingsRow(
-                stringResource(Res.string.settings_milestones_row),
-                milestonesSummary(rules),
-                detail = stringResource(if (moment.followsDefaults) Res.string.moment_milestones_defaults else Res.string.moment_milestones_own),
-                chevron = true,
-            ) { onOpen(SettingsPage.MILESTONES) }
-            RowDivider()
-            val illustration = moment.illustrationId?.let { IllustrationCatalog[it] }
-            SettingsRow(
-                stringResource(Res.string.moment_row_illustration),
-                illustration?.name ?: stringResource(Res.string.moment_row_no_illustration),
-                thumbnail = illustration?.let { info -> @Composable { Illustration(info.id, colour, Modifier.size(30.dp).clearAndSetSemantics { }, still = true) } },
-            ) { onOpen(SettingsPage.ILLUSTRATION) }
-            RowDivider()
-            SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp)) { onOpen(SettingsPage.HEADS_UP) }
-            if (moment.kind == MomentKind.REMEMBRANCE) {
+    // The page is at least as tall as the space under the top row, so "Delete this moment" sits at
+    // the bottom of the screen. When the content is taller (large text), it follows the content.
+    BoxWithConstraints(Modifier.fillMaxSize()) {
+        Column(Modifier.verticalScroll(rememberScrollState()).heightIn(min = maxHeight).padding(horizontal = 20.dp, vertical = 8.dp)) {
+            if (saveFailed) {
+                Text(
+                    stringResource(Res.string.setup_save_failed),
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = palette.warning,
+                    modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                )
+            }
+            // One card of rows: what each part is on the left, its value on the right.
+            ChoicesCard {
+                SettingsRow(stringResource(Res.string.moment_row_date), MomentWording.date(moment)) { onOpen(SettingsPage.DETAILS) }
                 RowDivider()
-                SwitchRow(stringResource(Res.string.moment_row_quote), moment.remembranceQuotes) { onChange(moment.copy(remembranceQuotes = it)) }
+                SettingsRow(stringResource(Res.string.moment_row_kind), kindValue(moment)) { onOpen(SettingsPage.KIND) }
+                RowDivider()
+                val rules = MilestoneRules.forMoment(moment, settings.milestones)
+                SettingsRow(
+                    stringResource(Res.string.settings_milestones_row),
+                    milestonesSummary(rules),
+                    detail = stringResource(if (moment.followsDefaults) Res.string.moment_milestones_defaults else Res.string.moment_milestones_own),
+                    chevron = true,
+                ) { onOpen(SettingsPage.MILESTONES) }
+                RowDivider()
+                val illustration = moment.illustrationId?.let { IllustrationCatalog[it] }
+                SettingsRow(
+                    stringResource(Res.string.moment_row_illustration),
+                    illustration?.name ?: stringResource(Res.string.moment_row_no_illustration),
+                    thumbnail = illustration?.let { info -> @Composable { Illustration(info.id, colour, Modifier.size(30.dp).clearAndSetSemantics { }, still = true) } },
+                ) { onOpen(SettingsPage.ILLUSTRATION) }
+                RowDivider()
+                SettingsRow(stringResource(Res.string.moment_row_headsup), headsUpValue(moment.headsUp)) { onOpen(SettingsPage.HEADS_UP) }
+                if (moment.kind == MomentKind.REMEMBRANCE) {
+                    RowDivider()
+                    SwitchRow(stringResource(Res.string.moment_row_quote), moment.remembranceQuotes) { onChange(moment.copy(remembranceQuotes = it)) }
+                }
             }
-        }
 
-        Text(
-            stringResource(Res.string.moment_row_colour),
-            style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-            color = palette.textSecondary,
-            modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
-        )
-        // All six in one row, as small circles; the name is read out rather than shown.
-        FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            MomentColour.entries.forEach { option ->
-                Swatch(option, option == moment.colour, Modifier, flood, compact = true) { onChange(moment.copy(colour = option)) }
-            }
-        }
-
-        Spacer(Modifier.height(28.dp))
-        // Centred across the page, quietly in the warning colour.
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .heightIn(min = MinTouchTarget)
-                .focusRing(12.dp)
-                .clip(RoundedCornerShape(12.dp))
-                .clickable(role = Role.Button, onClick = onDelete),
-            contentAlignment = Alignment.Center,
-        ) {
             Text(
-                stringResource(Res.string.moment_delete),
-                style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
-                color = palette.warning,
+                stringResource(Res.string.moment_row_colour),
+                style = MaterialTheme.typography.titleSmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
+                color = palette.textSecondary,
+                modifier = Modifier.padding(start = 4.dp, top = 24.dp, bottom = 8.dp).semantics { heading() },
             )
+            // All six in one row, as small circles; the name is read out rather than shown.
+            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                MomentColour.entries.forEach { option ->
+                    Swatch(option, option == moment.colour, Modifier, flood, compact = true) { onChange(moment.copy(colour = option)) }
+                }
+            }
+
+            Spacer(Modifier.height(28.dp))
+            Spacer(Modifier.weight(1f))
+            // Centred across the page, quietly in the warning colour.
+            Box(
+                Modifier
+                    .fillMaxWidth()
+                    .heightIn(min = MinTouchTarget)
+                    .focusRing(12.dp)
+                    .clip(RoundedCornerShape(12.dp))
+                    .clickable(role = Role.Button, onClick = onDelete),
+                contentAlignment = Alignment.Center,
+            ) {
+                Text(
+                    stringResource(Res.string.moment_delete),
+                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium),
+                    color = palette.warning,
+                )
+            }
+            Spacer(Modifier.height(32.dp))
         }
-        Spacer(Modifier.height(32.dp))
     }
 }
 
