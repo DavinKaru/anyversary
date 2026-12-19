@@ -75,6 +75,29 @@ The modules:
 - `androidApp`: the Android app.
 - `iosApp`: the Xcode project for the iOS app.
 
+## Releasing
+
+Work happens on the `development` branch, and pull requests go there. `main` holds only released code: it moves forward once per release, when that release goes to the stores.
+
+One command per store builds, signs and uploads a release ([fastlane](https://fastlane.tools); the lanes are in [`fastlane/Fastfile`](fastlane/Fastfile)). Neither submits for review or releases to the public; that stays a button you press in App Store Connect or Play Console.
+
+Before the first run, `bundle install`, then copy [`fastlane/.env.example`](fastlane/.env.example) to `fastlane/.env` and fill it in: an App Store Connect API key and your Apple team ID for iOS; the upload keystore and a Google Play service-account key for Android. Keep those files outside the repository. Google Play only accepts uploads from a key after the app's first bundle has been uploaded by hand in Play Console; `bundle exec fastlane android build` builds and signs one without uploading it.
+
+To release, for example, version 0.1.1:
+
+```bash
+git switch development
+bundle exec fastlane bump version:0.1.1     # sets the version in both apps and commits it
+git switch main
+git merge --ff-only development             # main catches up with what is being released
+git tag -s v0.1.1 -m "Anyversary 0.1.1"
+git push origin main v0.1.1
+bundle exec fastlane ios beta               # to TestFlight
+bundle exec fastlane android beta           # to Google Play closed testing, as a draft
+```
+
+The build number is the release count: v0.1.0 was release 1, so v0.1.1 is build 2. The lanes work it out from the `v*` tags and refuse to build anything that isn't a release: committed, on `main`, and tagged with the version in the build files. Both stores refuse a build number they have already seen for a version, so if a build is refused, fix it and release the next patch version rather than uploading the same one again.
+
 ## Licence
 
 Anyversary's code is licensed under the [Mozilla Public License 2.0](LICENSE) (MPL-2.0).
