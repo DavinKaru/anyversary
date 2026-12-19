@@ -10,6 +10,7 @@
 		7A5E00000000000000000007 /* iOSApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000000001 /* iOSApp.swift */; };
 		7A5E00000000000000000008 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000000002 /* ContentView.swift */; };
 		7A5E00000000000000000009 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000000003 /* Assets.xcassets */; };
+		7A5E00000000000000000031 /* PrivacyInfo.xcprivacy in Resources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000000030 /* PrivacyInfo.xcprivacy */; };
 		7A5E00000000000000AA0040 /* AnyversaryUITestCase.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0010 /* AnyversaryUITestCase.swift */; };
 		7A5E00000000000000AA0041 /* AppDriver.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0011 /* AppDriver.swift */; };
 		7A5E00000000000000AA0042 /* Gestures.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0012 /* Gestures.swift */; };
@@ -35,6 +36,7 @@
 		7A5E00000000000000000001 /* iOSApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = iOSApp.swift; sourceTree = "<group>"; };
 		7A5E00000000000000000002 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
 		7A5E00000000000000000003 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
+		7A5E00000000000000000030 /* PrivacyInfo.xcprivacy */ = {isa = PBXFileReference; lastKnownFileType = text.xml; path = PrivacyInfo.xcprivacy; sourceTree = "<group>"; };
 		7A5E00000000000000000004 /* Info.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = Info.plist; sourceTree = "<group>"; };
 		7A5E00000000000000000005 /* Config.xcconfig */ = {isa = PBXFileReference; lastKnownFileType = text.xcconfig; path = Config.xcconfig; sourceTree = "<group>"; };
 		7A5E00000000000000000006 /* Anyversary.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Anyversary.app; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -94,6 +96,7 @@
 				7A5E00000000000000000002 /* ContentView.swift */,
 				7A5E00000000000000000003 /* Assets.xcassets */,
 				7A5E00000000000000000004 /* Info.plist */,
+				7A5E00000000000000000030 /* PrivacyInfo.xcprivacy */,
 			);
 			path = iosApp;
 			sourceTree = "<group>";
@@ -206,6 +209,7 @@
 			buildActionMask = 2147483647;
 			files = (
 				7A5E00000000000000000009 /* Assets.xcassets in Resources */,
+				7A5E00000000000000000031 /* PrivacyInfo.xcprivacy in Resources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
