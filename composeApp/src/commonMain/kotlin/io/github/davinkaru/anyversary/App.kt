@@ -31,6 +31,9 @@ import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.map
+import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.ui.screens.HomeBuilds
 import io.github.davinkaru.anyversary.core.perspective.FactLibrary
 import io.github.davinkaru.anyversary.core.perspective.RemembranceQuotes
@@ -64,7 +67,7 @@ class AppServices(
     /** The app's version, for About ("1.0"). */
     val version: String,
 ) {
-    /** Home's tiles and timeline, built off the main thread and kept for the life of the app. */
+    /** Home's tiles and timeline, kept built off the main thread ([keepHomeBuilt]). */
     val home: HomeBuilds = HomeBuilds()
 
     /**
@@ -87,6 +90,35 @@ suspend fun AppServices.preloadForFirstScreen() {
         throw e
     } catch (e: Exception) {
         // Read again, and reported, by App.
+    }
+}
+
+/**
+ * Keeps home's tiles and timeline built off the main thread, from launch until the app's process
+ * ends, so home has them on its first frame and every time it comes back. Each platform starts it
+ * as the app process starts, next to [preloadForFirstScreen]. If the moments can't be read, it
+ * stops, and home shows why.
+ */
+suspend fun AppServices.keepHomeBuilt() {
+    try {
+        preferences.load() // Built with the person's own milestone settings from the start.
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        // The defaults apply, as they do everywhere else.
+    }
+    val latest = MutableStateFlow<List<Moment>?>(null)
+    val subscription = try {
+        moments.observe { latest.value = it }
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
+        return
+    }
+    try {
+        home.keepBuilt(latest, preferences.settings.map { it.milestones }, today = { reminders.today() }, engine = { reminders.milestones })
+    } finally {
+        subscription.cancel()
     }
 }
 

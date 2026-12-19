@@ -58,6 +58,8 @@ class AnyversaryApplication : Application() {
         services.reminders.start(scope)
         // Read now, while the first screen is being set up, so no illustration flashes blank.
         scope.launch { services.preloadForFirstScreen() }
+        // Home's tiles and timeline, built from now on so home has them on its first frame.
+        scope.launch { services.keepHomeBuilt() }
     }
 
     companion object {

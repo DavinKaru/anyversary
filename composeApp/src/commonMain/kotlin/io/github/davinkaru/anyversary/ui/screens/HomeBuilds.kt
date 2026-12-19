@@ -13,10 +13,16 @@ import io.github.davinkaru.anyversary.core.home.TimelineSections
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
 import io.github.davinkaru.anyversary.core.moment.Moment
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.withContext
 import kotlinx.datetime.LocalDate
 
@@ -28,8 +34,9 @@ data class HomeInputs(val moments: List<Moment>, val today: LocalDate, val rules
  *
  * Home is composed afresh each time it comes back into view (after a moment's card, say), and its
  * moments arrive a few frames later. Without these it would have nothing to draw on its first
- * frames, so the tile or row a closing card travels back to could be missing. Home starts from the
- * last ones built, and builds new ones off the main thread when its moments or settings change.
+ * frames, so the tile or row a closing card travels back to could be missing. [keepBuilt] builds
+ * them from launch on, whenever the moments or the milestone settings change, so home usually finds
+ * them ready, the first time and on every return.
  */
 class HomeBuilds {
     /** The tiles, with what they were built from. */
@@ -63,4 +70,28 @@ class HomeBuilds {
     suspend fun buildTimeline(inputs: HomeInputs, engine: MilestoneEngine, reach: Int): TimelineSections =
         timelineFor(inputs, reach) ?: withContext(Dispatchers.Default) { HomeTimeline.build(inputs.moments, engine, inputs.today, reach) }
             .also { _timeline.value = Timeline(inputs, reach, it) }
+
+    /**
+     * Builds the tiles, then the timeline as it first opens, each time [moments] or [rules] change,
+     * dropping a build that a newer change overtakes. Runs until cancelled. A build that fails is
+     * left for home, which builds for itself when it finds nothing ready.
+     */
+    suspend fun keepBuilt(
+        moments: Flow<List<Moment>?>,
+        rules: Flow<MilestoneRules>,
+        today: () -> LocalDate,
+        engine: () -> MilestoneEngine,
+    ) {
+        combine(moments.filterNotNull(), rules.distinctUntilChanged()) { list, milestones -> HomeInputs(list, today(), milestones) }
+            .collectLatest { inputs ->
+                try {
+                    buildTiles(inputs, engine())
+                    buildTimeline(inputs, engine(), HomeTimeline.HORIZON_DAYS)
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    // Home builds for itself when nothing's ready.
+                }
+            }
+    }
 }
