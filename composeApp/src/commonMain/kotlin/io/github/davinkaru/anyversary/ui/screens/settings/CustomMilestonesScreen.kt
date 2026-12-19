@@ -88,6 +88,7 @@ import io.github.davinkaru.anyversary.ui.rememberMoments
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
 import org.jetbrains.compose.resources.stringResource
+import io.github.davinkaru.anyversary.data.trySaveAll
 
 /**
  * The moments with milestone choices of their own: a line saying so beside a "Reset all" pill, then
@@ -107,7 +108,10 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
 
     fun reset(moments: List<Moment>) {
         resetFrom = moments
-        scope.launch { services.moments.saveAll(moments.map { it.copy(countingIn = null, milestoneExtras = null) }) }
+        scope.launch {
+            // When it can't be saved (a full disk), the moments keep their settings and there's nothing to undo.
+            if (!services.moments.trySaveAll(moments.map { it.copy(countingIn = null, milestoneExtras = null) })) resetFrom = emptyList()
+        }
     }
 
     SettingsPage(stringResource(Res.string.custom_title), onBack, titleSize = 24.sp) {
@@ -134,7 +138,7 @@ fun CustomMilestonesScreen(onBack: () -> Unit, onView: (MomentId) -> Unit) {
                         onClick = {
                             val back = resetFrom
                             resetFrom = emptyList()
-                            scope.launch { services.moments.saveAll(back) }
+                            scope.launch { if (!services.moments.trySaveAll(back)) resetFrom = back }
                         },
                         size = 14.sp,
                         underline = true,

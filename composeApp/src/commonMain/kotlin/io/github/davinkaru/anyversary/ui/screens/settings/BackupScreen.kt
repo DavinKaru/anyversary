@@ -183,8 +183,8 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
                 haptics.play(HapticEvent.WARNING)
                 confirming = false
                 scope.launch {
-                    services.deletion.deleteAll()
-                    onDeletedAll()
+                    // When the files can't be saved (a full disk), nothing is deleted and the page stays.
+                    if (services.deletion.deleteAll()) onDeletedAll()
                 }
             },
             onCancel = { confirming = false },
