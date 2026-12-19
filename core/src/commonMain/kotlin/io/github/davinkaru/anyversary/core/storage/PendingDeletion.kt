@@ -16,11 +16,14 @@ import io.github.davinkaru.anyversary.core.moment.MomentRepository
  */
 class PendingDeletion(private val moments: MomentRepository, private val copy: MomentStore) {
 
-    /** Deletes every moment, keeping a copy for [undo]. Returns how many were deleted. */
+    /**
+     * Deletes every moment, keeping a copy for [undo]. Returns how many were deleted. The copy is
+     * saved first, then every moment goes in one save, so a failure leaves all of them or none.
+     */
     suspend fun deleteAll(): Int {
         val all = moments.list()
         copy.write(MomentsFile.encode(all))
-        all.forEach { moments.delete(it.id) }
+        moments.clear()
         return all.size
     }
 
@@ -33,9 +36,24 @@ class PendingDeletion(private val moments: MomentRepository, private val copy: M
         return kept.size
     }
 
-    /** Throws the copy away: the deleted moments are gone for good. */
+    /**
+     * Throws the copy away: the deleted moments are gone for good. Kept while any moment in it is
+     * still here, as after a deletion whose save failed: then it was never the only record of them.
+     */
     suspend fun purge() {
-        if (hasCopy()) copy.write("")
+        val text = copy.read()?.takeIf { it.isNotBlank() } ?: return
+        val kept = try {
+            MomentsFile.decode(text)
+        } catch (e: MomentsFileException) {
+            emptyList() // A copy that can't be read can't bring anything back.
+        }
+        val here = try {
+            moments.list().map { it.id }.toSet()
+        } catch (e: MomentsFileException) {
+            return // The moments can't be read, so the copy may be all there is: keep it.
+        }
+        if (kept.any { it.id in here }) return
+        copy.write("")
     }
 
     /** Whether there's a copy waiting (a deletion not yet undone or purged). */

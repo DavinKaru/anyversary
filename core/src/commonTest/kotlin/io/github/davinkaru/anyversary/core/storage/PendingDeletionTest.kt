@@ -17,6 +17,7 @@ import kotlin.test.Test
 import kotlin.test.assertEquals
 import kotlin.test.assertFalse
 import kotlin.test.assertTrue
+import kotlin.test.fail
 
 class PendingDeletionTest {
     private fun moment(id: String) = Moment(
@@ -54,5 +55,60 @@ class PendingDeletionTest {
         assertFalse(deletion.hasCopy())
         assertEquals(0, deletion.undo())
         assertEquals(emptyList(), repository.list())
+    }
+
+    /** A moments file whose [failOn]th save from now fails, as on a full disk. */
+    private class FailingStore(var text: String? = null) : MomentStore {
+        private var saves = 0
+        var failOn = 0
+            set(value) {
+                field = value
+                saves = 0 // Counted from now.
+            }
+        override suspend fun read(): String? = text
+        override suspend fun write(text: String) {
+            saves++
+            if (saves == failOn) throw MomentStoreException("Couldn't save the moments file: the disk is full.")
+            this.text = text
+        }
+    }
+
+    @Test
+    fun `a delete all that fails to save deletes all or nothing`() = suspendTest {
+        for (failOn in 1..all.size) {
+            val store = FailingStore()
+            StoredMomentRepository(store).saveAll(all)
+            store.failOn = failOn
+            val copy = InMemoryMomentStore()
+            try {
+                PendingDeletion(StoredMomentRepository(store), copy).deleteAll()
+            } catch (e: MomentStoreException) {
+                // The failure itself is the caller's to report.
+            }
+            // What's on disk, read afresh: every moment, or none with every one in the copy.
+            val left = StoredMomentRepository(store).list()
+            when {
+                left.size == all.size -> Unit
+                left.isEmpty() -> assertEquals(all.map { it.id }.toSet(), MomentsFile.decode(copy.text!!).map { it.id }.toSet())
+                else -> fail("Save $failOn failed and left ${left.size} of ${all.size} moments.")
+            }
+        }
+    }
+
+    @Test
+    fun `the copy isn't thrown away while its moments are still here`() = suspendTest {
+        val store = FailingStore()
+        val repository = StoredMomentRepository(store)
+        repository.saveAll(all)
+        store.failOn = 1
+        val deletion = PendingDeletion(repository, InMemoryMomentStore())
+        try {
+            deletion.deleteAll()
+        } catch (e: MomentStoreException) {
+        }
+        // As at the next launch: the copy is left over, and the moments weren't deleted.
+        deletion.purge()
+        assertTrue(deletion.hasCopy())
+        assertEquals(all.map { it.id }, StoredMomentRepository(store).list().map { it.id })
     }
 }
