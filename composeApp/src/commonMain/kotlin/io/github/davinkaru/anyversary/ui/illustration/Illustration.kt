@@ -66,6 +66,57 @@ fun Illustration(
     still: Boolean = false,
     contentDescription: String? = null,
 ) {
+    PlayedIllustration(id, colour, modifier, mode, still, contentDescription, onCard = false)
+}
+
+/**
+ * Illustration [id] as it sits on the moment card: in the card's art box ([cardArtBox]), placed as
+ * chosen for it (art/motifs.json `card`: its size, offset, tilt and mirroring), so it shows at its
+ * best and nothing that matters is cut. Plays like [Illustration].
+ *
+ * Put it in the card's top-right corner, sized to the art box, and let the card clip it: the
+ * drawing may run past the box's top and right edges (the card's own), never past its left or
+ * bottom (the text's side). An illustration without a placement is fitted in the box.
+ */
+@Composable
+fun CardIllustration(
+    id: String,
+    colour: Color,
+    modifier: Modifier = Modifier,
+    mode: IllustrationMode = IllustrationMode.NORMAL,
+    still: Boolean = false,
+    contentDescription: String? = null,
+) {
+    PlayedIllustration(id, colour, modifier, mode, still, contentDescription, onCard = true)
+}
+
+/**
+ * The moment card's art box, once the illustration data has loaded (the app preloads it at
+ * launch): the size to give [CardIllustration], and the space the card's text keeps clear of.
+ */
+fun cardArtBox(): CardArtBox? = IllustrationLibrary.loadedSetOrNull()?.cardBox
+
+/**
+ * Illustration [id]'s must-show area as it lands in the card's art box: its four corners in box dp,
+ * for drawing an outline when reviewing placements. Null until the data has loaded, or for an
+ * illustration without a placement.
+ */
+internal fun cardPlacementOutline(id: String): List<Offset>? {
+    val placement = IllustrationLibrary.loadedOrNull()?.get(id)?.card ?: return null
+    val keep = placement.keep
+    return listOf(keep.topLeft, keep.topRight, keep.bottomRight, keep.bottomLeft).map { placement.matrix.map(it) }
+}
+
+@Composable
+private fun PlayedIllustration(
+    id: String,
+    colour: Color,
+    modifier: Modifier,
+    mode: IllustrationMode,
+    still: Boolean,
+    contentDescription: String?,
+    onCard: Boolean,
+) {
     val drawings by produceState<Map<String, Drawing>?>(initialValue = IllustrationLibrary.loadedOrNull()) {
         value = IllustrationLibrary.load()
     }
@@ -126,7 +177,14 @@ fun Illustration(
     val semantics = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     Canvas(modifier.then(semantics).then(replay)) {
         if (drawing != null) {
-            drawIllustration(drawing, palette, if (playing) clock.floatValue else null, if (playing) weight.floatValue else 0f)
+            val seconds = if (playing) clock.floatValue else null
+            val shown = if (playing) weight.floatValue else 0f
+            val box = if (onCard) IllustrationLibrary.loadedSetOrNull()?.cardBox else null
+            if (box != null && drawing.card != null) {
+                drawOnCard(drawing, drawing.card, box, palette, seconds, shown)
+            } else {
+                drawIllustration(drawing, palette, seconds, shown)
+            }
         }
     }
 }
@@ -143,6 +201,19 @@ internal fun DrawScope.drawIllustration(drawing: Drawing, palette: IllustrationP
     withTransform({
         translate(dx, dy)
         scale(fit, fit, pivot = Offset.Zero)
+    }) {
+        drawing.parts.forEach { drawPart(it, palette, seconds, weight, 1f) }
+    }
+}
+
+/**
+ * Draws [drawing] where [placement] puts it in the card's art [box], with the current size taken
+ * as the box (so it scales with the density). Nothing is clipped here: the card clips.
+ */
+internal fun DrawScope.drawOnCard(drawing: Drawing, placement: CardPlacement, box: CardArtBox, palette: IllustrationPalette, seconds: Float?, weight: Float = 1f) {
+    withTransform({
+        scale(size.width / box.width, size.height / box.height, pivot = Offset.Zero)
+        transform(placement.matrix)
     }) {
         drawing.parts.forEach { drawPart(it, palette, seconds, weight, 1f) }
     }
