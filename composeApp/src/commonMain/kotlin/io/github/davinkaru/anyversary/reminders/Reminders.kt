@@ -22,7 +22,7 @@ import io.github.davinkaru.anyversary.core.reminder.ReminderState
 import io.github.davinkaru.anyversary.core.reminder.ReminderSettings
 import io.github.davinkaru.anyversary.core.reminder.ReminderStateFile
 import io.github.davinkaru.anyversary.core.storage.MomentStore
-import io.github.davinkaru.anyversary.core.storage.MomentsFileException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -41,6 +41,7 @@ import kotlinx.datetime.TimeZone
 import kotlinx.datetime.minus
 import kotlinx.datetime.toInstant
 import kotlinx.datetime.toLocalDateTime
+import kotlin.coroutines.CoroutineContext
 import kotlin.time.Clock
 import kotlin.time.ExperimentalTime
 
@@ -90,10 +91,11 @@ class Reminders(
     private val clock: Clock = Clock.System,
     /** The app-wide milestone settings, read each time so a change applies at once. */
     private val milestoneDefaults: () -> MilestoneRules = { MilestoneRules.DEFAULTS },
+    /** Where the files are read and written: a background dispatcher (tests pass their own). */
+    private val io: CoroutineContext = Dispatchers.IO,
 ) {
     private val engine = ZoneTrackingMilestoneEngine(currentZone) { zone -> DefaultMilestoneEngine(zone, milestoneDefaults) }
     private val mutex = Mutex()
-    private val io = Dispatchers.IO
 
     private val _taps = MutableStateFlow<NotificationTap?>(null)
 
@@ -110,8 +112,11 @@ class Reminders(
         scope.launch {
             try {
                 moments.observe { scope.launch { refresh() } }
-            } catch (e: MomentsFileException) {
-                // The moments file couldn't be read: schedule nothing rather than guess.
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // The moments file couldn't be read (damaged, or the system wouldn't open it):
+                // schedule nothing rather than guess.
             }
         }
     }
@@ -252,15 +257,44 @@ class Reminders(
 
     private fun now(): LocalDateTime = clock.now().toLocalDateTime(currentZone())
 
+    /** The moments, or none when their file can't be read (damaged, or the system wouldn't open it). */
     private suspend fun momentsOrEmpty() = try {
         moments.list()
-    } catch (e: MomentsFileException) {
+    } catch (e: CancellationException) {
+        throw e
+    } catch (e: Exception) {
         emptyList()
     }
 
-    private suspend fun loadState(): ReminderState = ReminderStateFile.decode(state.read())
+    /**
+     * The reminder state, or the defaults when its file can't be read. Like the settings file, it
+     * isn't worth stopping the app for.
+     */
+    private suspend fun loadState(): ReminderState {
+        val text = try {
+            state.read()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+        return ReminderStateFile.decode(text)
+    }
 
-    private suspend fun saveState(new: ReminderState) = state.write(ReminderStateFile.encode(new))
+    /**
+     * Saves the reminder state. A file that can't be saved (a full disk) is skipped: at worst a
+     * celebration shows again or a check runs twice, which is better than stopping the app, and
+     * the next save writes the whole file again.
+     */
+    private suspend fun saveState(new: ReminderState) {
+        try {
+            state.write(ReminderStateFile.encode(new))
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Skipped; see above.
+        }
+    }
 
     private fun LocalDate.minusOneDay() = minus(1, DateTimeUnit.DAY)
 
