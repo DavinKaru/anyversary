@@ -38,5 +38,17 @@ Rules:
 
 Per illustration: `id`, `name`, `category`, `use` (celebratory / everyday / quiet), `animated`, `tags`, `phrases`, `exclusions`, `leans` (kinds it suits), `file`. Also `kindDefaults` and the 10 `categories` in picker order.
 
+### Placement on the moment card
+
+The moment card shows its illustration in an art box in its top-right corner, beside the text (`cardArt`: width, height and corner radius in dp). Each illustration has its own placement there (`card`), chosen so it shows at its best:
+
+- `keep`: the must-show area, `[left, top, right, bottom]` in drawing units: what is never cut (both eyes, a face, wheels).
+- `size`: the drawing's longer side as a fraction of the box's height.
+- `x`, `y`: the drawing's centre, as fractions of the box's width and height.
+- `rotate`: degrees clockwise. Something that moves to the right tilts nose up (negative), never down.
+- `mirror`: flip left to right first (a sprig that faces into the card).
+
+The build fails if an illustration has no placement, if its must-show area or any moving part (through its whole motion) would be cut by the card, or if any of the drawing would reach under the text (past the box's left or bottom edge). Only the card's own top and right edges may cut the rest. Placements are art direction: review them all at once in the debug build's illustration gallery ("on the card").
+
 - Remembrance moments may only ever receive `quiet` illustrations.
 - Celebratory illustrations are never offered for remembrance.

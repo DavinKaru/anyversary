@@ -30,7 +30,11 @@ import javax.xml.parsers.DocumentBuilderFactory
  *
  * Format of `illustrations.txt` (whitespace-separated, one record per line):
  * ```
+ * b <width> <height> <corner>                  the moment card's art box, in dp (once, first)
  * i <id> <width> <height>                       an illustration starts
+ * q <keep> <matrix>                             its placement on the card: the must-show area
+ *                                               (left,top,right,bottom in drawing units) and the
+ *                                               matrix from drawing units to art-box dp
  * k <clip> <i|x> <path>                         a clip region: include or exclude this outline
  * g <matrix> <motion> <clip>                    a group starts …
  * e                                             … and ends
@@ -48,9 +52,11 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
 
     fun convert(): Output {
         val metadata = readMetadata()
+        cardBox = metadata.cardBox
         val data = StringBuilder()
         data.append("# Anyversary illustrations, generated from art/motifs by the convertIllustrations task. Do not edit.\n")
-        data.append("v 1\n")
+        data.append("v 2\n")
+        metadata.cardBox?.let { data.append("b ${n(it.width)} ${n(it.height)} ${n(it.corner)}\n") }
         for (motif in metadata.motifs) {
             val file = File(svgDir, "${motif.id}.svg")
             if (!file.exists()) {
@@ -75,11 +81,12 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
     private class Motif(
         val id: String, val name: String, val category: String, val use: String, val animated: Boolean,
         val tags: List<String>, val phrases: List<String>, val exclusions: List<String>, val leans: List<String>, val file: String,
+        val card: CardPlacement?,
     )
 
     private class Category(val id: String, val name: String, val description: String, val order: Int)
 
-    private class Metadata(val motifs: List<Motif>, val categories: List<Category>, val kindDefaults: Map<String, String>)
+    private class Metadata(val motifs: List<Motif>, val categories: List<Category>, val kindDefaults: Map<String, String>, val cardBox: CardBox?)
 
     @Suppress("UNCHECKED_CAST")
     private fun readMetadata(): Metadata {
@@ -98,6 +105,7 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
                 use = m["use"] as? String ?: "", animated = m["animated"] as? Boolean ?: false,
                 tags = strings("tags"), phrases = strings("phrases"), exclusions = strings("exclusions"),
                 leans = strings("leans"), file = m["file"] as? String ?: "",
+                card = cardPlacement(id.orEmpty(), m["card"]),
             )
         }
         motifs.groupingBy { it.id }.eachCount().filterValues { it > 1 }.keys.forEach { problems += "Illustration id \"$it\" is used twice in art/motifs.json" }
@@ -117,7 +125,47 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
             if (motif == null) problems += "kindDefaults: \"$kind\" names \"$id\", which doesn't exist"
             if (kind == "remembrance" && motif != null && motif.use != "quiet") problems += "kindDefaults: remembrance must default to a quiet illustration, not \"$id\""
         }
-        return Metadata(motifs, categories, kindDefaults)
+        return Metadata(motifs, categories, kindDefaults, cardBox(root["cardArt"]))
+    }
+
+    /** `cardArt`: the moment card's art box, `{"width", "height", "corner"}` in dp. */
+    @Suppress("UNCHECKED_CAST")
+    private fun cardBox(value: Any?): CardBox? {
+        val box = value as? Map<String, Any?>
+        val width = box?.get("width") as? Double
+        val height = box?.get("height") as? Double
+        val corner = box?.get("corner") as? Double
+        if (width == null || height == null || corner == null || width <= 0 || height <= 0 || corner < 0) {
+            problems += "art/motifs.json needs \"cardArt\": {\"width\", \"height\", \"corner\"} in dp, each a number above 0, for the moment card's art box"
+            return null
+        }
+        return CardBox(width, height, corner)
+    }
+
+    /**
+     * A motif's `card` placement: `{"keep": [left, top, right, bottom], "size", "x", "y", "rotate",
+     * "mirror"}` (see [CardPlacement]). Every illustration needs one.
+     */
+    @Suppress("UNCHECKED_CAST")
+    private fun cardPlacement(id: String, value: Any?): CardPlacement? {
+        val card = value as? Map<String, Any?>
+        if (card == null) {
+            problems += "$id: no \"card\" placement for the moment card (keep, size, x, y, rotate, mirror)"
+            return null
+        }
+        val keep = (card["keep"] as? List<*>)?.map { it as? Double }
+        val size = card["size"] as? Double
+        val x = card["x"] as? Double
+        val y = card["y"] as? Double
+        val rotate = card["rotate"] as? Double
+        val mirror = card["mirror"] as? Boolean
+        val unknown = card.keys - setOf("keep", "size", "x", "y", "rotate", "mirror", "note")
+        if (unknown.isNotEmpty()) problems += "$id: unknown fields in \"card\": $unknown"
+        if (keep == null || keep.size != 4 || keep.any { it == null } || size == null || x == null || y == null || rotate == null || mirror == null) {
+            problems += "$id: \"card\" needs keep [left, top, right, bottom], size, x, y and rotate as numbers, and mirror as true or false"
+            return null
+        }
+        return CardPlacement(Box(keep[0]!!, keep[1]!!, keep[2]!!, keep[3]!!), size, x, y, rotate, mirror)
     }
 
     // ---- Drawings --------------------------------------------------------------------------
@@ -129,9 +177,13 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
     private var clips = mapOf<String, Clip>()
     private var hasMotion = false
 
+    /** Points on every outline of the current drawing, through all its motion, for the card check. */
+    private val drawn = ArrayList<DrawnPoint>()
+
     private fun convertSvg(motif: Motif, file: File): String {
         where = "${motif.id}.svg"
         hasMotion = false
+        drawn.clear()
         val root = parseXml(file) ?: return ""
         if (root.localName != "svg") problems += "$where: the root element must be <svg>"
         checkAttributes(root, setOf("viewBox", "data-motif", "data-use"))
@@ -152,11 +204,28 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
         clips.values.sortedBy { it.index }.forEach { clip ->
             clip.parts.forEach { (include, outline) -> body.append("k ${clip.index} ${if (include) "i" else "x"} ${outline.toPathData()}\n") }
         }
-        elements(root).filter { it.localName != "defs" }.forEach { body.append(node(it, quiet = motif.use == "quiet")) }
+        val start = Frames(listOf(Affine.IDENTITY), listOf(Affine.IDENTITY), moving = false)
+        elements(root).filter { it.localName != "defs" }.forEach { body.append(node(it, quiet = motif.use == "quiet", start)) }
 
         if (motif.use == "quiet" && hasMotion) problems += "$where: quiet illustrations never move, but this one has moving parts (class=\"mo …\")"
         if (motif.animated != hasMotion) problems += "$where: art/motifs.json says animated=${motif.animated}, but the drawing ${if (hasMotion) "has" else "has no"} moving parts"
-        return "i ${motif.id} ${n(width)} ${n(height)}\n$body"
+        val placement = StringBuilder()
+        val box = cardBox
+        if (motif.card != null && box != null) {
+            problems += CardCheck.problems(motif.id, drawn, motif.card, width, height, box)
+            val k = motif.card.keep
+            val m = motif.card.matrix(width, height, box)
+            placement.append("q ${listOf(k.minX, k.minY, k.maxX, k.maxY).joinToString(",") { n(it) }} ${listOf(m.a, m.b, m.c, m.d, m.e, m.f).joinToString(",") { fine(it) }}\n")
+        }
+        return "i ${motif.id} ${n(width)} ${n(height)}\n$placement$body"
+    }
+
+    private var cardBox: CardBox? = null
+
+    /** Four decimals: a card matrix scales drawing units up to dp, so two would shift edges visibly. */
+    private fun fine(value: Double): String {
+        val text = "%.4f".format(java.util.Locale.ROOT, value).trimEnd('0').trimEnd('.')
+        return if (text == "-0") "0" else text
     }
 
     private fun readClip(def: Element, index: Int): Pair<String, Clip>? {
@@ -194,15 +263,34 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
         else -> null.also { problems += "$where: masks and clip paths may only use #fff and #000, found \"$value\"" }
     }
 
-    private fun node(el: Element, quiet: Boolean): String {
+    /**
+     * The transforms from an element's coordinates to the drawing's, one per pose of any moving
+     * ancestor: through each motion's [full] cycle, and while it [showing]. [moving] is true inside a
+     * moving part.
+     */
+    private class Frames(val full: List<Affine>, val showing: List<Affine>, val moving: Boolean)
+
+    /** One element as drawing data. [frames] take its parent's coordinates to the drawing's. */
+    private fun node(el: Element, quiet: Boolean, frames: Frames): String {
         val name = el.localName ?: ""
         val motion = motionOf(el)
         val clip = clipOf(el)
         val matrix = transformOf(el)
+        // This element's own transforms: its matrix, then each pose of its motion about its pivot.
+        fun own(full: Boolean) = motionPivot?.let { (primitive, px, py) ->
+            CardMotion.poses(primitive, full).map { pose -> matrix * Affine.translate(px, py) * pose * Affine.translate(-px, -py) }
+        } ?: listOf(matrix)
+        val ownFull = own(full = true)
+        val ownShowing = own(full = false)
+        val inner = Frames(
+            full = frames.full.flatMap { frame -> ownFull.map { frame * it } }.distinct(),
+            showing = frames.showing.flatMap { frame -> ownShowing.map { frame * it } }.distinct(),
+            moving = frames.moving || motion != "-",
+        )
         return when (name) {
             "g" -> {
                 checkAttributes(el, setOf("transform", "class", "style", "clip-path", "mask"))
-                val children = elements(el).joinToString("") { node(it, quiet) }
+                val children = elements(el).joinToString("") { node(it, quiet, inner) }
                 "g ${matrixToken(matrix)} $motion $clip\n${children}e\n"
             }
             in GEOMETRY.keys -> {
@@ -218,6 +306,12 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
                 val cap = when (el.getAttribute("stroke-linecap")) { "", "butt" -> "b"; "round" -> "r"; "square" -> "s"; else -> "b".also { problems += "$where: unknown stroke-linecap" } }
                 val join = when (el.getAttribute("stroke-linejoin")) { "", "miter" -> "m"; "round" -> "r"; "bevel" -> "b"; else -> "m".also { problems += "$where: unknown stroke-linejoin" } }
                 val dash = el.getAttribute("stroke-dasharray").let { if (it.isEmpty() || it == "none") "-" else numbers(it).joinToString(",") { v -> n(v) } }
+                val radius = if (stroke == "-") 0.0 else strokeWidth / 2
+                val outline = outlinePoints(geometry(el))
+                for (frame in inner.full) for ((x, y) in outline) drawn += DrawnPoint(frame.x(x, y), frame.y(x, y), radius * frame.scaleFactor(), mustShow = false)
+                if (inner.moving) {
+                    for (frame in inner.showing) for ((x, y) in outline) drawn += DrawnPoint(frame.x(x, y), frame.y(x, y), radius * frame.scaleFactor(), mustShow = true)
+                }
                 "p $fill ${n(fillAlpha)} $stroke ${n(strokeAlpha)} ${n(strokeWidth)} $cap $join $dash ${matrixToken(matrix)} $motion $clip ${geometry(el).toPathData()}\n"
             }
             else -> "".also { problems += "$where: unsupported element <$name>" }
@@ -267,7 +361,11 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
         return Box(xs.min(), ys.min(), xs.max(), ys.max())
     }
 
+    /** The primitive and pivot of the element [motionOf] last read, or null if it doesn't move. */
+    private var motionPivot: Triple<String, Double, Double>? = null
+
     private fun motionOf(el: Element): String {
+        motionPivot = null
         val classes = el.getAttribute("class").split(' ').filter { it.isNotBlank() }
         val style = el.getAttribute("style").split(';').map { it.trim() }.filter { it.isNotEmpty() }.associate {
             val (key, value) = it.split(':', limit = 2).map(String::trim)
@@ -288,6 +386,7 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
             return "-"
         }
         hasMotion = true
+        if (!CardMotion.knows(primitive)) problems += "$where: the card check doesn't know how far \"$primitive\" moves; add it to CardMotion"
         style.keys.filter { it !in STYLE_KEYS }.forEach { problems += "$where: unsupported style \"$it\" (allowed: $STYLE_KEYS)" }
         if (defaults.movesShape && el.hasAttribute("transform")) {
             problems += "$where: a \"$primitive\" part can't also have a transform attribute (the motion replaces it); wrap it in a <g>"
@@ -303,6 +402,7 @@ class IllustrationConverter(private val metadataFile: File, private val svgDir: 
         val box = ownBounds(el) ?: Box(0.0, 0.0, 0.0, 0.0)
         val px = box.minX + fx * box.width
         val py = box.minY + fy * box.height
+        motionPivot = Triple(primitive, px, py)
         return "$primitive,${n(delay)},${n(duration)},$reverse,${n(px)},${n(py)}"
     }
 

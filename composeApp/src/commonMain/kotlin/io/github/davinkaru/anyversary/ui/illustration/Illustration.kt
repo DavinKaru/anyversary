@@ -248,14 +248,16 @@ fun illustrationsLoaded(): Boolean = IllustrationLibrary.loadedOrNull() != null
 /** The converted illustrations, read from resources once per app run. */
 internal object IllustrationLibrary {
     private val mutex = Mutex()
-    private var drawings: Map<String, Drawing>? = null
+    private var loaded: IllustrationSet? = null
 
-    fun loadedOrNull(): Map<String, Drawing>? = drawings
+    fun loadedOrNull(): Map<String, Drawing>? = loaded?.drawings
+
+    fun loadedSetOrNull(): IllustrationSet? = loaded
 
     @OptIn(ExperimentalResourceApi::class)
-    suspend fun load(): Map<String, Drawing> = drawings ?: mutex.withLock {
-        drawings ?: withContext(Dispatchers.Default) {
+    suspend fun load(): Map<String, Drawing> = (loaded ?: mutex.withLock {
+        loaded ?: withContext(Dispatchers.Default) {
             IllustrationDataReader.read(Res.readBytes("files/illustrations.txt").decodeToString())
-        }.also { drawings = it }
-    }
+        }.also { loaded = it }
+    }).drawings
 }
