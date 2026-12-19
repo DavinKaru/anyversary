@@ -168,6 +168,12 @@ private val CardPaddingY = 22.dp
 /** The smallest the card's big number gets to stay on one line. */
 private val MIN_NUMBER_SIZE = 48.sp
 
+/** Small enough for "September" beside the illustration on a 320 pt phone at the largest text. */
+private val MIN_MONTH_SIZE = 12.sp
+
+/** The card's big number as drawn: a birthday without a year's date on two lines, "22" over "December". */
+internal fun heroNumber(number: String, everyYear: Boolean): String = if (everyYear) number.replaceFirst(' ', '\n') else number
+
 /**
  * One page of the moment deck: the card, holding everything about the moment (illustration bleeding
  * off its top-right corner, kicker, title, the sentence with its big number, the next milestone,
@@ -360,12 +366,14 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     if (sentence.lead.isNotEmpty()) {
                         Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
                     }
-                    // One line always: a long number ("10,000") shrinks to fit beside the illustration.
+                    // A long number ("10,000") shrinks to fit on one line beside the illustration. A
+                    // birthday without a year's date takes two, the day over the month, as on its tile,
+                    // so neither is ever cut.
                     BasicText(
-                        sentence.number,
+                        heroNumber(sentence.number, card.everyYear),
                         style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.em, color = palette.text),
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
+                        maxLines = if (card.everyYear) 2 else 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = if (card.everyYear) MIN_MONTH_SIZE else MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
                         modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
                     if (sentence.rest.isNotEmpty()) {
