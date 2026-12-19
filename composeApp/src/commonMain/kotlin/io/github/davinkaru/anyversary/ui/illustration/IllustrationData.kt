@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.illustration
 
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
@@ -50,8 +51,27 @@ internal class Shape(
     val dash: FloatArray?,
 ) : Part
 
+/**
+ * The moment card's art box, in dp: the area in the card's top-right corner, beside the text, that
+ * every illustration's [CardPlacement] is made for (`cardArt` in art/motifs.json). The card clips
+ * it at its own top and right edges and rounds the corner with [corner]; the text keeps to its left
+ * and what follows starts below it.
+ */
+class CardArtBox(val width: Float, val height: Float, val corner: Float)
+
+/**
+ * Where an illustration sits in the [CardArtBox], chosen for it so it shows at its best
+ * (`card` in art/motifs.json): [matrix] takes drawing units to box dp (scale, mirror, rotation and
+ * offset in one), worked out at build time. [keep] is the must-show area in drawing units; the
+ * build has checked that it, and every moving part through its motion, shows whole in the box.
+ */
+internal class CardPlacement(val keep: Rect, val matrix: Matrix)
+
+/** The illustrations as read: each [Drawing] by id, and the card's art box. */
+internal class IllustrationSet(val drawings: Map<String, Drawing>, val cardBox: CardArtBox?)
+
 /** One illustration, ready to draw: [width] × [height] drawing units (160 × 160 for Wave 1). */
-internal class Drawing(val id: String, val width: Float, val height: Float, val parts: List<Part>) {
+internal class Drawing(val id: String, val width: Float, val height: Float, val parts: List<Part>, val card: CardPlacement? = null) {
     val animated: Boolean = parts.any { it.moves() }
 
     /** The longest cycle of any moving part, in seconds; 0 for a drawing that doesn't move. */
@@ -71,8 +91,9 @@ internal class Drawing(val id: String, val width: Float, val height: Float, val 
  * can't read is a bug and fails loudly.
  */
 internal object IllustrationDataReader {
-    fun read(text: String): Map<String, Drawing> {
+    fun read(text: String): IllustrationSet {
         val drawings = LinkedHashMap<String, Drawing>()
+        var cardBox: CardArtBox? = null
         var current: DrawingBuilder? = null
         fun finish() {
             current?.let { drawings[it.id] = it.build() }
@@ -84,7 +105,12 @@ internal object IllustrationDataReader {
             val t = line.split(' ')
             try {
                 when (t[0]) {
-                    "v" -> require(t[1] == "1") { "Unsupported illustration data version ${t[1]}" }
+                    "v" -> require(t[1] == "2") { "Unsupported illustration data version ${t[1]}" }
+                    "b" -> cardBox = CardArtBox(t[1].toFloat(), t[2].toFloat(), t[3].toFloat())
+                    "q" -> current!!.card = CardPlacement(
+                        t[1].split(',').map { it.toFloat() }.let { (l, top, r, b) -> Rect(l, top, r, b) },
+                        matrix(t[2])!!,
+                    )
                     "i" -> {
                         finish()
                         current = DrawingBuilder(t[1], t[2].toFloat(), t[3].toFloat())
@@ -110,7 +136,7 @@ internal object IllustrationDataReader {
             }
         }
         finish()
-        return drawings
+        return IllustrationSet(drawings, cardBox)
     }
 
     private class DrawingBuilder(val id: String, val width: Float, val height: Float) {
@@ -118,6 +144,7 @@ internal object IllustrationDataReader {
         private val clips = HashMap<Int, Path>()
         private val stack = ArrayList<Triple<Matrix?, Motion?, Path?>>()
         private val children = arrayListOf(ArrayList<Part>())
+        var card: CardPlacement? = null
 
         fun clip(index: Int, include: Boolean, path: Path) {
             clipParts.getOrPut(index) { ArrayList() } += include to path
@@ -157,7 +184,7 @@ internal object IllustrationDataReader {
 
         fun build(): Drawing {
             check(stack.isEmpty()) { "$id: a group isn't closed" }
-            return Drawing(id, width, height, children.single())
+            return Drawing(id, width, height, children.single(), card)
         }
     }
 

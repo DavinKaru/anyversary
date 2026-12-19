@@ -60,10 +60,15 @@ import kotlinx.coroutines.launch
  * Debug builds only (opened from the reminder test screen): every illustration, by category, in a
  * chosen moment colour and mode. The motion chips change the app's real motion setting (Follow my
  * phone / Gentle / Still), so Gentle's two plays and tap-to-replay can be checked on a device. For
- * checking the converter and renderer by eye.
+ * checking the converter and renderer by eye. "On the card" opens [CardPlacementReview].
  */
 @Composable
 internal fun IllustrationGallery(preferences: AppPreferences, onBack: () -> Unit) {
+    var onCard by remember { mutableStateOf(false) }
+    if (onCard) {
+        CardPlacementReview(onBack = { onCard = false })
+        return
+    }
     var colour by remember { mutableStateOf(MomentColour.AMBER) }
     var mode by remember { mutableStateOf(IllustrationMode.NORMAL) }
     val motion = preferences.settings.collectAsState().value.motion
@@ -110,6 +115,7 @@ internal fun IllustrationGallery(preferences: AppPreferences, onBack: () -> Unit
                 )
             }
             FilterChip(selected = compact, onClick = { compact = !compact }, label = { Text("compact") })
+            FilterChip(selected = false, onClick = { onCard = true }, label = { Text("on the card") })
         }
 
         if (compact) {
