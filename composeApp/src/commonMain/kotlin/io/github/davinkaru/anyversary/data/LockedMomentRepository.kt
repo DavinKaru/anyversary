@@ -48,6 +48,8 @@ class LockedMomentRepository(
 
     override suspend fun saveAll(moments: List<Moment>) = locked { delegate.saveAll(moments) }
 
+    override suspend fun clear() = locked { delegate.clear() }
+
     override suspend fun observe(listener: MomentsListener): Subscription {
         // Only read and written on the main thread, so it needs no further synchronisation.
         var active = true

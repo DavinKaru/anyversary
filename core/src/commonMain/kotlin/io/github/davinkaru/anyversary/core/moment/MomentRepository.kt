@@ -35,6 +35,12 @@ interface MomentRepository {
     suspend fun saveAll(moments: List<Moment>)
 
     /**
+     * Deletes every moment in one save: all or nothing. If the save fails, every moment is still
+     * there.
+     */
+    suspend fun clear()
+
+    /**
      * Calls [listener] with every moment straight away, and again after every change, until the
      * returned [Subscription] is cancelled.
      */

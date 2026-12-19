@@ -83,6 +83,12 @@ class StoredMomentRepository(private val store: MomentStore) : MomentRepository 
         save(replaced + added)
     }
 
+    override suspend fun clear() {
+        // Read first, so a file that can't be read is never overwritten (see above).
+        load()
+        save(emptyList())
+    }
+
     override suspend fun observe(listener: MomentsListener): Subscription {
         val moments = load()
         listeners += listener
