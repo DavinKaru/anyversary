@@ -63,7 +63,7 @@ extension AnyversaryUITestCase {
         log("launch \(app.launchArguments.joined(separator: " "))")
         app.launch()
         guard waitForHome else { return }
-        let settings = element(Label.settings)
+        let settings = settingsButton
         let skip = element(Label.skip)
         waitUntil("home or the welcome screens", timeout: 20) { settings.isHittable || skip.isHittable }
         skipWelcomeIfShown()
@@ -76,7 +76,7 @@ extension AnyversaryUITestCase {
         let skip = element(Label.skip)
         guard skip.exists, skip.isHittable else { return }
         log("welcome screens showing: tapping Skip")
-        for _ in 0..<10 where !element(Label.settings).isHittable {
+        for _ in 0..<10 where !settingsButton.isHittable {
             if skip.exists && skip.isHittable { skip.tap() }
             settle(1)
         }
@@ -189,7 +189,12 @@ extension AnyversaryUITestCase {
     }
 
     var isOnMoment: Bool { element(Label.backToHome).exists && element(Label.backToHome).isHittable }
-    var isOnHome: Bool { element(Label.settings).exists && element(Label.settings).isHittable }
+    /// Home's Settings button. Only a button: the Settings screen's own title reads "Settings" too.
+    var settingsButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", Label.settings)).firstMatch
+    }
+
+    var isOnHome: Bool { settingsButton.exists && settingsButton.isHittable }
 
     /// Taps a moment's back button and waits for home.
     func tapBack() {
