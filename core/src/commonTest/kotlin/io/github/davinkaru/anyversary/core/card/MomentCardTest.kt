@@ -15,6 +15,7 @@ import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.moment.Owner
+import io.github.davinkaru.anyversary.core.reminder.EveryYearDate
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
@@ -128,6 +129,24 @@ class MomentCardTest {
         assertEquals("2 August", card.sentence.number)
         assertEquals(LocalDate(2027, 8, 2), card.next?.date)
         assertNull(card.next?.value)
+        assertTrue(card.everyYear)
+        // Coming up lists the next two days; their weekday and year keep the rows apart.
+        assertEquals(
+            listOf("Monday, 2 Aug 2027", "Wednesday, 2 Aug 2028"),
+            card.comingUp.map { MomentWording.weekdayDate(it.milestone.date) },
+        )
+    }
+
+    @Test
+    fun `a 29 February birthday without a year falls on the 28th when the year has no 29th`() {
+        val leap = moment("leap", LocalDate(2000, 2, 29), MomentKind.BIRTHDAY, owner = Owner.Someone("Leap"), precision = DatePrecision.NO_YEAR)
+        val card = MomentCards.build(leap, engine, today)
+        assertEquals(EveryYearDate("29", "February"), MomentWording.everyYearDate(leap))
+        assertEquals("Sunday, 28 February", MomentWording.nextOn(card.next!!.date))
+        assertEquals(
+            listOf("Sunday, 28 Feb 2027", "Tuesday, 29 Feb 2028"),
+            card.comingUp.map { MomentWording.weekdayDate(it.milestone.date) },
+        )
     }
 
     @Test
