@@ -58,6 +58,22 @@ class HomeBuildsTest {
     }
 
     @Test
+    fun theWindowShowsUntilTheWholeTimelineArrives() = runBlocking {
+        val builds = HomeBuilds()
+        val inputs = HomeInputs(listOf(moment("piano"), moment("pottery")), today, MilestoneRules())
+        val window = builds.buildWindow(inputs, engine)
+        assertSame(window, builds.windowFor(inputs))
+        // A window is never taken for the whole timeline.
+        assertNull(builds.timelineFor(inputs, HomeTimeline.HORIZON_DAYS))
+        val whole = builds.buildTimeline(inputs, engine, HomeTimeline.HORIZON_DAYS)
+        assertSame(whole, builds.timelineFor(inputs, HomeTimeline.HORIZON_DAYS))
+        assertNull(builds.windowFor(inputs))
+        // Once the whole timeline is there, there's no window to build.
+        assertNull(builds.buildWindow(inputs, engine))
+        assertEquals(HomeTimeline.build(inputs.moments, engine, today), whole)
+    }
+
+    @Test
     fun keepBuiltBuildsAheadForEveryChange() = runBlocking {
         val builds = HomeBuilds()
         val moments = MutableStateFlow<List<Moment>?>(null)
