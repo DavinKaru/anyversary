@@ -72,6 +72,7 @@ import io.github.davinkaru.anyversary.ui.screens.rememberToday
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
 import kotlinx.datetime.DateTimeUnit
+import kotlinx.datetime.LocalDate
 import kotlinx.datetime.minus
 import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
@@ -92,20 +93,8 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
     val engine = services.reminders.milestones
     val today = rememberToday { services.reminders.today() }
     val rules = settings.milestones
-    // The sample: something started eight years ago, two weeks from today's date, so its eighth
-    // year is about to arrive and its days and weeks have round numbers soon after.
-    val sample = remember(today) {
-        Moment(
-            id = MomentId("sample"),
-            title = "A moment",
-            phrase = "something",
-            date = today.plus(14, DateTimeUnit.DAY).minus(8, DateTimeUnit.YEAR),
-            kind = MomentKind.STARTED,
-            owner = Owner.Mine,
-            headsUp = HeadsUp.NONE,
-        )
-    }
-    val sampleMonth = MomentWording.date(sample.copy(datePrecision = DatePrecision.MONTH))
+    val sample = remember(today) { milestoneSample(today) }
+    val sampleMonth = remember(sample) { sampleMonth(sample) }
     val custom = (moments as? MomentsState.Loaded)?.moments?.count { MilestoneDifferences.hasOwnChoices(it) } ?: 0
     // Opening Extras retires the reveal's tip about them for good.
     LaunchedEffect(Unit) {
@@ -180,3 +169,26 @@ fun MilestoneSettingsScreen(onBack: () -> Unit, onOpenCustom: () -> Unit, onOpen
         }
     }
 }
+
+/**
+ * The page's sample: something started eight years ago, two weeks from today's date, so its eighth
+ * year is about to arrive and its days and weeks have round numbers soon after.
+ */
+internal fun milestoneSample(today: LocalDate) = Moment(
+    id = MomentId("sample"),
+    title = "A moment",
+    phrase = "something",
+    date = today.plus(14, DateTimeUnit.DAY).minus(8, DateTimeUnit.YEAR),
+    kind = MomentKind.STARTED,
+    owner = Owner.Mine,
+    headsUp = HeadsUp.NONE,
+)
+
+/**
+ * The month the sample started in, as the Coming up card's title gives it ("January 2019"). A
+ * month-only moment counts from the 1st, so the copy is dated from it: dated from any other day, it
+ * isn't a valid moment.
+ */
+internal fun sampleMonth(sample: Moment): String = MomentWording.date(
+    sample.copy(date = LocalDate(sample.date.year, sample.date.month, 1), datePrecision = DatePrecision.MONTH),
+)

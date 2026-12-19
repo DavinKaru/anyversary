@@ -87,3 +87,10 @@ compose.resources {
         directoryProvider = assembleCommonComposeResources.map { generatedComposeResources.get() },
     )
 }
+
+// TileWordsClearOfArtTest reads the converted illustrations, so it runs after them and again when
+// they change.
+tasks.matching { it.name == "testAndroidHostTest" }.configureEach {
+    dependsOn(convertIllustrations)
+    inputs.file(convertIllustrations.flatMap { it.output })
+}

@@ -9,6 +9,7 @@ package io.github.davinkaru.anyversary.core.home
 import io.github.davinkaru.anyversary.core.milestone.Milestone
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import kotlinx.datetime.LocalDate
@@ -49,6 +50,13 @@ data class HomeTile(
     val countNow: Long?,
 ) {
     val isToday: Boolean get() = daysUntil == 0L
+
+    /**
+     * A birthday without a year: a day that comes round, not a count. Its tile shows the date as
+     * the hero ([io.github.davinkaru.anyversary.core.reminder.MomentWording.everyYearDate]) and
+     * "Every year · next in 12 days" under it, sized by how soon the day comes like any tile.
+     */
+    val everyYear: Boolean get() = moment.datePrecision == DatePrecision.NO_YEAR
 }
 
 /** Builds and arranges the home tiles. Also the basis for home-screen widgets later. */

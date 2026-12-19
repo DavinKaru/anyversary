@@ -101,9 +101,45 @@ class MomentWordingTest {
     }
 
     @Test
-    fun `a line with no count has no number to pick out`() {
+    fun `a birthday without a year picks out the birthday as a count would be`() {
         val sam = moment(MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), date = LocalDate(2000, 8, 2), precision = DatePrecision.NO_YEAR)
-        assertEquals(MilestoneSentence("Sam’s birthday", "", ""), timeline(sam, CountingUnit.YEARS, null))
+        assertEquals(MilestoneSentence("Sam’s ", "birthday", ""), timeline(sam, CountingUnit.YEARS, null))
+        val mine = moment(MomentKind.BIRTHDAY, date = LocalDate(2000, 8, 2), precision = DatePrecision.NO_YEAR)
+        assertEquals(MilestoneSentence("Your ", "birthday", ""), timeline(mine, CountingUnit.YEARS, null))
+        // The whole sentence reads as before, wherever it's shown plainly.
+        assertEquals("Sam’s birthday", timeline(sam, CountingUnit.YEARS, null).text)
+    }
+
+    @Test
+    fun `a line with no count otherwise has no number to pick out`() {
+        val started = moment(MomentKind.STARTED, title = "Running")
+        assertEquals("", timeline(started, CountingUnit.YEARS, null).number)
+    }
+
+    @Test
+    fun `a birthday without a year shows its date as the hero - never a countdown`() {
+        val mum = moment(
+            MomentKind.BIRTHDAY,
+            owner = Owner.Someone("Mum"),
+            title = "Mum’s birthday",
+            date = LocalDate(2000, 12, 31),
+            precision = DatePrecision.NO_YEAR,
+        )
+        assertEquals(EveryYearDate("31", "December"), MomentWording.everyYearDate(mum))
+        assertNull(MomentWording.everyYearDate(moment(MomentKind.BIRTHDAY)))
+        assertEquals("Every year · next in 12 days", MomentWording.everyYearNext(12))
+        assertEquals("Every year · next in 7 weeks", MomentWording.everyYearNext(49))
+        assertEquals("Every year · tomorrow", MomentWording.everyYearNext(1))
+        assertEquals("Every year · today", MomentWording.everyYearNext(0))
+        assertEquals("Mum’s birthday, every year on 31 December, next in 12 days.", MomentWording.everyYearSpoken(mum, 12))
+        assertEquals("Mum’s birthday, every year on 31 December, and it’s today.", MomentWording.everyYearSpoken(mum, 0))
+    }
+
+    @Test
+    fun `coming up days carry their weekday and year - so two of one birthday never read the same`() {
+        assertEquals("Thursday, 31 Dec 2026", MomentWording.weekdayDate(LocalDate(2026, 12, 31)))
+        assertEquals("Friday, 31 Dec 2027", MomentWording.weekdayDate(LocalDate(2027, 12, 31)))
+        assertEquals("Thursday, 31 December", MomentWording.nextOn(LocalDate(2026, 12, 31)))
     }
 
     @Test

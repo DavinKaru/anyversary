@@ -1,7 +1,10 @@
 name: CI
 
 on:
+  # A pull request's branch is tested once, by its pull_request run. Pushes are tested only on
+  # the long-lived branches, so the macOS runners aren't asked for every PR's iOS jobs twice.
   push:
+    branches: [development, main, 'release/**']
   pull_request:
 
 permissions:

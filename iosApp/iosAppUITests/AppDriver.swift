@@ -63,7 +63,7 @@ extension AnyversaryUITestCase {
         log("launch \(app.launchArguments.joined(separator: " "))")
         app.launch()
         guard waitForHome else { return }
-        let settings = element(Label.settings)
+        let settings = settingsButton
         let skip = element(Label.skip)
         waitUntil("home or the welcome screens", timeout: 20) { settings.isHittable || skip.isHittable }
         skipWelcomeIfShown()
@@ -76,7 +76,7 @@ extension AnyversaryUITestCase {
         let skip = element(Label.skip)
         guard skip.exists, skip.isHittable else { return }
         log("welcome screens showing: tapping Skip")
-        for _ in 0..<10 where !element(Label.settings).isHittable {
+        for _ in 0..<10 where !settingsButton.isHittable {
             if skip.exists && skip.isHittable { skip.tap() }
             settle(1)
         }
@@ -114,15 +114,23 @@ extension AnyversaryUITestCase {
             .map(\.label)
     }
 
-    /// Scrolls the page gently (up, then back down if needed) until `element` can be tapped.
+    /// Whether `element`'s middle is on screen, clear of home's header and its bottom bar. A tile
+    /// below the bottom edge can still report itself hittable, so that alone isn't enough.
+    func isInView(_ element: XCUIElement) -> Bool {
+        guard element.exists, element.isHittable else { return false }
+        let middle = element.frame.midY, height = app.frame.height
+        return middle > height * 0.23 && middle < height * 0.84
+    }
+
+    /// Scrolls the page gently (up, then back down if needed) until `element` is in view.
     @discardableResult
     func scrollIntoView(_ element: XCUIElement, maxSwipes: Int = 12) -> XCUIElement {
-        if element.exists && element.isHittable { return element }
+        if isInView(element) { return element }
         for direction in [true, false] {
             for _ in 0..<maxSwipes {
                 if direction { app.swipeUp(velocity: .slow) } else { app.swipeDown(velocity: .slow) }
                 settle(0.5)
-                if element.exists && element.isHittable { return element }
+                if isInView(element) { return element }
             }
         }
         XCTFail("Couldn't scroll \(element) into view")
@@ -189,7 +197,12 @@ extension AnyversaryUITestCase {
     }
 
     var isOnMoment: Bool { element(Label.backToHome).exists && element(Label.backToHome).isHittable }
-    var isOnHome: Bool { element(Label.settings).exists && element(Label.settings).isHittable }
+    /// Home's Settings button. Only a button: the Settings screen's own title reads "Settings" too.
+    var settingsButton: XCUIElement {
+        app.buttons.matching(NSPredicate(format: "label == %@", Label.settings)).firstMatch
+    }
+
+    var isOnHome: Bool { settingsButton.exists && settingsButton.isHittable }
 
     /// Taps a moment's back button and waits for home.
     func tapBack() {

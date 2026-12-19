@@ -11,7 +11,16 @@ import UIKit
 /// Hosts the shared Compose Multiplatform UI from composeApp.
 struct ComposeView: UIViewControllerRepresentable {
     func makeUIViewController(context: Context) -> UIViewController {
-        MainViewControllerKt.MainViewController()
+        #if DEBUG
+        // -StartTab tiles|timeline opens home on that tab; -OpenMoment <id> opens that moment.
+        let arguments = ProcessInfo.processInfo.arguments
+        func value(_ flag: String) -> String? {
+            guard let index = arguments.firstIndex(of: flag), index + 1 < arguments.count else { return nil }
+            return arguments[index + 1]
+        }
+        MainViewControllerKt.debugLaunch(startTab: value("-StartTab"), openMoment: value("-OpenMoment"))
+        #endif
+        return MainViewControllerKt.MainViewController()
     }
 
     func updateUIViewController(_ uiViewController: UIViewController, context: Context) {}
@@ -55,7 +64,8 @@ struct ContentView: View {
 #if DEBUG
 // Debug builds only: Settings › Developer tools, a shake of the device (or the simulator's shake
 // command), or the -ReminderTests launch argument opens the reminder test screen; -IllustrationGallery opens it on the
-// illustration gallery. None of this is in a release build.
+// illustration gallery. -StartTab tiles|timeline and -OpenMoment <id> pick where the app opens (for
+// screenshots). None of this is in a release build.
 
 /// Hosts the shared reminder test screen from composeApp.
 struct ReminderTestView: UIViewControllerRepresentable {
