@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui
 
+import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.ui.components.LocalScreenTransitionScope
 import io.github.davinkaru.anyversary.ui.components.LocalSharedTransitionScope
 import androidx.compose.runtime.CompositionLocalProvider
@@ -71,7 +72,8 @@ fun AnyversaryApp() {
     // on the timeline, where the launch animation lands today's moment on the Today line; the tab
     // last shown isn't kept.
     val navigator = rememberNavigator(
-        start = if (services.preferences.settings.value.onboardingSeen) Screen.Timeline else Screen.Onboarding,
+        // A debug launch that names a tab skips the welcome screens (fresh simulators for screenshots).
+        start = DebugLaunch.startTab ?: if (services.preferences.settings.value.onboardingSeen) Screen.Timeline else Screen.Onboarding,
     )
     val reducedMotion = LocalReducedMotion.current
     val saveable = rememberSaveableStateHolder()
@@ -83,10 +85,15 @@ fun AnyversaryApp() {
         keptKeys = stateKeys
     }
 
+    // Debug builds can open a moment at launch (see [DebugLaunch]); once.
+    LaunchedEffect(Unit) {
+        DebugLaunch.takeMoment()?.let { if (navigator.current != Screen.Onboarding) navigator.navigate(Screen.Moment(it)) }
+    }
+
     // Back to the welcome screens whenever onboarding is reset (the debug builds' test screen).
     val onboardingSeen = services.preferences.settings.collectAsState().value.onboardingSeen
     LaunchedEffect(onboardingSeen) {
-        if (!onboardingSeen && navigator.current != Screen.Onboarding) navigator.resetTo(Screen.Onboarding)
+        if (!onboardingSeen && navigator.current != Screen.Onboarding && DebugLaunch.startTab == null) navigator.resetTo(Screen.Onboarding)
     }
 
 
@@ -234,3 +241,30 @@ private val Screen.stateKey: String
         this is Screen.Moment -> "moment"
         else -> toRoute()
     }
+
+/**
+ * Where a debug build opens, from launch arguments (iOS: `-StartTab tiles|timeline` and
+ * `-OpenMoment <id>`, read by `#if DEBUG` Swift). A named tab also skips the welcome screens, so a
+ * fresh simulator opens straight on it (Tiles shows tiles once there are moments; load some first).
+ * The arguments only reach a fresh launch: `xcrun simctl launch --terminate-running-process …`, as
+ * launching an app that is already running just brings it to the front. An unknown moment id opens
+ * nothing (the moment's screen goes straight back). Release builds never set it, so it stays empty and every
+ * launch opens on the timeline (or the welcome screens, the first time).
+ */
+internal object DebugLaunch {
+    var startTab: Screen? = null
+        private set
+    private var moment: MomentId? = null
+
+    fun set(startTab: String?, openMoment: String?) {
+        this.startTab = when (startTab) {
+            "tiles" -> Screen.Tiles
+            "timeline" -> Screen.Timeline
+            else -> null
+        }
+        moment = openMoment?.takeIf { it.isNotBlank() }?.let(::MomentId)
+    }
+
+    /** The moment to open at launch, once. */
+    fun takeMoment(): MomentId? = moment.also { moment = null }
+}
