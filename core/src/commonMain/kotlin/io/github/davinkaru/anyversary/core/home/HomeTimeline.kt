@@ -54,33 +54,52 @@ object HomeTimeline {
     fun widerHorizon(days: Int): Int? = if (days >= MAX_HORIZON_DAYS) null else minOf(days * 2, MAX_HORIZON_DAYS)
 
     fun build(moments: List<Moment>, engine: MilestoneEngine, today: LocalDate, horizonDays: Int = HORIZON_DAYS): TimelineSections {
-        val horizon = today.plus(horizonDays, DateTimeUnit.DAY)
-        val ahead = object : ClosedRange<LocalDate> {
-            override val start = today.plus(1, DateTimeUnit.DAY)
-            override val endInclusive = horizon
-        }
-        val onToday = object : ClosedRange<LocalDate> {
-            override val start = today
-            override val endInclusive = today
-        }
-        fun entry(milestone: Milestone): TimelineEntry {
-            val days = today.daysUntil(milestone.date).toLong()
-            return TimelineEntry(milestone, MomentWording.timelineLine(milestone.moment, milestone, past = days < 0), days)
-        }
+        val ahead = ahead(today, horizonDays)
+        val onToday = span(today, today)
+        return assemble(
+            moments,
+            upcoming = moments.map { entries(upcoming(it, engine, ahead, today), today) },
+            todays = moments.map { entries(engine.milestonesIn(it, onToday), today) },
+            past = moments.map { entries(engine.passedMilestones(it, today), today) },
+        )
+    }
 
-        val upcoming = moments.flatMap { moment ->
-            engine.milestonesIn(moment, ahead).ifEmpty { listOfNotNull(engine.nextMilestone(moment, today)) }
-        }
-        val todays = moments.flatMap { engine.milestonesIn(it, onToday) }
-        val past = moments.flatMap { engine.passedMilestones(it, today) }
+    /** The days after [today] up to [horizonDays] ahead. */
+    internal fun ahead(today: LocalDate, horizonDays: Int): ClosedRange<LocalDate> =
+        span(today.plus(1, DateTimeUnit.DAY), today.plus(horizonDays, DateTimeUnit.DAY))
 
+    /** [moment]'s milestones in [ahead], or just its next one when none fall there. */
+    internal fun upcoming(moment: Moment, engine: MilestoneEngine, ahead: ClosedRange<LocalDate>, today: LocalDate): List<Milestone> =
+        engine.milestonesIn(moment, ahead).ifEmpty { listOfNotNull(engine.nextMilestone(moment, today)) }
+
+    internal fun span(start: LocalDate, endInclusive: LocalDate): ClosedRange<LocalDate> = object : ClosedRange<LocalDate> {
+        override val start = start
+        override val endInclusive = endInclusive
+    }
+
+    /** [milestones] as timeline entries, worded as of [today]. */
+    internal fun entries(milestones: List<Milestone>, today: LocalDate): List<TimelineEntry> = milestones.map { milestone ->
+        val days = today.daysUntil(milestone.date).toLong()
+        TimelineEntry(milestone, MomentWording.timelineLine(milestone.moment, milestone, past = days < 0), days)
+    }
+
+    /**
+     * The sections from each moment's own entries, given in the order of [moments], sorted. Shared
+     * by [build] and [TimelineCache], so they can't differ.
+     */
+    internal fun assemble(
+        moments: List<Moment>,
+        upcoming: List<List<TimelineEntry>>,
+        todays: List<List<TimelineEntry>>,
+        past: List<List<TimelineEntry>>,
+    ): TimelineSections {
         // Ties on one day keep the moments' own order, so the thread doesn't shuffle between visits.
         val order = moments.withIndex().associate { (i, m) -> m.id to i }
-        val byMoment = compareBy<Milestone> { order[it.moment.id] ?: 0 }
+        val byMoment = compareBy<TimelineEntry> { order[it.moment.id] ?: 0 }
         return TimelineSections(
-            upcoming = upcoming.sortedWith(compareByDescending<Milestone> { it.date }.then(byMoment)).map(::entry),
-            today = todays.sortedWith(compareByDescending<Milestone> { it.size }.then(byMoment)).map(::entry),
-            past = past.sortedWith(compareByDescending<Milestone> { it.date }.then(byMoment)).map(::entry),
+            upcoming = upcoming.flatten().sortedWith(compareByDescending<TimelineEntry> { it.milestone.date }.then(byMoment)),
+            today = todays.flatten().sortedWith(compareByDescending<TimelineEntry> { it.milestone.size }.then(byMoment)),
+            past = past.flatten().sortedWith(compareByDescending<TimelineEntry> { it.milestone.date }.then(byMoment)),
         )
     }
 }

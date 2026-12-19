@@ -82,6 +82,7 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.home.HomeTimeline
+import io.github.davinkaru.anyversary.core.home.TimelineCache
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
@@ -148,9 +149,16 @@ fun HomeScreen(
     // usually ahead of time; until a new one arrives, the last one stays.
     var horizonDays by rememberSaveable { mutableIntStateOf(HomeTimeline.HORIZON_DAYS) }
     // Kept with the reach it was built for, so a wider one is asked for only once the last has arrived.
-    val built by produceState(builds.timelineFor(inputs, horizonDays)?.let { horizonDays to it }, inputs, horizonDays) {
+    // At first, the part around today (its reach is the window's, so it's never taken as the whole).
+    val built by produceState(
+        builds.timelineFor(inputs, horizonDays)?.let { horizonDays to it }
+            ?: builds.windowFor(inputs)?.let { TimelineCache.WINDOW_DAYS to it },
+        inputs,
+        horizonDays,
+    ) {
         val key = inputs ?: return@produceState
         val reach = horizonDays
+        if (reach == HomeTimeline.HORIZON_DAYS && value == null) builds.buildWindow(key, engine)?.let { value = TimelineCache.WINDOW_DAYS to it }
         value = reach to builds.buildTimeline(key, engine, reach)
     }
     val timeline = built?.second
