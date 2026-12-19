@@ -15,14 +15,18 @@ import io.github.davinkaru.anyversary.ui.haptics.QuietHaptics
 import io.github.davinkaru.anyversary.resources.moment_edit
 import io.github.davinkaru.anyversary.resources.moment_back_home
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.ExperimentalSharedTransitionApi
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.graphics.Brush
@@ -40,9 +44,13 @@ import androidx.compose.ui.node.PointerInputModifierNode
 import androidx.compose.ui.node.currentValueOf
 import androidx.compose.ui.platform.LocalViewConfiguration
 import androidx.compose.ui.unit.IntSize
+import io.github.davinkaru.anyversary.ui.components.LocalSharedTransitionScope
 import io.github.davinkaru.anyversary.resources.moment_remind_me
 import io.github.davinkaru.anyversary.resources.moment_share
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
+import io.github.davinkaru.anyversary.ui.components.LocalScreenTransitionScope
+import io.github.davinkaru.anyversary.ui.navigation.LocalPageChange
+import io.github.davinkaru.anyversary.ui.navigation.Screen
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -300,6 +308,7 @@ fun MomentScreen(
  * The bar sits above the home indicator or gesture bar and runs behind it. It fades out for a
  * remembrance, which has no buttons.
  */
+@OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MomentBar(
     moment: Moment?,
@@ -310,12 +319,29 @@ private fun MomentBar(
     modifier: Modifier = Modifier,
 ) {
     val reduced = LocalReducedMotion.current
+    val rise = with(LocalDensity.current) { BarRise.roundToPx() }
     // The button follows the moment's colour as the page's tint does.
     val colour by animateColorAsState(moment?.colour?.toColor() ?: palette.text, motionSpec(tween(300)), label = "bar colour")
+    // Opening a moment from home, the card grows from its tile above everything else on screen, so
+    // the bar waits until it has landed (the change of page and any shared move both over) and then
+    // fades in. Going back home it leaves first, so it's never under the shrinking card either; a
+    // back swipe moves it as far as the finger has gone, so a cancelled swipe brings it back. To and
+    // from any other page (settings, the share card) it slides with the page.
+    val screen = LocalScreenTransitionScope.current
+    val pages = LocalPageChange.current
+    val growing = pages != null && betweenHomeAndMoment(pages.currentState, pages.targetState)
+    val cardLanding = pages?.targetState is Screen.Moment &&
+        (growing || LocalSharedTransitionScope.current?.isTransitionActive == true)
+    val leaving = if (screen == null || reduced || !growing) {
+        Modifier
+    } else {
+        with(screen) { Modifier.animateEnterExit(enter = EnterTransition.None, exit = fadeOut(tween(BAR_LEAVE_MILLIS))) }
+    }
     AnimatedVisibility(
-        visible = visible && moment != null,
-        modifier = modifier,
-        enter = if (reduced) EnterTransition.None else fadeIn(tween(BAR_FADE_MILLIS)),
+        visible = visible && moment != null && !cardLanding,
+        modifier = modifier.then(leaving),
+        // Arriving, it fades in gently rather than snapping in after the card has settled.
+        enter = if (reduced) EnterTransition.None else fadeIn(tween(BAR_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)),
         exit = if (reduced) ExitTransition.None else fadeOut(tween(BAR_FADE_MILLIS)),
     ) {
         Box(
@@ -341,6 +367,17 @@ private fun MomentBar(
             Column(
                 Modifier
                     .fillMaxWidth()
+                    // The buttons rise a little into place as the fog fades in under them.
+                    .then(
+                        if (reduced) {
+                            Modifier
+                        } else {
+                            Modifier.animateEnterExit(
+                                enter = slideInVertically(tween(BAR_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)) { rise },
+                                exit = ExitTransition.None,
+                            )
+                        },
+                    )
                     .padding(top = BarFade)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
                     .padding(start = 16.dp, end = 16.dp, bottom = 12.dp),
@@ -355,9 +392,20 @@ private fun MomentBar(
     }
 }
 
+/** Whether a change of page is a moment opening from home (Timeline or Tiles), or going back there. */
+private fun betweenHomeAndMoment(from: Any?, to: Any?): Boolean =
+    (from as? Screen)?.isHomeTab == true && to is Screen.Moment || from is Screen.Moment && (to as? Screen)?.isHomeTab == true
+
 /** How far the fog fades in above the buttons: clear at its top edge, solid at the buttons. */
 private val BarFade = 36.dp
 private const val BAR_FADE_MILLIS = 200
+
+/** Arriving, the bar fades in over 360 ms and its buttons rise 16 dp, slowing as they land. */
+private const val BAR_ARRIVE_MILLIS = 360
+private val BarRise = 16.dp
+
+/** Going back home, the bar is gone within the first 90 ms, well before the card shrinks onto its tile. */
+private const val BAR_LEAVE_MILLIS = 90
 
 /**
  * Takes the taps that land on it and lets everything else through: it shares each touch with the
