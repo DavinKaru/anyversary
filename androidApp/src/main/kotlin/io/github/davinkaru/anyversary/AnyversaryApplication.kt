@@ -7,6 +7,7 @@
 package io.github.davinkaru.anyversary
 
 import android.app.Application
+import android.os.Build
 import io.github.davinkaru.anyversary.core.storage.AtomicFileMomentStore
 import io.github.davinkaru.anyversary.core.storage.PendingDeletion
 import io.github.davinkaru.anyversary.core.storage.StoredMomentRepository
@@ -45,7 +46,12 @@ class AnyversaryApplication : Application() {
             ),
             preferences = preferences,
             deletion = DeleteAllUndo(PendingDeletion(moments, AtomicFileMomentStore(File(filesDir, DeleteAllUndo.FILE_NAME)))),
-            version = runCatching { packageManager.getPackageInfo(packageName, 0).versionName }.getOrNull().orEmpty(),
+            version = runCatching {
+                val info = packageManager.getPackageInfo(packageName, 0)
+                @Suppress("DEPRECATION")
+                val build = if (Build.VERSION.SDK_INT >= 28) info.longVersionCode else info.versionCode.toLong()
+                versionWithBuild(info.versionName, build.toString())
+            }.getOrDefault(""),
         )
     }
 

@@ -44,6 +44,16 @@ import io.github.davinkaru.anyversary.ui.theme.AnyversaryTheme
 import io.github.davinkaru.anyversary.ui.theme.rememberSystemHigherContrast
 
 /**
+ * The version as About and "Report a problem" show it: "0.1.1 (2)", the build in brackets; just
+ * "0.1.1" when the build is unknown, and empty when the version is.
+ */
+fun versionWithBuild(version: String?, build: String?): String {
+    val name = version?.trim().orEmpty()
+    val number = build?.trim().orEmpty()
+    return if (name.isEmpty() || number.isEmpty()) name else "$name ($number)"
+}
+
+/**
  * The app-wide objects, built once by each platform's entry point (Android's
  * `AnyversaryApplication`, iOS's `MainViewController`) and handed to [App]. Plain construction,
  * no dependency-injection framework.
@@ -60,7 +70,7 @@ class AppServices(
     val preferences: AppPreferences,
     /** "Delete all moments" and its Undo. */
     val deletion: DeleteAllUndo,
-    /** The app's version, for About ("1.0"). */
+    /** The app's version and build, for About and "Report a problem" ("0.1.1 (2)"). */
     val version: String,
 ) {
     /**
