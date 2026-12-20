@@ -14,7 +14,8 @@ import io.github.davinkaru.anyversary.core.settings.MotionPreference
 /**
  * Anyversary's theme: dark only for now, Material 3 as a base with the app's own palette and
  * type, plus the motion locals: [LocalIllustrationPlayback] and [LocalReducedMotion], worked out
- * from the person's [motion] choice and the system reduced-motion setting.
+ * from the person's [motion] choice and the system reduced-motion setting. When nothing may move,
+ * Material's own motion snaps too ([StillMotionScheme]).
  */
 @Composable
 fun AnyversaryTheme(
@@ -24,13 +25,15 @@ fun AnyversaryTheme(
 ) {
     val playback = IllustrationPlayback.resolve(motion, rememberSystemReducedMotion())
     val palette = if (higherContrast) HigherContrastPalette else StandardPalette
+    val still = playback == IllustrationPlayback.STILL
     CompositionLocalProvider(
         LocalIllustrationPlayback provides playback,
-        LocalReducedMotion provides (playback == IllustrationPlayback.STILL),
+        LocalReducedMotion provides still,
         LocalAppPalette provides palette,
     ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(palette),
+            motionScheme = if (still) StillMotionScheme else MaterialTheme.motionScheme,
             typography = anyversaryTypography(),
             content = content,
         )
