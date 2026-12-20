@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
@@ -56,7 +58,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -347,19 +348,38 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
             // Kicker, title and the sentence run beside the illustration, clear of its art box;
-            // everything after starts below it.
+            // everything after starts below it. When they don't fit beside it (a word would break,
+            // or the number wouldn't fit on its line), they start below it, at full width.
+            val kickerText = stringResource(kicker(moment))
+            val kickerStyle = MaterialTheme.typography.labelLarge
+            val titleStyle = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp)
+            val leadStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
+            val restStyle = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp)
+            val smallestNumber = numberStyle().copy(fontSize = MIN_NUMBER_SIZE, lineHeight = 1.em)
+            val measurer = rememberTextMeasurer(cacheSize = 8)
             Column(
                 if (illustration != null) {
-                    Modifier.padding(end = artWidth - CardPaddingX + ArtGap).heightIn(min = artHeight - CardPaddingY)
+                    Modifier.besideOrBelowArt(
+                        besideEnd = artWidth - CardPaddingX + ArtGap,
+                        artBottom = artHeight - CardPaddingY,
+                        gapBelow = ArtGap,
+                    ) { width ->
+                        val sentence = card.sentence
+                        measurer.fitsInWords(kickerText, kickerStyle, width) &&
+                            measurer.fitsInWords(moment.title, titleStyle, width) &&
+                            measurer.fitsInWords(sentence.lead, leadStyle, width) &&
+                            measurer.fitsInWords(sentence.rest, restStyle, width) &&
+                            measurer.fitsOnOneLine(sentence.number, smallestNumber, width)
+                    }
                 } else {
                     Modifier
                 },
             ) {
-                Text(stringResource(kicker(moment)), style = MaterialTheme.typography.labelLarge, color = palette.textOnTint)
+                Text(kickerText, style = kickerStyle, color = palette.textOnTint)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     moment.title,
-                    style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp),
+                    style = titleStyle,
                     color = palette.text,
                     modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
@@ -368,7 +388,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 // Read as one sentence: "Sam is 9,988 days old."
                 Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
                     if (sentence.lead.isNotEmpty()) {
-                        Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
+                        Text(sentence.lead, style = leadStyle, color = palette.text)
                     }
                     // One line always: a long number ("10,000") shrinks to fit beside the illustration.
                     BasicText(
@@ -379,7 +399,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                         modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
                     if (sentence.rest.isNotEmpty()) {
-                        Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
+                        Text(sentence.rest, style = restStyle, color = palette.text)
                     }
                 }
             }
@@ -411,6 +431,41 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
         }
     }
 }
+
+/**
+ * Lays the card's top words out beside the art box, [besideEnd] clear of the card's right side and
+ * at least down to [artBottom], when [fitsBeside] says they fit in the width left; otherwise below
+ * the art box ([gapBelow] under it) at full width, so they never sit under an illustration.
+ * Decided as the words are laid out, from their measured widths, and measured once either way.
+ */
+private fun Modifier.besideOrBelowArt(besideEnd: Dp, artBottom: Dp, gapBelow: Dp, fitsBeside: (width: Int) -> Boolean): Modifier =
+    layout { measurable, constraints ->
+        val beside = (constraints.maxWidth - besideEnd.roundToPx()).coerceAtLeast(0)
+        if (fitsBeside(beside)) {
+            val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = beside))
+            val height = maxOf(placeable.height, artBottom.roundToPx()).coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(constraints.maxWidth, height) { placeable.place(0, 0) }
+        } else {
+            val top = (artBottom + gapBelow).roundToPx()
+            val placeable = measurable.measure(constraints.offset(vertical = -top))
+            layout(constraints.maxWidth, placeable.height + top) { placeable.place(0, top) }
+        }
+    }
+
+/** Whether [text] wraps in [width] px without breaking inside a word. */
+private fun TextMeasurer.fitsInWords(text: String, style: TextStyle, width: Int): Boolean {
+    if (text.isEmpty()) return true
+    val laid = measure(text, style, constraints = Constraints(maxWidth = width))
+    for (line in 0 until laid.lineCount - 1) {
+        val end = laid.getLineEnd(line)
+        if (end in 1 until text.length && !text[end - 1].isWhitespace() && text[end - 1] != '-' && !text[end].isWhitespace()) return false
+    }
+    return true
+}
+
+/** Whether [text] fits on one line in [width] px at [style] (the number at its smallest size). */
+private fun TextMeasurer.fitsOnOneLine(text: String, style: TextStyle, width: Int): Boolean =
+    measure(text, style, softWrap = false, maxLines = 1).size.width <= width
 
 /** "10,000 days in 12 days · 18 December 2026"; "Sam’s birthday in 8 months · 2 August 2027" without a count. */
 private fun nextLine(card: MomentCard): String? {
