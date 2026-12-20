@@ -27,6 +27,7 @@ import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.runtime.mutableIntStateOf
@@ -106,6 +107,7 @@ import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.home.HomeTiles
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.Moment
+import io.github.davinkaru.anyversary.core.moment.MomentColour
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.resources.Res
@@ -165,30 +167,34 @@ fun MomentScreen(
     onShare: (MomentId) -> Unit,
 ) {
     val services = LocalAppServices.current
-    val state by rememberMoments(services.moments)
+    // Saving one moment hands every screen a whole new list. The deck reads it only through
+    // lookups, so a save recomposes the one page showing that moment, not the whole screen.
+    val moments = rememberMoments(services.moments)
     val settings by services.preferences.settings.collectAsState()
     val today = rememberToday { services.reminders.today() }
     val engine = services.reminders.milestones
-    val loaded = (state as? MomentsState.Loaded)?.moments
+    val isLoaded by remember(moments) { derivedStateOf { moments.value is MomentsState.Loaded } }
+    val byId = remember(moments) { derivedStateOf { (moments.value as? MomentsState.Loaded)?.moments?.associateBy { it.id.value }.orEmpty() } }
 
     // The deck's order, set once it loads; later, deleted moments drop out and new ones join the end.
     var order by rememberSaveable { mutableStateOf<List<String>?>(null) }
-    LaunchedEffect(loaded) {
-        if (loaded == null) return@LaunchedEffect
-        val known = order
-        val updated = if (known == null) {
-            HomeTiles.build(loaded, engine, today).map { it.moment.id.value }
-        } else {
-            val present = loaded.map { it.id.value }.toSet()
-            known.filter { it in present } + loaded.map { it.id.value }.filter { it !in known }
+    LaunchedEffect(moments, engine) {
+        snapshotFlow { (moments.value as? MomentsState.Loaded)?.moments }.collect { loaded ->
+            if (loaded == null) return@collect
+            val known = order
+            val updated = if (known == null) {
+                HomeTiles.build(loaded, engine, today).map { it.moment.id.value }
+            } else {
+                val present = loaded.map { it.id.value }.toSet()
+                known.filter { it in present } + loaded.map { it.id.value }.filter { it !in known }
+            }
+            if (updated != known) order = updated
         }
-        if (updated != known) order = updated
     }
     val ids = order
-    val byId = remember(loaded) { loaded?.associateBy { it.id.value }.orEmpty() }
     val start = ids?.indexOf(screen.id.value) ?: -1
 
-    if (loaded == null || ids == null) {
+    if (!isLoaded || ids == null) {
         Box(Modifier.fillMaxSize().background(palette.background))
         return
     }
@@ -210,7 +216,11 @@ fun MomentScreen(
         }
     }
 
-    val current = byId[ids.getOrNull(pager.currentPage)]
+    // What the screen around the cards needs of the moment showing: not its count or its settings,
+    // so saving it leaves the header, the tint and the bar alone.
+    val current by remember(pager, ids) {
+        derivedStateOf { byId.value[ids.getOrNull(pager.currentPage)]?.let { DeckLook(it.id, it.colour, it.kind) } }
+    }
     val colour = current?.colour?.toColor() ?: palette.text
     val background by animateColorAsState(
         targetValue = if (current?.kind == MomentKind.REMEMBRANCE) palette.remembranceBackground else palette.tinted(colour),
@@ -220,7 +230,7 @@ fun MomentScreen(
 
     // The bar acts on the moment showing. Paging onto a remembrance, it fades out still showing
     // the last moment it served, so it never flashes another colour on the way.
-    var lastShown by remember { mutableStateOf<Moment?>(null) }
+    var lastShown by remember { mutableStateOf<DeckLook?>(null) }
     val barMoment = current?.takeIf { it.kind != MomentKind.REMEMBRANCE } ?: lastShown
     SideEffect { if (barMoment != lastShown) lastShown = barMoment }
     // The bar's height as last laid out (kept while it's hidden), read by each page as it's laid
@@ -266,7 +276,9 @@ fun MomentScreen(
                 modifier = Modifier.fillMaxSize().semantics { isTraversalGroup = true },
                 verticalAlignment = Alignment.Top,
             ) { page ->
-                val moment = byId[ids[page]]
+                val id = ids[page]
+                val shown by remember(id) { derivedStateOf { byId.value[id] } }
+                val moment = shown
                 // A remembrance's card is quiet: no haptics.
                 if (moment != null) QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) {
                     MomentCardPage(
@@ -288,8 +300,8 @@ fun MomentScreen(
                 }
             }
             if (!inline) MomentBar(
-                moment = barMoment,
-                visible = current != null && current.kind != MomentKind.REMEMBRANCE,
+                look = barMoment,
+                visible = current.let { it != null && it.kind != MomentKind.REMEMBRANCE },
                 fog = { background },
                 onShare = { barMoment?.let { onShare(it.id) } },
                 onRemindMe = { reminding = barMoment?.id },
@@ -361,9 +373,17 @@ fun MomentScreen(
         }
     }
 
-    reminding?.let { id -> byId[id.value] }?.let { moment ->
-        QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) { RemindMeSheet(moment, onClose = { reminding = null }) }
-    }
+    reminding?.let { id -> Reminding(id, byId) { reminding = null } }
+}
+
+/** What the screen around the cards shows of the moment on show. */
+private data class DeckLook(val id: MomentId, val colour: MomentColour, val kind: MomentKind)
+
+/** "Remind me" for the moment [id], reading it here so a save recomposes only the sheet. */
+@Composable
+private fun Reminding(id: MomentId, byId: State<Map<String, Moment>>, onClose: () -> Unit) {
+    val moment = byId.value[id.value] ?: return
+    QuietHaptics(quiet = moment.kind == MomentKind.REMEMBRANCE) { RemindMeSheet(moment, onClose = onClose) }
 }
 
 /**
@@ -379,7 +399,7 @@ fun MomentScreen(
 @OptIn(ExperimentalSharedTransitionApi::class)
 @Composable
 private fun MomentBar(
-    moment: Moment?,
+    look: DeckLook?,
     visible: Boolean,
     fog: () -> Color,
     onShare: () -> Unit,
@@ -389,7 +409,7 @@ private fun MomentBar(
     val reduced = LocalReducedMotion.current
     val rise = with(LocalDensity.current) { BarRise.roundToPx() }
     // The button follows the moment's colour as the page's tint does.
-    val colour by animateColorAsState(moment?.colour?.toColor() ?: palette.text, motionSpec(tween(300)), label = "bar colour")
+    val colour by animateColorAsState(look?.colour?.toColor() ?: palette.text, motionSpec(tween(300)), label = "bar colour")
     // Opening a moment from home, the card grows from its tile above everything else on screen, so
     // the bar waits until it has landed (the change of page and any shared move both over) and then
     // fades in. Going back home it leaves first, so it's never under the shrinking card either; a
@@ -406,7 +426,7 @@ private fun MomentBar(
         with(screen) { Modifier.animateEnterExit(enter = EnterTransition.None, exit = fadeOut(tween(BAR_LEAVE_MILLIS))) }
     }
     AnimatedVisibility(
-        visible = visible && moment != null && !cardLanding,
+        visible = visible && look != null && !cardLanding,
         modifier = modifier.then(leaving),
         // Arriving, it fades in gently rather than snapping in after the card has settled.
         enter = if (reduced) EnterTransition.None else fadeIn(tween(BAR_ARRIVE_MILLIS, easing = LinearOutSlowInEasing)),
