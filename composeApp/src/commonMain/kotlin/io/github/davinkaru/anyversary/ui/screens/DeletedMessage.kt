@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.screens
 
+import androidx.compose.runtime.DisposableEffect
+import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
 import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.components.focusRing
@@ -50,6 +52,7 @@ import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.deleted_message
 import io.github.davinkaru.anyversary.resources.deleted_undo
 import io.github.davinkaru.anyversary.ui.rememberAnnouncer
+import io.github.davinkaru.anyversary.ui.rememberAssistiveTechOn
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.stringResource
@@ -58,6 +61,9 @@ import org.jetbrains.compose.resources.stringResource
  * "All moments deleted" with Undo, for the 10 seconds the moments can still come back: a cream
  * message with a thin ink line along its bottom that drains in three stages, each slower (half in
  * 3.5 s, a quarter in 3 s, the last quarter in 3.5 s). With reduced motion the line stays still.
+ * With assistive technology on (a screen reader, switch access), the Undo doesn't run out while the
+ * message shows, and the line stays full: someone moving one item at a time reaches it in their own
+ * time.
  * Said to the screen reader as it appears: a live region isn't announced when it first appears, only
  * when it changes.
  */
@@ -65,9 +71,20 @@ import org.jetbrains.compose.resources.stringResource
 internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     val haptics = LocalHaptics.current
+    val deletion = LocalAppServices.current.deletion
+    val assisted = rememberAssistiveTechOn()
+    // Held while assistive technology is on and the message shows; let go on leaving home, or when
+    // it's turned off, which gives the Undo a fresh 10 seconds.
+    DisposableEffect(assisted) {
+        if (assisted) deletion.hold()
+        onDispose { if (assisted) deletion.release() }
+    }
     val left = remember { Animatable(1f) }
-    LaunchedEffect(reduced) {
-        if (reduced) return@LaunchedEffect
+    LaunchedEffect(reduced, assisted) {
+        if (reduced || assisted) {
+            left.snapTo(1f)
+            return@LaunchedEffect
+        }
         left.animateTo(
             0f,
             keyframes {
