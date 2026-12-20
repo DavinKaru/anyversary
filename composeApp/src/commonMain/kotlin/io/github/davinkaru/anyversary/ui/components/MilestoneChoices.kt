@@ -351,31 +351,42 @@ private fun Note(text: String) {
     )
 }
 
-/** A group of settings rows on one rounded card (20 dp corners), with hairlines between them. */
+/**
+ * A group of settings rows on one rounded card ([CardCorner] corners), with hairlines between them.
+ * The card clips its rows, so each row draws its focus outline inside itself (`focusRing(inside =
+ * CardCorner)`).
+ */
 @Composable
 fun ChoicesCard(modifier: Modifier = Modifier, content: @Composable () -> Unit) {
     Column(
         modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(20.dp))
+            .clip(RoundedCornerShape(CardCorner))
             .background(palette.raised)
-            .border(1.dp, palette.hairline, RoundedCornerShape(20.dp)),
+            .border(1.dp, palette.hairline, RoundedCornerShape(CardCorner)),
     ) { content() }
 }
+
+/** The corners of a [ChoicesCard]. */
+val CardCorner: Dp = 20.dp
 
 @Composable
 fun RowDivider() {
     HorizontalDivider(thickness = 1.dp, color = palette.hairline)
 }
 
-/** A row with a switch: the whole row is the touch target (at least 48 dp), read as a switch. */
+/**
+ * A row with a switch: the whole row is the touch target (at least 48 dp), read as a switch. [inCard]
+ * is false for a row on its own, outside a [ChoicesCard].
+ */
 @Composable
-fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = palette.text, onChange: (Boolean) -> Unit) {
+fun SwitchRow(title: String, hint: String?, checked: Boolean, accent: Color = palette.text, inCard: Boolean = true, onChange: (Boolean) -> Unit) {
     Row(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 56.dp)
-            .focusRing(16.dp)
+            // In a card, which clips, its outline is drawn inside it.
+            .focusRing(16.dp, inside = if (inCard) CardCorner else null)
             .tickingSwitch(value = checked, onValueChange = onChange)
             .padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -449,6 +460,8 @@ fun <T> Segmented(
             .selectableGroup(),
         horizontalArrangement = Arrangement.spacedBy(gap),
     ) {
+        // The pill clips, and a chosen neighbour would draw over an outline around a choice: so
+        // each choice's outline is drawn inside it.
         options.forEach { (value, optionLabel) ->
             val on = value == selected
             val description = choiceDescription(label, spoken[value], optionLabel)
@@ -456,7 +469,7 @@ fun <T> Segmented(
                 Modifier
                     .weight(1f)
                     .heightIn(min = MinTouchTarget)
-                    .focusRing(11.dp)
+                    .focusRing(11.dp, inside = 11.dp)
                     .clip(RoundedCornerShape(11.dp))
                     .background(if (on) accent else Color.Transparent)
                     .tickingSelectable(selected = on, onClick = { onSelect(value) })
