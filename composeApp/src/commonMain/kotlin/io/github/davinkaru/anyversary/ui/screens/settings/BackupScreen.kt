@@ -145,7 +145,7 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
             SecondaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
             Text(
                 stringResource(Res.string.backup_restore_note),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                style = SettingsNoteStyle,
                 color = palette.textSecondary,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
             )
@@ -169,7 +169,7 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
         )
         Text(
             stringResource(Res.string.backup_delete_note),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+            style = SettingsNoteStyle,
             color = palette.textSecondary,
         )
     }

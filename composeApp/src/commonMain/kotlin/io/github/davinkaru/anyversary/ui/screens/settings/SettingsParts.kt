@@ -117,6 +117,23 @@ internal fun SettingsHeader(title: String, onBack: () -> Unit, titleSize: TextUn
     }
 }
 
+/**
+ * A quiet note under a setting: 13 sp grey text, 1.5 lines apart, inset 4 dp to line up with the
+ * group names. Every settings note uses it, so they all read alike.
+ */
+@Composable
+internal fun SettingsNote(text: String, modifier: Modifier = Modifier) {
+    Text(
+        text,
+        style = SettingsNoteStyle,
+        color = palette.textSecondary,
+        modifier = modifier.fillMaxWidth().padding(horizontal = 4.dp, vertical = 8.dp),
+    )
+}
+
+/** A settings note's text: 13 sp, 19.5 sp between lines. */
+internal val SettingsNoteStyle: TextStyle @Composable get() = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.5.sp)
+
 /** A group's name above its card: 13 sp, semibold, grey. */
 @Composable
 internal fun GroupLabel(text: String) {
