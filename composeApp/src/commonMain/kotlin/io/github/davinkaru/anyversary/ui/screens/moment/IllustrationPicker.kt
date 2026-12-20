@@ -6,10 +6,12 @@
 
 package io.github.davinkaru.anyversary.ui.screens.moment
 
+import androidx.compose.runtime.LaunchedEffect
 import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.semantics.selected
 import io.github.davinkaru.anyversary.core.card.MomentCards
 import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.TextStyle
@@ -50,11 +52,9 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
@@ -93,6 +93,7 @@ import io.github.davinkaru.anyversary.ui.rememberMailOpener
 import io.github.davinkaru.anyversary.ui.screens.settings.NoMailAppSheet
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
+import kotlinx.coroutines.delay
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -110,6 +111,7 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
     val matcher = remember { IllustrationMatcher() }
     var chosen by rememberSaveable { mutableStateOf(moment.illustrationId) }
     var query by rememberSaveable { mutableStateOf("") }
+    val announce = rememberAnnouncer()
     val allowed = remember(moment.kind) { IllustrationCatalog.allowedFor(moment.kind) }
     val categories = remember(allowed) { IllustrationCatalog.categories.filter { c -> allowed.any { it.category == c.id } } }
     var category by rememberSaveable {
@@ -160,23 +162,27 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
             )
             if (searching) {
                 val trimmed = query.trim()
+                val found = when (results.size) {
+                    0 -> stringResource(Res.string.picker_no_match)
+                    1 -> stringResource(Res.string.picker_match_one, trimmed)
+                    else -> stringResource(Res.string.picker_match_many, results.size, trimmed)
+                }
+                // Said once typing pauses, so it doesn't talk over every letter. A live region
+                // wouldn't do: the note and the count each appear afresh, and that isn't announced.
+                LaunchedEffect(found, trimmed) {
+                    delay(SEARCH_SAID_AFTER_MILLIS)
+                    announce(found)
+                }
                 if (results.isEmpty()) {
-                    // No count to show: a note in place of the grid, read out as it appears.
+                    // No count to show: a note in place of the grid.
                     Text(
-                        stringResource(Res.string.picker_no_match),
+                        found,
                         style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp),
                         color = palette.textOnTint,
-                        modifier = Modifier.padding(horizontal = 4.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                        modifier = Modifier.padding(horizontal = 4.dp),
                     )
                 } else {
-                    GridTitle(
-                        if (results.size == 1) {
-                            stringResource(Res.string.picker_match_one, trimmed)
-                        } else {
-                            stringResource(Res.string.picker_match_many, results.size, trimmed)
-                        },
-                        live = true,
-                    )
+                    GridTitle(found)
                 }
                 TileGrid(results, chosen, colour, columns) { chosen = it }
             } else {
@@ -234,14 +240,16 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
 
 /** Above the grid: the category shown, or how many illustrations match the search (announced). */
 @Composable
-private fun GridTitle(text: String, live: Boolean = false) {
+private fun GridTitle(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp, lineHeight = 16.sp),
         color = palette.textSecondary,
-        modifier = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier,
     )
 }
+
+/** How long typing in the search pauses before the result is said to the screen reader. */
+private const val SEARCH_SAID_AFTER_MILLIS = 600L
 
 /**
  * The choice on a dark card tinted with the moment's colour, the illustration bleeding off its

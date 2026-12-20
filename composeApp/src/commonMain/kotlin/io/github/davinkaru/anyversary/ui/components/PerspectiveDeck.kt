@@ -46,10 +46,8 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
@@ -65,6 +63,7 @@ import io.github.davinkaru.anyversary.resources.deck_learn_more
 import io.github.davinkaru.anyversary.resources.deck_learn_more_about
 import io.github.davinkaru.anyversary.resources.deck_link_failed
 import io.github.davinkaru.anyversary.resources.deck_shuffle
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
@@ -105,6 +104,9 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
     val reduced = LocalReducedMotion.current
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
+    // A new fact, or its source, is said to the screen reader as it shows: the card's text is a new
+    // node, and live regions aren't announced when they first appear.
+    val announce = rememberAnnouncer()
     var position by remember(deck) { mutableIntStateOf(0) }
     var flipped by remember(deck) { mutableStateOf(false) }
     val shuffle = remember { Animatable(0f) }
@@ -135,6 +137,7 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
             flipped = false
             position++
             shuffle.snapTo(0f)
+            announce(deck.card(position).text)
         }
     }
 
@@ -230,11 +233,15 @@ fun PerspectiveDeck(deck: FactDeck, colour: Color, modifier: Modifier = Modifier
                         if (isFront) {
                             // Both sides stay laid out, so turning the card over never waits either.
                             val showingBack = turn > 90f
+                            val turnOver = {
+                                flipped = !flipped
+                                announce(if (flipped) card.howWeKnow else card.text)
+                            }
                             Box(Modifier.graphicsLayer { rotationY = 180f; alpha = if (showingBack) 1f else 0f }) {
-                                CardFace(card, back = true, onTurn = { flipped = !flipped }, live = showingBack, visible = showingBack)
+                                CardFace(card, back = true, onTurn = turnOver, visible = showingBack)
                             }
                             Box(Modifier.graphicsLayer { alpha = if (showingBack) 0f else 1f }) {
-                                CardFace(card, back = false, onTurn = { flipped = !flipped }, live = !showingBack, visible = !showingBack)
+                                CardFace(card, back = false, onTurn = turnOver, visible = !showingBack)
                             }
                         } else {
                             CardFace(card, back = false, onTurn = {})
@@ -276,25 +283,26 @@ private val CardShape = RoundedCornerShape(18.dp)
  * link. [visible] false hides the side from screen readers and touch while it's turned away.
  */
 @Composable
-private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Boolean = false, visible: Boolean = true) {
+private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, visible: Boolean = true) {
     val opener = rememberLinkOpener()
+    val announce = rememberAnnouncer()
+    val linkFailedText = stringResource(Res.string.deck_link_failed)
     var linkFailed by remember(card.id) { mutableStateOf(false) }
     val hidden = if (visible) Modifier else Modifier.clearAndSetSemantics { }
     Column(Modifier.fillMaxWidth().then(hidden).padding(start = 16.dp, end = 10.dp, top = 14.dp, bottom = 6.dp)) {
-        val liveRegion = if (live) Modifier.semantics { liveRegion = LiveRegionMode.Polite } else Modifier
         if (!back) {
             Text(
                 text = card.text,
                 style = TextStyle(fontFamily = frauncesText(), fontSize = 17.sp, lineHeight = 23.5.sp),
                 color = palette.text,
-                modifier = Modifier.padding(end = 8.dp).then(liveRegion),
+                modifier = Modifier.padding(end = 8.dp),
             )
         } else {
             Text(
-                text = if (linkFailed) stringResource(Res.string.deck_link_failed) else card.howWeKnow,
+                text = if (linkFailed) linkFailedText else card.howWeKnow,
                 style = MaterialTheme.typography.bodyMedium.copy(fontSize = 13.sp, lineHeight = 19.sp),
                 color = palette.text,
-                modifier = Modifier.padding(end = 8.dp).then(liveRegion),
+                modifier = Modifier.padding(end = 8.dp),
             )
         }
         Spacer(Modifier.size(6.dp))
@@ -311,7 +319,11 @@ private fun CardFace(card: FactCard, back: Boolean, onTurn: () -> Unit, live: Bo
                 if (back) {
                     QuietButton(
                         text = stringResource(Res.string.deck_learn_more),
-                        onClick = { linkFailed = !opener.open(card.source.url) },
+                        onClick = {
+                            linkFailed = !opener.open(card.source.url)
+                            // Said on every failed tap, since the text doesn't change the second time.
+                            if (linkFailed) announce(linkFailedText)
+                        },
                         colour = palette.textOnTint,
                         size = 12.sp,
                         weight = FontWeight.SemiBold,

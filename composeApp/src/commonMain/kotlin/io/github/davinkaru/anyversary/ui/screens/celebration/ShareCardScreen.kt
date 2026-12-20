@@ -63,11 +63,9 @@ import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
@@ -107,6 +105,7 @@ import io.github.davinkaru.anyversary.ui.encodePng
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.illustration.IllustrationMode
 import io.github.davinkaru.anyversary.ui.navigation.Screen
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.rememberImageSharer
 import io.github.davinkaru.anyversary.ui.rememberMoments
 import io.github.davinkaru.anyversary.ui.screens.rememberToday
@@ -163,6 +162,9 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
     var withPerspective by rememberSaveable { mutableStateOf(true) }
     var lineIndex by rememberSaveable { mutableIntStateOf(0) }
     val perspective = if (withPerspective) words.perspective(lineIndex) else null
+    // Said as each one comes: the new line, and how saving or sharing went (a repeat isn't a
+    // change, so a live region would stay silent the second time).
+    val announce = rememberAnnouncer()
     var status by remember { mutableStateOf<String?>(null) }
     val scope = rememberCoroutineScope()
     val sharer = rememberImageSharer()
@@ -235,7 +237,10 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                             .focusRing()
                             .clip(CircleShape)
                             .border(2.dp, palette.controlEdge, CircleShape)
-                            .clickable(role = Role.Button) { lineIndex++ }
+                            .clickable(role = Role.Button) {
+                                lineIndex++
+                                words.perspective(lineIndex)?.let(announce)
+                            }
                             .padding(horizontal = 16.dp),
                         verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
@@ -250,7 +255,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                 }
             }
             status?.let {
-                Text(it, style = MaterialTheme.typography.bodyMedium, color = palette.text, modifier = Modifier.semantics { liveRegion = LiveRegionMode.Polite })
+                Text(it, style = MaterialTheme.typography.bodyMedium, color = palette.text)
             }
         }
         Column(Modifier.padding(horizontal = 20.dp, vertical = 12.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -262,10 +267,10 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
             // Side by side: share takes the room, Save fits its word.
             Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
                 PrimaryButton(stringResource(Res.string.share_image), onClick = {
-                    render { png -> status = if (sharer.share(png, words.text(perspective))) null else shareFailed }
+                    render { png -> status = (if (sharer.share(png, words.text(perspective))) null else shareFailed)?.also(announce) }
                 }, colour = colour, modifier = Modifier.weight(1f))
                 SecondaryButton(stringResource(Res.string.share_save), onClick = {
-                    render { png -> status = if (sharer.save(png, "Anyversary ${moment.title} ${today}.png")) saved else saveFailed }
+                    render { png -> status = (if (sharer.save(png, "Anyversary ${moment.title} ${today}.png")) saved else saveFailed).also(announce) }
                 }, modifier = Modifier.width(IntrinsicSize.Max))
             }
         }

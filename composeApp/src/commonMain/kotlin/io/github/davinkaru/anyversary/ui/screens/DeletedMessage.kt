@@ -42,15 +42,14 @@ import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.clearAndSetSemantics
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.davinkaru.anyversary.data.DeleteAllUndo
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.deleted_message
 import io.github.davinkaru.anyversary.resources.deleted_undo
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.palette
 import org.jetbrains.compose.resources.stringResource
@@ -59,7 +58,8 @@ import org.jetbrains.compose.resources.stringResource
  * "All moments deleted" with Undo, for the 10 seconds the moments can still come back: a cream
  * message with a thin ink line along its bottom that drains in three stages, each slower (half in
  * 3.5 s, a quarter in 3 s, the last quarter in 3.5 s). With reduced motion the line stays still.
- * Announced to screen readers.
+ * Said to the screen reader as it appears: a live region isn't announced when it first appears, only
+ * when it changes.
  */
 @Composable
 internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
@@ -78,19 +78,22 @@ internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
             },
         )
     }
+    val message = stringResource(Res.string.deleted_message)
+    val announce = rememberAnnouncer()
+    LaunchedEffect(Unit) { announce(message) }
     val ink = palette.background
     Column(
         modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
             .background(palette.text)
-            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite },
+            .semantics(mergeDescendants = true) { },
     ) {
         Row(Modifier.fillMaxWidth().padding(start = 18.dp, end = 6.dp, top = 6.dp, bottom = 6.dp), verticalAlignment = Alignment.CenterVertically) {
             BinGlyph(ink, Modifier.size(20.dp).clearAndSetSemantics { })
             Spacer(Modifier.width(12.dp))
             Text(
-                stringResource(Res.string.deleted_message),
+                message,
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
                 color = ink,
                 modifier = Modifier.weight(1f),

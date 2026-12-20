@@ -6,6 +6,7 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.Arrangement
@@ -89,8 +90,12 @@ fun AboutScreen(onBack: () -> Unit) {
     val services = LocalAppServices.current
     val opener = rememberLinkOpener()
     var linkFailed by remember { mutableStateOf(false) }
+    val announce = rememberAnnouncer()
+    val linkFailedText = stringResource(Res.string.deck_link_failed)
     fun open(url: String) {
         linkFailed = !opener.open(url)
+        // Said on every failed tap: the note is far from the rows, and a repeat changes nothing.
+        if (linkFailed) announce(linkFailedText)
     }
     val mail = rememberMailOpener()
     var noMailApp by remember { mutableStateOf(false) }
@@ -127,7 +132,7 @@ fun AboutScreen(onBack: () -> Unit) {
                 color = palette.textSecondary,
             )
             if (linkFailed) {
-                Text(stringResource(Res.string.deck_link_failed), style = MaterialTheme.typography.bodyMedium, color = palette.warning)
+                Text(linkFailedText, style = MaterialTheme.typography.bodyMedium, color = palette.warning)
             }
         }
 

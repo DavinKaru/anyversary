@@ -11,6 +11,7 @@ import io.github.davinkaru.anyversary.ui.haptics.tickingSwitch
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.ExperimentalFoundationApi
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.screens.settings.SettingsHeader
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.ui.text.TextStyle
@@ -67,11 +68,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.semantics.LiveRegionMode
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.semantics.heading
-import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.davinkaru.anyversary.LocalAppServices
@@ -197,6 +196,9 @@ fun MomentSettingsScreen(
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
     var saveFailed by remember { mutableStateOf(false) }
+    // Said on every failed save or delete: the note may already be showing, so nothing would change.
+    val announce = rememberAnnouncer()
+    val saveFailedText = stringResource(Res.string.setup_save_failed)
 
     val moment = edited
     if (moment == null || !loaded) {
@@ -245,7 +247,7 @@ fun MomentSettingsScreen(
                         } catch (e: Exception) {
                             true
                         }
-                        if (!saveFailed) onBack()
+                        if (!saveFailed) onBack() else announce(saveFailedText)
                     }
                 },
                 onOpen = { next ->
@@ -326,6 +328,7 @@ fun MomentSettingsScreen(
                         throw e
                     } catch (e: Exception) {
                         saveFailed = true
+                        announce(saveFailedText)
                     }
                 }
             },
@@ -394,7 +397,7 @@ private fun MainPage(
                 stringResource(Res.string.setup_save_failed),
                 style = MaterialTheme.typography.bodyMedium,
                 color = palette.warning,
-                modifier = Modifier.padding(vertical = 8.dp).semantics { liveRegion = LiveRegionMode.Polite },
+                modifier = Modifier.padding(vertical = 8.dp),
             )
         }
         // One card of rows: what each part is on the left, its value on the right.
