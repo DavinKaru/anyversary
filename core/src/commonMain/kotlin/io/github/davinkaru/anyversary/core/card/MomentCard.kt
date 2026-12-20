@@ -76,7 +76,9 @@ object MomentCards {
             else -> unit ?: defaultUnit(moment, engine, today)
         }
         val value = shown?.let { engine.countAt(moment, it, today) }
-        val next = engine.nextMilestone(moment, today, shown ?: CountingUnit.YEARS)
+        // A birthday without a year counts down to its day; on the day itself, that day is the next.
+        val next = (if (shown == null) engine.milestonesIn(moment, OneDay(today)).firstOrNull() else null)
+            ?: engine.nextMilestone(moment, today, shown ?: CountingUnit.YEARS)
         return MomentCard(
             moment = moment,
             unit = shown,

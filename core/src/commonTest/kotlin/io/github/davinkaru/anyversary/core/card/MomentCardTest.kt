@@ -138,6 +138,15 @@ class MomentCardTest {
     }
 
     @Test
+    fun `a birthday without a year is next today on the day itself`() {
+        val noYear = moment("sam", LocalDate(2000, today.month, today.day), MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), precision = DatePrecision.NO_YEAR)
+        val card = MomentCards.build(noYear, engine, today)
+        assertEquals(today, card.next?.date)
+        assertEquals(0L, card.daysUntilNext)
+        assertEquals("Sam, every year on 6 December, and it’s today.", MomentWording.everyYearSpoken(noYear, card.daysUntilNext!!))
+    }
+
+    @Test
     fun `a 29 February birthday without a year falls on the 28th when the year has no 29th`() {
         val leap = moment("leap", LocalDate(2000, 2, 29), MomentKind.BIRTHDAY, owner = Owner.Someone("Leap"), precision = DatePrecision.NO_YEAR)
         val card = MomentCards.build(leap, engine, today)
