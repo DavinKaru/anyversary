@@ -46,6 +46,9 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.foundation.text.TextAutoSize
+import androidx.compose.foundation.text.BasicText
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -210,7 +213,23 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
             ) {
                 val wordsStyle = TextStyle(fontFamily = frauncesText(), fontSize = 26.sp, lineHeight = 32.sp)
                 if (words.lead.isNotEmpty()) Text(words.lead, style = wordsStyle, color = palette.text)
-                Text(words.number, style = numberStyle().copy(fontSize = 96.sp, lineHeight = 0.95.em, letterSpacing = (-3).sp), color = colour)
+                val numberStyle = numberStyle().copy(fontSize = 96.sp, lineHeight = 0.95.em, letterSpacing = (-0.031).em)
+                if (words.number.all { it.isDigit() || it == ',' }) {
+                    // A number stays on one line, as on the moment's card: a long one ("10,000",
+                    // "100,000") at a large text size shrinks to fit rather than breaking in two.
+                    // Its smallest is 28 of the screen's points whatever the text size, so it
+                    // always fits.
+                    val smallest = (28f / LocalDensity.current.fontScale).sp
+                    BasicText(
+                        words.number,
+                        style = numberStyle.copy(color = colour),
+                        maxLines = 1,
+                        autoSize = TextAutoSize.StepBased(minFontSize = smallest, maxFontSize = 96.sp, stepSize = 2.sp),
+                    )
+                } else {
+                    // Words in the number's place (a line without a count) wrap, as before.
+                    Text(words.number, style = numberStyle, color = colour)
+                }
                 if (words.rest.isNotEmpty()) Text(words.rest, style = wordsStyle, color = palette.text)
                 if (since != null) {
                     Text(since, style = MaterialTheme.typography.bodyMedium.copy(fontSize = 14.sp, lineHeight = 20.sp), color = palette.textSecondary)
