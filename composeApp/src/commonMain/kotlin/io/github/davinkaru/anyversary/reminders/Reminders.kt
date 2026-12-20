@@ -109,9 +109,11 @@ class Reminders(
     fun start(scope: CoroutineScope) {
         scope.launch {
             try {
-                moments.observe { scope.launch { refresh() } }
+                // Follows the moments even while they can't be read, so a restore plans them again.
+                moments.follow(listener = { scope.launch { refresh() } }, onUnreadable = { })
             } catch (e: MomentsFileException) {
-                // The moments file couldn't be read: schedule nothing rather than guess.
+                // Not expected (follow reports an unreadable file through onUnreadable), but if
+                // it comes: schedule nothing rather than guess.
             }
         }
     }

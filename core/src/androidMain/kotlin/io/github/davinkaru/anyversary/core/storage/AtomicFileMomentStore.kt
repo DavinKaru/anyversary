@@ -17,7 +17,7 @@ import java.io.IOException
  *
  * Blocking; call from a background thread (the app wraps every call in a lock on a background dispatcher).
  */
-class AtomicFileMomentStore(file: File) : MomentStore {
+class AtomicFileMomentStore(private val file: File) : MomentStore {
     private val atomicFile = AtomicFile(file)
 
     override suspend fun read(): String? = try {
@@ -35,5 +35,23 @@ class AtomicFileMomentStore(file: File) : MomentStore {
             atomicFile.failWrite(out)
             throw e
         }
+    }
+
+    /**
+     * A rename within the moments file's own folder: atomic. The name is checked as free first;
+     * nothing else writes in this folder, and the app makes one call at a time, so it stays free.
+     */
+    override suspend fun setAside(baseName: String): String {
+        val folder = file.parentFile ?: throw MomentStoreException("The moments file has no folder.")
+        if (!file.exists()) throw MomentStoreException("There's no moments file to set aside.")
+        val name = setAsideName(baseName) { File(folder, it).exists() }
+        if (!file.renameTo(File(folder, name))) throw MomentStoreException("Couldn't set the moments file aside as $name.")
+        return name
+    }
+
+    override suspend fun putBack(name: String) {
+        val folder = file.parentFile ?: throw MomentStoreException("The moments file has no folder.")
+        if (file.exists()) throw MomentStoreException("A moments file is in the way; not putting $name back over it.")
+        if (!File(folder, name).renameTo(file)) throw MomentStoreException("Couldn't put $name back.")
     }
 }

@@ -96,6 +96,45 @@ fun WarningGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
     }
 }
 
+/** A page with its corner folded and a cross on it: a file that couldn't be read. */
+@Composable
+fun UnreadableFileGlyph(color: Color, modifier: Modifier = Modifier.size(40.dp)) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        // Strokes scale with the size, as drawn (1.6 of 24).
+        val stroke = Stroke(1.6f * u, cap = StrokeCap.Round, join = androidx.compose.ui.graphics.StrokeJoin.Round)
+        val page = androidx.compose.ui.graphics.Path().apply {
+            moveTo(6f * u, 3f * u)
+            lineTo(15f * u, 3f * u)
+            lineTo(19f * u, 7f * u)
+            lineTo(19f * u, 21f * u)
+            lineTo(6f * u, 21f * u)
+            close()
+        }
+        drawPath(page, color, style = stroke)
+        val fold = androidx.compose.ui.graphics.Path().apply {
+            moveTo(15f * u, 3f * u)
+            lineTo(15f * u, 7f * u)
+            lineTo(19f * u, 7f * u)
+        }
+        drawPath(fold, color, style = stroke)
+        drawLine(color, Offset(10f * u, 12f * u), Offset(14f * u, 16f * u), stroke.width, StrokeCap.Round)
+        drawLine(color, Offset(14f * u, 12f * u), Offset(10f * u, 16f * u), stroke.width, StrokeCap.Round)
+    }
+}
+
+/** A circle with an exclamation mark: something needs the person's attention. */
+@Composable
+fun AlertGlyph(color: Color, modifier: Modifier = Modifier.size(22.dp)) {
+    Canvas(modifier) {
+        val u = size.minDimension / 24f
+        val width = 2f * u
+        drawCircle(color, radius = 9f * u, center = Offset(12f * u, 12f * u), style = Stroke(width))
+        drawLine(color, Offset(12f * u, 8f * u), Offset(12f * u, 13f * u), width, StrokeCap.Round)
+        drawLine(color, Offset(12f * u, 16f * u), Offset(12f * u, 16.2f * u), width, StrokeCap.Round)
+    }
+}
+
 /** A left-pointing chevron: back. */
 @Composable
 fun BackGlyph(color: Color, modifier: Modifier = Modifier.size(24.dp)) {
