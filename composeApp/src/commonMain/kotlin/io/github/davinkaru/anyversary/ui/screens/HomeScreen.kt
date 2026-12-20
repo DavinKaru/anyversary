@@ -18,10 +18,10 @@ import io.github.davinkaru.anyversary.ui.launch.LocalLaunch
 import io.github.davinkaru.anyversary.ui.launch.LaunchSequence
 import io.github.davinkaru.anyversary.ui.launch.LaunchKind
 import io.github.davinkaru.anyversary.ui.launch.LaunchEasing
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.offset
 import androidx.compose.ui.geometry.Offset
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Dispatchers
@@ -48,7 +48,6 @@ import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
@@ -73,6 +72,17 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.layout.Layout
+import androidx.compose.ui.layout.Measurable
+import androidx.compose.ui.layout.MeasurePolicy
+import androidx.compose.ui.layout.IntrinsicMeasurable
+import androidx.compose.ui.layout.IntrinsicMeasureScope
+import androidx.compose.ui.layout.MeasureResult
+import androidx.compose.ui.layout.MeasureScope
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.Density
+import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.home.HomeTiles
 import io.github.davinkaru.anyversary.core.home.HomeTimeline
@@ -313,25 +323,162 @@ private fun HomeHeader(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         Row(verticalAlignment = Alignment.CenterVertically) {
+            val density = LocalDensity.current
             Text(
                 stringResource(Res.string.app_name),
-                style = TextStyle(fontFamily = frauncesItalic(), fontStyle = FontStyle.Italic, fontSize = 22.sp, lineHeight = 28.sp),
+                style = TextStyle(
+                    fontFamily = frauncesItalic(),
+                    fontStyle = FontStyle.Italic,
+                    fontSize = density.headerSize(22.sp),
+                    lineHeight = density.headerSize(28.sp),
+                ),
                 color = palette.text,
+                maxLines = 1,
+                softWrap = false,
+                overflow = TextOverflow.Visible,
                 modifier = Modifier.weight(1f).dropsIn(launch, 100f),
             )
             IconButton(stringResource(Res.string.settings), onSettings, Modifier.dropsIn(launch, 180f), circle = true) {
                 SettingsGlyph(color = palette.text, background = glass, modifier = Modifier.size(20.dp))
             }
         }
-        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.padding(end = 2.dp)) {
+        // The tabs and the date share a line while they fit. When they don't, the date moves to its
+        // own line first, then the tabs stack, so a title never breaks inside a word.
+        val tabsContent: @Composable () -> Unit = {
             // The tabs' own padding sits outside the text, so the first title lines up with the wordmark.
-            Row(Modifier.weight(1f).offset(x = (-6).dp).dropsIn(launch, 240f).selectableGroup(), verticalAlignment = Alignment.Bottom) {
-                HomeTab(stringResource(Res.string.tab_timeline), selected = !selectedTab.isTiles) { onSelectTab(Screen.Timeline) }
-                Spacer(Modifier.width(4.dp))
-                HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles) { onSelectTab(Screen.Tiles) }
-            }
-            RollingDate(today, yesterday, launch, Modifier.padding(bottom = 10.dp, start = 8.dp))
+            Layout(
+                content = {
+                    HomeTab(stringResource(Res.string.tab_timeline), selected = !selectedTab.isTiles) { onSelectTab(Screen.Timeline) }
+                    HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles) { onSelectTab(Screen.Tiles) }
+                },
+                modifier = Modifier.dropsIn(launch, 240f).selectableGroup(),
+                measurePolicy = HomeTabsPolicy,
+            )
         }
+        val dateContent: @Composable () -> Unit = { RollingDate(today, yesterday, launch) }
+        Layout(contents = listOf(tabsContent, dateContent)) { (tabsGroup, dateGroup), constraints ->
+            val tabs = tabsGroup.single()
+            val date = dateGroup.single()
+            val tabInset = TabInset.roundToPx()
+            val dateGap = DateGap.roundToPx()
+            val endPad = 2.dp.roundToPx()
+            val tabsWidth = tabs.maxIntrinsicWidth(constraints.maxHeight)
+            val dateWidth = date.maxIntrinsicWidth(constraints.maxHeight)
+            // The header always has a width; without one, it takes what one line needs.
+            val width = if (constraints.hasBoundedWidth) constraints.maxWidth else tabsWidth - tabInset + dateGap + dateWidth + endPad
+            val room = (width - endPad).coerceAtLeast(0)
+            val oneLine = headerFit(listOf(tabsWidth - tabInset), tabGap = 0, dateWidth = dateWidth, dateGap = dateGap, width = room) == HeaderFit.ONE_LINE
+            // The same room the decision above used, so the tabs stack exactly when they don't fit it.
+            val tabsPlaced = tabs.measure(Constraints(maxWidth = room + tabInset))
+            if (oneLine) {
+                val datePlaced = date.measure(Constraints(maxWidth = width))
+                val height = maxOf(tabsPlaced.height, datePlaced.height + DateLift.roundToPx())
+                layout(width, height) {
+                    tabsPlaced.place(-tabInset, height - tabsPlaced.height)
+                    datePlaced.place(width - endPad - datePlaced.width, height - DateLift.roundToPx() - datePlaced.height)
+                }
+            } else {
+                // On its own line the date starts where the wordmark does, and may wrap between words.
+                val datePlaced = date.measure(Constraints(maxWidth = room))
+                val gap = DateBelowGap.roundToPx()
+                layout(width, tabsPlaced.height + gap + datePlaced.height) {
+                    tabsPlaced.place(-tabInset, 0)
+                    datePlaced.place(0, tabsPlaced.height + gap)
+                }
+            }
+        }
+    }
+}
+
+/** How far each tab's padding reaches past its title, so the first title lines up with the wordmark. */
+private val TabInset = 6.dp
+private val TabGap = 4.dp
+/** The least room between the tabs and the date when they share a line. */
+private val DateGap = 8.dp
+/** The date sits this far above the tabs' bottom edge when they share a line, near the titles' baseline. */
+private val DateLift = 10.dp
+private val DateBelowGap = 2.dp
+
+/** How the header's tabs and date share its width. */
+internal enum class HeaderFit {
+    /** The tabs, then the date at the end, on one line. */
+    ONE_LINE,
+    /** The tabs on one line, the date on its own line below. */
+    DATE_BELOW,
+    /** Each tab on its own line, then the date. */
+    ALL_STACKED,
+}
+
+/**
+ * Whether the tabs ([tabWidths], [tabGap] apart) and the date ([dateWidth], at least [dateGap]
+ * after them) fit in [width]. The date gives way first, then the tabs, so a title is never squeezed
+ * into breaking inside a word.
+ */
+internal fun headerFit(tabWidths: List<Int>, tabGap: Int, dateWidth: Int, dateGap: Int, width: Int): HeaderFit {
+    val tabs = tabWidths.sum() + tabGap * (tabWidths.size - 1).coerceAtLeast(0)
+    return when {
+        tabs + dateGap + dateWidth <= width -> HeaderFit.ONE_LINE
+        tabs <= width -> HeaderFit.DATE_BELOW
+        else -> HeaderFit.ALL_STACKED
+    }
+}
+
+/**
+ * The header's titles (the wordmark and the tabs) grow with the text size up to [HeaderTitleMaxScale]
+ * times their size, then stop: any larger and "Timeline" alone is wider than a phone. The rest of
+ * the header (the date) keeps growing.
+ */
+internal const val HeaderTitleMaxScale = 1.6f
+
+/** [size] at this text size, but never more than [HeaderTitleMaxScale] times its default. */
+internal fun Density.headerSize(size: TextUnit): TextUnit {
+    val most = size.value.dp * HeaderTitleMaxScale
+    return if (size.toDp() <= most) size else most.toSp()
+}
+
+/** The two tabs side by side, bottoms aligned, or one above the other when they don't fit. */
+private object HomeTabsPolicy : MeasurePolicy {
+    override fun MeasureScope.measure(measurables: List<Measurable>, constraints: Constraints): MeasureResult {
+        val gap = TabGap.roundToPx()
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val stacked = headerFit(
+            tabWidths = measurables.map { it.maxIntrinsicWidth(constraints.maxHeight) },
+            tabGap = gap,
+            dateWidth = 0,
+            dateGap = 0,
+            width = constraints.maxWidth,
+        ) == HeaderFit.ALL_STACKED
+        val placeables = measurables.map { it.measure(loose) }
+        return if (stacked) {
+            layout(placeables.maxOf { it.width }, placeables.sumOf { it.height }) {
+                var y = 0
+                placeables.forEach { it.place(0, y); y += it.height }
+            }
+        } else {
+            val height = placeables.maxOf { it.height }
+            layout(placeables.sumOf { it.width } + gap * (placeables.size - 1), height) {
+                var x = 0
+                placeables.forEach { it.place(x, height - it.height); x += it.width + gap }
+            }
+        }
+    }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.sumOf { it.maxIntrinsicWidth(height) } + TabGap.roundToPx() * (measurables.size - 1)
+
+    override fun IntrinsicMeasureScope.minIntrinsicWidth(measurables: List<IntrinsicMeasurable>, height: Int): Int =
+        measurables.maxOf { it.minIntrinsicWidth(height) }
+
+    override fun IntrinsicMeasureScope.maxIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        heights(measurables, width) { it.maxIntrinsicHeight(width) }
+
+    override fun IntrinsicMeasureScope.minIntrinsicHeight(measurables: List<IntrinsicMeasurable>, width: Int): Int =
+        heights(measurables, width) { it.minIntrinsicHeight(width) }
+
+    /** The tabs' height at [width]: the tallest side by side, all of them stacked. */
+    private fun IntrinsicMeasureScope.heights(measurables: List<IntrinsicMeasurable>, width: Int, height: (IntrinsicMeasurable) -> Int): Int {
+        val stacked = headerFit(measurables.map { it.maxIntrinsicWidth(Constraints.Infinity) }, TabGap.roundToPx(), 0, 0, width) == HeaderFit.ALL_STACKED
+        return if (stacked) measurables.sumOf(height) else measurables.maxOf(height)
     }
 }
 
@@ -344,44 +491,66 @@ private fun Modifier.dropsIn(launch: LaunchSequence, start: Float): Modifier = g
 
 /**
  * Today's date in the header. On opening it rolls over from yesterday's (0.45 s from 0.35 s):
- * yesterday's slides up and out as today's comes up into its place. Only today's is read out.
+ * yesterday's slides up and out as today's comes up into its place. Only today's is read out. It
+ * takes today's size, so on its own line it starts where the wordmark does; yesterday's lines up
+ * with its end.
  */
 @Composable
 private fun RollingDate(today: String, yesterday: String, launch: LaunchSequence, modifier: Modifier = Modifier) {
     val style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp)
-    Box(modifier.clipToBounds(), contentAlignment = Alignment.CenterEnd) {
-        Text(
-            yesterday,
-            style = style,
-            color = palette.textOnTint,
-            modifier = Modifier
-                .graphicsLayer {
+    Layout(
+        content = {
+            Text(
+                today,
+                style = style,
+                color = palette.textOnTint,
+                modifier = Modifier.graphicsLayer {
                     val roll = launch.progress(LaunchKind.HOME, 350f, 450f, LaunchEasing.Settle)
-                    translationY = -size.height * roll
-                    alpha = 1f - roll
-                }
-                .clearAndSetSemantics { },
-        )
-        Text(
-            today,
-            style = style,
-            color = palette.textOnTint,
-            modifier = Modifier.graphicsLayer {
-                val roll = launch.progress(LaunchKind.HOME, 350f, 450f, LaunchEasing.Settle)
-                translationY = size.height * (1f - roll)
-                alpha = roll
-            },
-        )
+                    translationY = size.height * (1f - roll)
+                    alpha = roll
+                },
+            )
+            Text(
+                yesterday,
+                style = style,
+                color = palette.textOnTint,
+                modifier = Modifier
+                    .graphicsLayer {
+                        val roll = launch.progress(LaunchKind.HOME, 350f, 450f, LaunchEasing.Settle)
+                        translationY = -size.height * roll
+                        alpha = 1f - roll
+                    }
+                    .clearAndSetSemantics { },
+            )
+        },
+        // Clipped above and below only, where the dates roll in and out: yesterday's may be wider
+        // than today's and reach past its start while it fades.
+        modifier = modifier.drawWithContent {
+            clipRect(left = -size.width, right = size.width * 2) { this@drawWithContent.drawContent() }
+        },
+    ) { (todayText, yesterdayText), constraints ->
+        val loose = constraints.copy(minWidth = 0, minHeight = 0)
+        val shown = todayText.measure(loose)
+        val gone = yesterdayText.measure(loose)
+        layout(shown.width, shown.height) {
+            shown.place(0, 0)
+            gone.place(shown.width - gone.width, (shown.height - gone.height) / 2)
+        }
     }
 }
 
 /** A tab: a large Fraunces title, cream when selected and grey when not, with no underline. */
 @Composable
 private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
+    val density = LocalDensity.current
     Text(
         text = title,
-        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = 28.sp, lineHeight = 32.sp),
+        style = TextStyle(fontFamily = frauncesDisplay(), fontSize = density.headerSize(28.sp), lineHeight = density.headerSize(32.sp)),
         color = if (selected) palette.text else palette.textSecondary,
+        // One word that never breaks: the tabs stack before a title would wrap.
+        maxLines = 1,
+        softWrap = false,
+        overflow = TextOverflow.Visible,
         modifier = Modifier
             .heightIn(min = 48.dp)
             .focusRing(10.dp)

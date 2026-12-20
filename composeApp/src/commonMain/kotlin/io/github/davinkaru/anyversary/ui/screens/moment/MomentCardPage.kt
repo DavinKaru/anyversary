@@ -12,6 +12,16 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
+import androidx.compose.ui.unit.Constraints
+import androidx.compose.ui.unit.offset
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.BringIntoViewSpec
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
+import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.snapshotFlow
+import kotlin.math.abs
 import androidx.compose.ui.layout.onGloballyPositioned
 import io.github.davinkaru.anyversary.ui.components.CardClip
 import io.github.davinkaru.anyversary.resources.moment_next_remembrance
@@ -161,11 +171,20 @@ private val MIN_NUMBER_SIZE = 48.sp
 /**
  * One page of the moment deck: the card, holding everything about the moment (illustration bleeding
  * off its top-right corner, kicker, title, the sentence with its big number, the next milestone,
- * the ways of counting, the perspective deck and what's coming up), then "Share moment" and
- * "Remind me" side by side below it. The page scrolls when the words are large. A remembrance is
- * quieter: no ways of counting and no perspective facts, a quote if the person chose quotes, and
- * the days we'll mark.
+ * the ways of counting, the perspective deck and what's coming up). The page scrolls when the card
+ * is taller than the screen.
+ *
+ * The deck's header is glass over the page: [headerRoom] gives its height in pixels, and the page
+ * starts below it, so the card scrolls up under it. [onUnderHeader] (on the page showing) hears
+ * whether anything has scrolled under the header, so its edge shows only then.
+ *
+ * "Share moment" and "Remind me" usually sit in the deck's bar, fixed at the bottom of the screen:
+ * then [barRoom] gives the bar's height in pixels, and the page ends with that much room so the
+ * card's last row scrolls fully clear of it. With no bar (null), they sit side by side below the
+ * card and scroll with it. A remembrance is quieter: no buttons, no ways of counting and no
+ * perspective facts, a quote if the person chose quotes, and the days we'll mark.
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 internal fun MomentCardPage(
     moment: Moment,
@@ -175,28 +194,90 @@ internal fun MomentCardPage(
     onRemindMe: () -> Unit,
     onShare: () -> Unit,
     shared: Boolean = false,
+    headerRoom: () -> Int = { 0 },
+    barRoom: (() -> Int)? = null,
+    onUnderHeader: ((Boolean) -> Unit)? = null,
 ) {
     var unitName by rememberSaveable(moment.id.value) { mutableStateOf<String?>(null) }
     val unit = unitName?.let { name -> CountingUnit.entries.firstOrNull { it.name == name } }
     val card = remember(moment, today, unit, defaults) { MomentCards.build(moment, engine, today, unit) }
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val colour = moment.colour.toColor()
+    // Focus moving through the card (keyboard, switch access, D-pad) scrolls each control clear of
+    // the header and the bar, not just inside the screen, where they would hide it and its outline.
+    val clearOfBars = remember(headerRoom, barRoom) { ClearOfBars(headerRoom, barRoom ?: { 0 }) }
+    val scroll = rememberScrollState()
+    val underHeader by rememberUpdatedState(onUnderHeader)
+    LaunchedEffect(scroll, onUnderHeader != null) {
+        if (onUnderHeader != null) snapshotFlow { scroll.value > 0 }.collect { underHeader?.invoke(it) }
+    }
 
-    Column(
-        Modifier
-            .fillMaxSize()
-            .verticalScroll(rememberScrollState())
-            .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
-            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp),
-        verticalArrangement = Arrangement.spacedBy(14.dp),
-    ) {
-        MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
-        // A remembrance card has no buttons: nothing to share, and its heads-up is in its settings.
-        if (!remembrance) {
-            Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
-                PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour, modifier = Modifier.weight(1f))
-                SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe, modifier = Modifier.width(IntrinsicSize.Max))
+    CompositionLocalProvider(LocalBringIntoViewSpec provides clearOfBars) {
+        Column(
+            Modifier
+                .fillMaxSize()
+                .verticalScroll(scroll)
+                .topRoom(headerRoom)
+                .then(
+                    if (barRoom == null) {
+                        // The page runs behind the home indicator; its end keeps clear of it.
+                        Modifier.windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Bottom))
+                            .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 16.dp)
+                    } else {
+                        // The bar carries the home indicator's room itself.
+                        Modifier.padding(start = 16.dp, end = 16.dp, top = 6.dp)
+                    },
+                ),
+            verticalArrangement = Arrangement.spacedBy(14.dp),
+        ) {
+            MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
+            if (barRoom != null) {
+                // Room under the card for the bar. Its height is read as the page is laid out, so the
+                // bar settling its size re-lays out this spacer, never the card.
+                Spacer(
+                    Modifier.layout { measurable, _ ->
+                        val room = barRoom().coerceAtLeast(0)
+                        val placeable = measurable.measure(Constraints.fixed(0, room))
+                        layout(placeable.width, placeable.height) { placeable.place(0, 0) }
+                    },
+                )
+            } else if (!remembrance) {
+                // A remembrance card has no buttons: nothing to share, and its heads-up is in its settings.
+                Row(horizontalArrangement = Arrangement.spacedBy(10.dp), verticalAlignment = Alignment.CenterVertically) {
+                    PrimaryButton(stringResource(Res.string.moment_share), onClick = onShare, colour = colour, modifier = Modifier.weight(1f))
+                    SecondaryButton(stringResource(Res.string.moment_remind_me), onClick = onRemindMe, modifier = Modifier.width(IntrinsicSize.Max))
+                }
             }
+        }
+    }
+}
+
+/**
+ * Room at the top of the page, [room] pixels, read as the page is laid out: the header settling
+ * its size moves the page down without composing the card again.
+ */
+private fun Modifier.topRoom(room: () -> Int): Modifier = layout { measurable, constraints ->
+    val top = room().coerceAtLeast(0)
+    val placeable = measurable.measure(constraints.offset(vertical = -top))
+    layout(placeable.width, placeable.height + top) { placeable.place(0, top) }
+}
+
+/**
+ * Brings a focused control into view between the header and the bar: the scroll area runs under
+ * both, so its top [header] and bottom [bar] pixels count as off screen. Otherwise as the platform
+ * does it: no scroll when the control is already in view or taller than the room for it, else the
+ * least scroll that shows it.
+ */
+private class ClearOfBars(private val header: () -> Int, private val bar: () -> Int) : BringIntoViewSpec {
+    override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
+        val top = header().toFloat().coerceIn(0f, containerSize)
+        val bottom = (containerSize - bar()).coerceAtLeast(top)
+        val end = offset + size
+        return when {
+            offset >= top && end <= bottom -> 0f
+            offset < top && end > bottom -> 0f
+            abs(offset - top) < abs(end - bottom) -> offset - top
+            else -> end - bottom
         }
     }
 }

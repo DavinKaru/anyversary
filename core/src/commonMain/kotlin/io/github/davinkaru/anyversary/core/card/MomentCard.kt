@@ -38,7 +38,16 @@ data class MomentCard(
     val next: Milestone?,
     val daysUntilNext: Long?,
     val comingUp: List<TimelineEntry>,
-)
+) {
+    /**
+     * A birthday without a year: a day that comes round, not a count. Its card shows the date as
+     * the hero and the next day it falls on, with no units to switch, no perspective facts (no
+     * span to compare) and no "That day" (no year), and offers to add the year. [comingUp] lists
+     * the next days, each with its weekday and year
+     * ([io.github.davinkaru.anyversary.core.reminder.MomentWording.weekdayDate]).
+     */
+    val everyYear: Boolean get() = moment.datePrecision == DatePrecision.NO_YEAR
+}
 
 object MomentCards {
     /** Every way of counting a card can switch to, in chip order. */

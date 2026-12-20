@@ -9,6 +9,7 @@ package io.github.davinkaru.anyversary.core.home
 import io.github.davinkaru.anyversary.core.milestone.DefaultMilestoneEngine
 import io.github.davinkaru.anyversary.core.moment.AnniversaryOccasion
 import io.github.davinkaru.anyversary.core.moment.CountingUnit
+import io.github.davinkaru.anyversary.core.moment.DatePrecision
 import io.github.davinkaru.anyversary.core.moment.HeadsUp
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentId
@@ -18,6 +19,8 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.TimeZone
 import kotlin.test.Test
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
+import kotlin.test.assertNull
 import kotlin.test.assertTrue
 
 class HomeTest {
@@ -121,6 +124,25 @@ class HomeTest {
         val remembrance = tiles.first { it.moment == nana }
         assertEquals(CountingUnit.DAYS, remembrance.countUnit)
         assertEquals(4_018L, remembrance.countNow)
+    }
+
+    @Test
+    fun `a birthday without a year comes round on its tile and the timeline`() {
+        // Mum's birthday on 31 December, 25 days from today.
+        val mum = moment("mum", LocalDate(2000, 12, 31), MomentKind.BIRTHDAY, owner = Owner.Someone("Mum"))
+            .copy(datePrecision = DatePrecision.NO_YEAR)
+        val tile = HomeTiles.build(listOf(mum, sam), engine, today).first { it.moment == mum }
+        assertTrue(tile.everyYear)
+        assertNull(tile.countNow)
+        assertEquals(LocalDate(2026, 12, 31), tile.next?.date)
+        assertEquals(25L, tile.daysUntil)
+        // Sized by how soon it comes, like any tile.
+        assertEquals(TileSize.TALL, tile.size)
+        assertFalse(HomeTiles.build(listOf(sam), engine, today).single().everyYear)
+
+        val row = HomeTimeline.build(listOf(mum), engine, today).upcoming.first()
+        assertEquals("Mum’s ", row.sentence.before)
+        assertEquals("birthday", row.sentence.number)
     }
 
     @Test

@@ -403,7 +403,6 @@
     <string name="share_card_description">Share card: %1$s</string>
 
     <!-- 5 App settings -->
-    <string name="settings_privacy">Everything stays on this phone.</string>
     <string name="settings_group_notifications">Notifications</string>
     <string name="settings_notifications_row">Time, heads-ups and what notifies</string>
     <string name="settings_notifications_status">Notifications</string>

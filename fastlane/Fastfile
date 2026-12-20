@@ -15,7 +15,7 @@
 # Keys and passwords come from fastlane/.env (see fastlane/.env.example), never from the repository.
 #
 # Releases are made from the main branch, which only ever holds released code; day-to-day work
-# happens on development. A release is tagged v<version> (v0.1.1, say), and its build number is
+# happens on development, and a finished release is cut to release/<version> before main catches up. A release is tagged v<version> (v0.1.1, say), and its build number is
 # how many releases there have been, counting that one: v0.1.0 was release 1, so v0.1.1 is
 # build 2. The README's Releasing section has the steps. Both stores refuse a build number they
 # have already seen for a version, so if a build is refused, release a new patch version rather
@@ -92,7 +92,7 @@ lane :bump do |options|
   git(["commit",
        "-m", "chore(release): version #{version}",
        "-m", "Sets the version people see in both apps to #{version}, for the next release."].shelljoin)
-  UI.success("Version #{version} is committed. Next: merge development into main and tag v#{version} (see the README's Releasing section).")
+  UI.success("Version #{version} is committed. Next: fast-forward main to this release branch and tag v#{version} (see the README's Releasing section).")
 end
 
 platform :ios do

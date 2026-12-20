@@ -6,21 +6,16 @@
 
 package io.github.davinkaru.anyversary.ui.screens.settings
 
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.layout.Box
 import io.github.davinkaru.anyversary.resources.settings_miles_short
 import io.github.davinkaru.anyversary.resources.settings_km_short
 import io.github.davinkaru.anyversary.ui.components.Segmented
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -30,10 +25,8 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.perspective.MeasurementSystem
 import io.github.davinkaru.anyversary.core.settings.MotionPreference
@@ -70,11 +63,8 @@ import io.github.davinkaru.anyversary.resources.settings_notifications_off
 import io.github.davinkaru.anyversary.resources.settings_notifications_row
 import io.github.davinkaru.anyversary.resources.settings_notifications_status
 import io.github.davinkaru.anyversary.resources.settings_notifications_turn_on
-import io.github.davinkaru.anyversary.resources.settings_privacy
 import io.github.davinkaru.anyversary.resources.settings_version
 import io.github.davinkaru.anyversary.ui.components.ChoicesCard
-import io.github.davinkaru.anyversary.ui.components.PrivacyGlyph
-import io.github.davinkaru.anyversary.ui.components.PrivacyGlyphKind
 import io.github.davinkaru.anyversary.ui.components.RowDivider
 import io.github.davinkaru.anyversary.ui.components.SwitchRow
 import io.github.davinkaru.anyversary.ui.regionDistances
@@ -106,26 +96,6 @@ fun SettingsScreen(
     val allowed by produceState<Boolean?>(null) { value = runCatching { reminders.notificationsEnabled() }.getOrNull() }
 
     SettingsPage(stringResource(Res.string.settings), onBack) {
-        // A quiet note: the wifi-off glyph on a small disc, then the line.
-        Row(
-            Modifier
-                .fillMaxWidth()
-                .clip(RoundedCornerShape(18.dp))
-                .background(palette.text.copy(alpha = 0.05f))
-                .padding(horizontal = 14.dp, vertical = 12.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Box(Modifier.size(36.dp).clip(CircleShape).background(palette.raised), contentAlignment = Alignment.Center) {
-                PrivacyGlyph(PrivacyGlyphKind.NO_INTERNET, palette.text, Modifier.size(18.dp).clearAndSetSemantics { })
-            }
-            Spacer(Modifier.width(12.dp))
-            Text(
-                stringResource(Res.string.settings_privacy),
-                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-                color = palette.textOnTint,
-            )
-        }
-
         GroupLabel(stringResource(Res.string.settings_group_notifications))
         ChoicesCard {
             NavRow(stringResource(Res.string.settings_notifications_row), value = time, onClick = onOpenNotifications)

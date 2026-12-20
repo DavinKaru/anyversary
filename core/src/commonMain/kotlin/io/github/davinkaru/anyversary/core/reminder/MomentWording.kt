@@ -49,7 +49,8 @@ object MomentWording {
      * The milestone as a timeline row reads it, split around its number so the number can stand
      * out: "6 years married", "Sam turns 10,000 days old", "11 years remembering Nana". With
      * [past], birthdays move into the past tense ("Sam turned 27"); the other sentences read the
-     * same either way.
+     * same either way. A birthday without a year has no count, so "birthday" is the part that
+     * stands out: "Mum’s " / "birthday".
      */
     fun timelineLine(moment: Moment, milestone: Milestone, past: Boolean = false): MilestoneSentence {
         val value = milestone.value
@@ -59,7 +60,7 @@ object MomentWording {
             sentence(moment, milestone, spell = false, past = past).capitaliseFirst()
         }
         val number = when {
-            value == null -> return MilestoneSentence(text, "", "")
+            value == null -> return everyYearLine(moment, text)
             moment.kind == MomentKind.BIRTHDAY && milestone.unit == CountingUnit.YEARS -> number(value)
             else -> count(milestone.unit, value)
         }
@@ -296,6 +297,52 @@ object MomentWording {
         return if (days < 60) inTime(days) else "in ${date.year}"
     }
 
+    /**
+     * A birthday without a year, split so "birthday" can stand out as a count would: "Mum’s " /
+     * "birthday", "Your " / "birthday". Anything else with no count has no part to pick out.
+     */
+    private fun everyYearLine(moment: Moment, text: String): MilestoneSentence {
+        val at = text.lastIndexOf(BIRTHDAY)
+        if (moment.datePrecision != DatePrecision.NO_YEAR || at < 0) return MilestoneSentence(text, "", "")
+        return MilestoneSentence(text.substring(0, at), BIRTHDAY, text.substring(at + BIRTHDAY.length))
+    }
+
+    private const val BIRTHDAY = "birthday"
+
+    /**
+     * A birthday without a year is a day that comes round, not a count, so its date is the hero
+     * where a number would be: "31" over "December". Null for a moment with a year.
+     */
+    fun everyYearDate(moment: Moment): EveryYearDate? =
+        if (moment.datePrecision != DatePrecision.NO_YEAR) null else EveryYearDate(moment.date.day.toString(), monthName(moment.date.month))
+
+    /**
+     * The small line under a birthday without a year: "Every year · next in 12 days", "Every
+     * year · tomorrow", "Every year · today". Never a countdown of its own.
+     */
+    fun everyYearNext(daysUntil: Long): String = "Every year · ${nextTime(daysUntil)}"
+
+    /** "next in 12 days", or just "tomorrow" or "today". */
+    private fun nextTime(daysUntil: Long): String = if (daysUntil <= 1L) inTime(daysUntil) else "next ${inTime(daysUntil)}"
+
+    /**
+     * What a screen reader hears for a birthday without a year, on its tile and its card: "Mum’s
+     * birthday, every year on 31 December, next in 12 days.", or "…, and it’s today."
+     */
+    fun everyYearSpoken(moment: Moment, daysUntil: Long): String {
+        val next = if (daysUntil <= 1L) "and it’s ${inTime(daysUntil)}" else nextTime(daysUntil)
+        return "${moment.title.trim()}, every year on ${date(moment)}, $next."
+    }
+
+    /**
+     * When a day comes, with its weekday and year, as "Coming up" lists a birthday without a year:
+     * "Thursday, 31 Dec 2026". The year keeps two rows of the same birthday from reading the same.
+     */
+    fun weekdayDate(date: LocalDate): String = "${dayName(date.dayOfWeek)}, ${shortDate(date)}"
+
+    /** The next time a birthday without a year comes round, as its card says it: "Thursday, 31 December". */
+    fun nextOn(date: LocalDate): String = "${dayName(date.dayOfWeek)}, ${date.day} ${monthName(date.month)}"
+
     /** "6 Dec 2026". */
     fun shortDate(date: LocalDate): String = "${date.day} ${monthName(date.month).take(3)} ${date.year}"
 
@@ -475,10 +522,13 @@ data class RevealSentence(val lead: String, val number: String, val rest: String
     val sentence: String get() = listOf(lead, number, rest).filter { it.isNotEmpty() }.joinToString(" ")
 }
 
+/** A birthday without a year's date as the hero shows it: [day] ("31") above [month] ("December"). */
+data class EveryYearDate(val day: String, val month: String)
+
 /**
  * A milestone's sentence split around its number: [before], the [number] to show larger or in the
- * moment's colour, then [after]. [number] is empty when there's no count (a birthday without a
- * year); then [before] holds the whole sentence.
+ * moment's colour, then [after]. A birthday without a year has no count, so [number] is "birthday";
+ * any other line with no count has an empty [number], and [before] holds the whole sentence.
  */
 data class MilestoneSentence(val before: String, val number: String, val after: String) {
     /** The whole sentence, for screen readers and anywhere it's shown plainly. */

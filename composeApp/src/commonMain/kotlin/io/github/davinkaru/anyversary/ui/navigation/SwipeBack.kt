@@ -13,9 +13,11 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.ExperimentalTransitionApi
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SeekableTransitionState
+import androidx.compose.animation.core.Transition
 import androidx.compose.animation.core.rememberTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -23,6 +25,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import androidx.navigationevent.NavigationEventInfo
 import androidx.navigationevent.NavigationEventTransitionState
@@ -96,13 +99,23 @@ fun <S : Any> SwipeBackContent(
         swiping = false
     }
 
-    rememberTransition(pages, label).AnimatedContent(
-        modifier = modifier,
-        transitionSpec = { transitionSpec(swiping) },
-        contentKey = contentKey,
-        content = content,
-    )
+    val transition = rememberTransition(pages, label)
+    CompositionLocalProvider(LocalPageChange provides transition) {
+        transition.AnimatedContent(
+            modifier = modifier,
+            transitionSpec = { transitionSpec(swiping) },
+            contentKey = contentKey,
+            content = content,
+        )
+    }
 }
+
+/**
+ * The change of page under way in [SwipeBackContent]: its `currentState` is the page being left
+ * and its `targetState` the page coming (the same page when nothing is changing), so a part of a
+ * page can move one way for one kind of change and another way for others.
+ */
+val LocalPageChange = staticCompositionLocalOf<Transition<*>?> { null }
 
 /**
  * After the finger lets go: the rest of the way ([remaining], 0 to 1) in a quick glide that slows

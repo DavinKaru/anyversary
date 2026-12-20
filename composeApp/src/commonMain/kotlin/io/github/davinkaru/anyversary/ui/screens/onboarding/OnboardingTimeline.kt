@@ -92,17 +92,17 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /** One row of the snippet: its sentence, when it falls, colour and illustration. */
-private class SnippetRow(val text: StringResource, val whenItFalls: StringResource, val colour: MomentColour, val illustration: String)
+internal class SnippetRow(val text: StringResource, val whenItFalls: StringResource, val colour: MomentColour, val illustration: String)
 
 /**
  * Fifteen moments, newest first: a few still to come, then back into the past, ending on the three
  * the snippet comes to rest on.
  */
-private val ROWS = listOf(
+internal val SNIPPET_ROWS = listOf(
     SnippetRow(Res.string.onboarding_snippet_1, Res.string.onboarding_snippet_when_1, MomentColour.ROSE, "balloons"),
     SnippetRow(Res.string.onboarding_snippet_2, Res.string.onboarding_snippet_when_2, MomentColour.AMBER, "keys"),
     SnippetRow(Res.string.onboarding_snippet_3, Res.string.onboarding_snippet_when_3, MomentColour.SKY, "plane"),
-    SnippetRow(Res.string.onboarding_snippet_4, Res.string.onboarding_snippet_when_4, MomentColour.ROSE, "campfire"),
+    SnippetRow(Res.string.onboarding_snippet_4, Res.string.onboarding_snippet_when_4, MomentColour.ROSE, "cake"),
     SnippetRow(Res.string.onboarding_snippet_5, Res.string.onboarding_snippet_when_5, MomentColour.SAGE, "sprout"),
     SnippetRow(Res.string.onboarding_snippet_6, Res.string.onboarding_snippet_when_6, MomentColour.LILAC, "rings"),
     SnippetRow(Res.string.onboarding_snippet_7, Res.string.onboarding_snippet_when_7, MomentColour.LILAC, "book"),
@@ -136,7 +136,7 @@ internal fun OnboardingTimeline(modifier: Modifier = Modifier) {
     val density = LocalDensity.current
     // Rows keep one height (room for two lines) so the window is exactly three rows, at any text size.
     val rowHeight = 72.dp * density.fontScale.coerceAtLeast(1f)
-    val travel = with(density) { (rowHeight * (ROWS.size - WINDOW_ROWS)).toPx() }
+    val travel = with(density) { (rowHeight * (SNIPPET_ROWS.size - WINDOW_ROWS)).toPx() }
     var played by rememberSaveable { mutableStateOf(false) }
     val progress = remember { Animatable(if (played || reduced) 1f else 0f) }
     LaunchedEffect(reduced) {
@@ -178,7 +178,7 @@ internal fun OnboardingTimeline(modifier: Modifier = Modifier) {
                     drawLine(thread, Offset(x, 0f), Offset(x, size.height), 2.dp.toPx())
                 },
         ) {
-            ROWS.forEach { row -> SnippetLine(row, rowHeight) }
+            SNIPPET_ROWS.forEach { row -> SnippetLine(row, rowHeight) }
         }
     }
 }
