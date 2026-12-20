@@ -254,9 +254,10 @@ internal fun TimelineTab(
             contentPadding = PaddingValues(top = half, bottom = half),
             modifier = Modifier.fillMaxSize().edgeFade(bars),
         ) {
+            // A remembrance never moves: opening one, nothing travels from its row into the card.
             items(timeline.upcoming, key = { "up-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
                 val row = "up-${entry.moment.id.value}-${entry.milestone.date}"
-                TimelineRow(entry, shared = shared && openedRow == row, onOpen = {
+                TimelineRow(entry, shared = shared && openedRow == row && entry.moment.kind != MomentKind.REMEMBRANCE, onOpen = {
                     openedRow = row
                     onOpenMoment(entry.moment.id)
                 })
@@ -274,7 +275,7 @@ internal fun TimelineTab(
             }
             items(timeline.past, key = { "past-${it.moment.id.value}-${it.milestone.date}" }) { entry ->
                 val row = "past-${entry.moment.id.value}-${entry.milestone.date}"
-                TimelineRow(entry, shared = shared && openedRow == row, onOpen = {
+                TimelineRow(entry, shared = shared && openedRow == row && entry.moment.kind != MomentKind.REMEMBRANCE, onOpen = {
                     openedRow = row
                     onOpenMoment(entry.moment.id)
                 })

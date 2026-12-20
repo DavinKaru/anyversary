@@ -98,8 +98,9 @@ internal fun TilesTab(
                     Tile(
                         tile = tile,
                         single = columns == 1,
-                        // Today's big tile opens the celebration, so nothing travels into a card.
-                        shared = shared && !celebrates,
+                        // Today's big tile opens the celebration, so nothing travels into a card. Nor from a
+                        // remembrance (its wide tile): it never moves, so it opens with a plain cross-fade.
+                        shared = shared && !celebrates && tile.size != TileSize.WIDE,
                         onClick = { if (celebrates) onCelebrate(tile.moment.id) else onOpenMoment(tile.moment.id) },
                         modifier = Modifier.weight(1f).fillMaxHeight(),
                     )
