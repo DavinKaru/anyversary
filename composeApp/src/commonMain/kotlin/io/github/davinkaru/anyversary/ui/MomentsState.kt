@@ -33,12 +33,12 @@ sealed interface MomentsState {
 fun rememberMoments(repository: MomentRepository): State<MomentsState> {
     val state = remember(repository) { mutableStateOf<MomentsState>(MomentsState.Loading) }
     LaunchedEffect(repository) {
-        val subscription = try {
-            repository.observe { moments -> state.value = MomentsState.Loaded(moments) }
-        } catch (e: MomentsFileException) {
-            state.value = MomentsState.Unreadable(e.problem)
-            return@LaunchedEffect
-        }
+        // If the file can't be read, it says so and keeps listening, so a restore brings the
+        // moments back without reopening the app.
+        val subscription = repository.follow(
+            listener = { moments -> state.value = MomentsState.Loaded(moments) },
+            onUnreadable = { e -> state.value = MomentsState.Unreadable(e.problem) },
+        )
         try {
             awaitCancellation()
         } finally {

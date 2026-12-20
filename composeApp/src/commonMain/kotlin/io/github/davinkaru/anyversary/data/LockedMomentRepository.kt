@@ -12,6 +12,7 @@ import io.github.davinkaru.anyversary.core.moment.MomentRepository
 import io.github.davinkaru.anyversary.core.moment.MomentsListener
 import io.github.davinkaru.anyversary.core.moment.Subscription
 import kotlinx.coroutines.CoroutineDispatcher
+import io.github.davinkaru.anyversary.core.storage.MomentsFileException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -55,6 +56,21 @@ class LockedMomentRepository(
             delegate.observe { moments ->
                 scope.launch(main) { if (active) listener.onChanged(moments) }
             }
+        }
+        return Subscription {
+            scope.launch(main) { active = false }
+            scope.launch { locked { inner.cancel() } }
+        }
+    }
+
+    override suspend fun follow(listener: MomentsListener, onUnreadable: (MomentsFileException) -> Unit): Subscription {
+        // As [observe]: one call at a time, and everything heard on the main thread.
+        var active = true
+        val inner = locked {
+            delegate.follow(
+                listener = { moments -> scope.launch(main) { if (active) listener.onChanged(moments) } },
+                onUnreadable = { e -> scope.launch(main) { if (active) onUnreadable(e) } },
+            )
         }
         return Subscription {
             scope.launch(main) { active = false }

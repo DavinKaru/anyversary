@@ -16,6 +16,7 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
 import io.github.davinkaru.anyversary.core.storage.MomentsFile
+import io.github.davinkaru.anyversary.core.storage.MomentStoreException
 import io.github.davinkaru.anyversary.core.storage.MomentsFileException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
@@ -95,6 +96,9 @@ private suspend fun importMoments(resolver: ContentResolver, uri: Uri, repositor
     } catch (e: IOException) {
         TransferResult.Failed
     } catch (e: SecurityException) {
+        TransferResult.Failed
+    } catch (e: MomentStoreException) {
+        // The moments here couldn't be read and couldn't be set aside: nothing has changed.
         TransferResult.Failed
     }
 

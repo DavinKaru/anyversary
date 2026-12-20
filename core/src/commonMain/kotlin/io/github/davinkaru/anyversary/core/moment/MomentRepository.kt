@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.core.moment
 
+import io.github.davinkaru.anyversary.core.storage.MomentsFileException
+
 /**
  * Where moments are kept. On Android it is a file on the phone; nothing ever leaves the device
  * except through an export the person makes themselves.
@@ -39,6 +41,18 @@ interface MomentRepository {
      * returned [Subscription] is cancelled.
      */
     suspend fun observe(listener: MomentsListener): Subscription
+
+    /**
+     * Like [observe], but if the saved moments can't be read it calls [onUnreadable] instead of
+     * failing, and keeps listening: once moments are saved again (a restore), [listener] hears them.
+     */
+    suspend fun follow(listener: MomentsListener, onUnreadable: (MomentsFileException) -> Unit): Subscription =
+        try {
+            observe(listener)
+        } catch (e: MomentsFileException) {
+            onUnreadable(e)
+            Subscription { }
+        }
 }
 
 /** Told about every moment whenever they change. */

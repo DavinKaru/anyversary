@@ -494,7 +494,13 @@
         <item quantity="other">%1$d moments are only on this phone.</item>
     </plurals>
     <string name="backup_save">Save a copy</string>
+    <string name="backup_unreadable_title">Your saved moments couldn’t be read</string>
+    <string name="backup_unreadable_detail">Nothing has been changed or deleted.</string>
+    <string name="moments_newer_version">Your moments were saved by a newer version of Anyversary. Update the app to see them. Nothing has been changed or deleted.</string>
+    <string name="backup_newer_title">Saved by a newer version of Anyversary</string>
+    <string name="backup_newer_detail">Update the app to see your moments. Nothing has been changed or deleted.</string>
     <string name="backup_restore">Restore from a copy</string>
+    <string name="backup_restore_note_unreadable">Restoring puts the moments in the copy back. The file that couldn’t be read is set aside, never deleted.</string>
     <string name="backup_restore_note">Restoring adds the moments in the copy and updates ones you already have. It never deletes anything.</string>
     <string name="backup_delete_all">Delete all moments</string>
     <string name="backup_delete_note">This removes every moment and reminder from this phone. You’ll be asked to confirm.</string>

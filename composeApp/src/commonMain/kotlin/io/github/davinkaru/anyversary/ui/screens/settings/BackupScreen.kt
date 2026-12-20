@@ -18,6 +18,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.material3.BottomSheetDefaults
+import io.github.davinkaru.anyversary.ui.components.AlertGlyph
 import io.github.davinkaru.anyversary.ui.components.WarningGlyph
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.text.font.FontWeight
@@ -32,6 +33,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -72,7 +74,12 @@ import io.github.davinkaru.anyversary.resources.backup_no_copy
 import io.github.davinkaru.anyversary.resources.backup_no_copy_count
 import io.github.davinkaru.anyversary.resources.backup_restore
 import io.github.davinkaru.anyversary.resources.backup_restore_note
+import io.github.davinkaru.anyversary.resources.backup_restore_note_unreadable
 import io.github.davinkaru.anyversary.resources.backup_save
+import io.github.davinkaru.anyversary.resources.backup_newer_detail
+import io.github.davinkaru.anyversary.resources.backup_newer_title
+import io.github.davinkaru.anyversary.resources.backup_unreadable_detail
+import io.github.davinkaru.anyversary.resources.backup_unreadable_title
 import io.github.davinkaru.anyversary.resources.delete_all_body
 import io.github.davinkaru.anyversary.resources.delete_all_body_plain
 import io.github.davinkaru.anyversary.resources.delete_all_confirm
@@ -112,6 +119,10 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
     val settings by preferences.settings.collectAsState()
     val state by rememberMoments(services.moments)
     val moments = (state as? MomentsState.Loaded)?.moments.orEmpty()
+    // The saved file couldn't be read: say so, and offer nothing that would act on it as if empty.
+    val unreadable = state is MomentsState.Unreadable
+    // Saved by a newer version of the app: that version can read it, so it's left alone, with no restore over it.
+    val newerVersion = (state as? MomentsState.Unreadable)?.problem == MomentsFileException.Problem.NEWER_VERSION
     val today = rememberToday { services.reminders.today() }
     val scope = rememberCoroutineScope()
     val haptics = LocalHaptics.current
@@ -132,6 +143,14 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
             modifier = Modifier.padding(horizontal = 4.dp),
         )
         Spacer(Modifier.height(18.dp))
+        if (unreadable) {
+            if (newerVersion) {
+                ProblemNotice(stringResource(Res.string.backup_newer_title), stringResource(Res.string.backup_newer_detail))
+            } else {
+                ProblemNotice(stringResource(Res.string.backup_unreadable_title), stringResource(Res.string.backup_unreadable_detail))
+            }
+            Spacer(Modifier.height(18.dp))
+        }
         if (noCopy && moments.isNotEmpty()) {
             Notice(
                 stringResource(Res.string.backup_no_copy),
@@ -139,12 +158,20 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
             )
             Spacer(Modifier.height(18.dp))
         }
-        if (picker != null) {
-            PrimaryButton(stringResource(Res.string.backup_save), onClick = picker.export)
-            Spacer(Modifier.height(18.dp))
-            SecondaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
+        if (picker != null && !newerVersion) {
+            // Saving a copy now would save an empty one.
+            if (!unreadable) {
+                PrimaryButton(stringResource(Res.string.backup_save), onClick = picker.export)
+                Spacer(Modifier.height(18.dp))
+            }
+            // With the file unreadable, restoring is the way back, so it's the main button.
+            if (unreadable) {
+                PrimaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
+            } else {
+                SecondaryButton(stringResource(Res.string.backup_restore), onClick = picker.import)
+            }
             Text(
-                stringResource(Res.string.backup_restore_note),
+                stringResource(if (unreadable) Res.string.backup_restore_note_unreadable else Res.string.backup_restore_note),
                 style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
                 color = palette.textSecondary,
                 modifier = Modifier.padding(start = 4.dp, end = 4.dp, top = 8.dp),
@@ -156,22 +183,25 @@ fun BackupScreen(onBack: () -> Unit, onDeletedAll: () -> Unit) {
         }
         Spacer(Modifier.height(18.dp))
         Spacer(Modifier.weight(1f))
-        RowDivider()
-        Spacer(Modifier.height(10.dp))
-        // Flush with the note below: the button's own padding sits outside the text's edge. With
-        // no moments there's nothing to delete, so it's unavailable rather than doing nothing.
-        QuietButton(
-            stringResource(Res.string.backup_delete_all),
-            onClick = { confirming = true },
-            enabled = moments.isNotEmpty(),
-            colour = palette.warning,
-            modifier = Modifier.offset(x = (-8).dp),
-        )
-        Text(
-            stringResource(Res.string.backup_delete_note),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
-            color = palette.textSecondary,
-        )
+        // Nothing to delete while the file can't be read; it's left as it is.
+        if (!unreadable) {
+            RowDivider()
+            Spacer(Modifier.height(10.dp))
+            // Flush with the note below: the button's own padding sits outside the text's edge. With
+            // no moments there's nothing to delete, so it's unavailable rather than doing nothing.
+            QuietButton(
+                stringResource(Res.string.backup_delete_all),
+                onClick = { confirming = true },
+                enabled = moments.isNotEmpty(),
+                colour = palette.warning,
+                modifier = Modifier.offset(x = (-8).dp),
+            )
+            Text(
+                stringResource(Res.string.backup_delete_note),
+                style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 20.sp),
+                color = palette.textSecondary,
+            )
+        }
     }
 
     if (confirming) {
@@ -215,6 +245,33 @@ private fun Notice(title: String, detail: String) {
         Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = palette.text)
             Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
+        }
+    }
+}
+
+/**
+ * When the saved moments can't be read: a soft warning-coloured card with a circled "!", what
+ * happened and what's safe. Announced to screen readers.
+ */
+@Composable
+private fun ProblemNotice(title: String, detail: String) {
+    val warning = palette.warning
+    val shape = RoundedCornerShape(20.dp)
+    Row(
+        Modifier
+            .fillMaxWidth()
+            .clip(shape)
+            .background(palette.tintedSurface(warning, 0.08f))
+            .border(1.dp, warning.copy(alpha = 0.33f), shape)
+            .semantics(mergeDescendants = true) { liveRegion = LiveRegionMode.Polite }
+            .padding(horizontal = 16.dp, vertical = 14.dp),
+        verticalAlignment = Alignment.Top,
+    ) {
+        AlertGlyph(warning, Modifier.padding(top = 1.dp).size(22.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium), color = palette.text)
+            Text(detail, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 19.sp), color = palette.textOnTint)
         }
     }
 }

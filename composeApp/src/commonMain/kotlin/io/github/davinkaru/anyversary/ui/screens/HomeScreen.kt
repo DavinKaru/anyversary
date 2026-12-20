@@ -81,6 +81,7 @@ import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.LocalAppServices
+import io.github.davinkaru.anyversary.core.storage.MomentsFileException
 import io.github.davinkaru.anyversary.core.home.HomeTimeline
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
@@ -140,6 +141,8 @@ fun HomeScreen(
     val builds = services.home
     val loaded = (moments as? MomentsState.Loaded)?.moments
         ?: (moments as? MomentsState.Loading)?.let { builds.tiles.value?.inputs?.moments ?: builds.timeline.value?.inputs?.moments }
+    // The saved file couldn't be read: home says so rather than showing nothing.
+    val unreadable = moments is MomentsState.Unreadable
     val engine = reminders.milestones
     // The milestone defaults are a key: changing them in settings redraws home on the way back.
     val inputs = loaded?.let { HomeInputs(it, today, settings.milestones) }
@@ -162,7 +165,7 @@ fun HomeScreen(
 
     // The splash holds until the tab it opens on can be drawn, then the launch plays over it.
     val launch = LocalLaunch.current
-    val showing = loaded != null && (loaded.isEmpty() || if (selectedTab.isTiles) tiles != null else timeline != null)
+    val showing = unreadable || loaded != null && (loaded.isEmpty() || if (selectedTab.isTiles) tiles != null else timeline != null)
     LaunchedEffect(showing) { if (showing) launch.ready() }
     // Where today's moment lands: the Today marker on the page in view, if it has one.
     val landOnToday: (Offset) -> Unit = { at -> if (!launch.started) launch.todayTarget = at }
@@ -222,6 +225,11 @@ fun HomeScreen(
             ) { pageIndex ->
                 val onTiles = pageIndex == TILES_PAGE
                 when {
+                    unreadable -> UnreadableTimeline(
+                        padding,
+                        newerVersion = (moments as? MomentsState.Unreadable)?.problem == MomentsFileException.Problem.NEWER_VERSION,
+                        onOpenBackup = { onNavigate(Screen.Backup) },
+                    )
                     loaded == null -> Unit
                     loaded.isEmpty() -> EmptyTimeline(
                         today,
@@ -276,6 +284,8 @@ fun HomeScreen(
             deleted = deleted != null,
             onUndo = { scope.launch { services.deletion.undo() } },
             onAddMoment = { onNavigate(Screen.AddMoment()) },
+            // Adding can't work while the file can't be read, so the way offered is Back up and restore.
+            canAdd = !unreadable,
             modifier = Modifier.align(Alignment.BottomCenter).onGloballyPositioned { bars.fogTop = it.positionInParent().y },
         )
         // Last, so it sits above the header and the fog and neither fades or covers it. Only on the
@@ -571,7 +581,7 @@ private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
  * top to nearly solid behind the button (the blur beneath fades in the same way).
  */
 @Composable
-private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Unit, modifier: Modifier = Modifier) {
+private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Unit, canAdd: Boolean = true, modifier: Modifier = Modifier) {
     val background = palette.background
     Column(
         modifier
@@ -591,29 +601,31 @@ private fun HomeFog(deleted: Boolean, onUndo: () -> Unit, onAddMoment: () -> Uni
             DeletedMessage(onUndo = onUndo)
             Spacer(Modifier.height(28.dp))
         }
-        // On opening, it rises 28 dp from 96% with a small spring, and its plus turns into place.
-        val launch = LocalLaunch.current
-        PrimaryButton(
-            text = stringResource(Res.string.add_a_moment),
-            onClick = onAddMoment,
-            modifier = Modifier.graphicsLayer {
-                val rise = launch.progress(LaunchKind.HOME, 200f, 550f, LaunchEasing.Spring)
-                translationY = 28.dp.toPx() * (1f - rise)
-                scaleX = 0.96f + 0.04f * rise
-                scaleY = scaleX
-                alpha = launch.progress(LaunchKind.HOME, 200f, 250f)
-            },
-            leading = {
-                PlusGlyph(
-                    palette.background,
-                    Modifier
-                        .size(20.dp)
-                        .graphicsLayer { rotationZ = -90f * (1f - launch.progress(LaunchKind.HOME, 450f, 500f, LaunchEasing.Settle)) }
-                        .clearAndSetSemantics { },
-                    strokeWidth = 2.2.dp,
-                )
-            },
-        )
+        if (canAdd) {
+            // On opening, it rises 28 dp from 96% with a small spring, and its plus turns into place.
+            val launch = LocalLaunch.current
+            PrimaryButton(
+                text = stringResource(Res.string.add_a_moment),
+                onClick = onAddMoment,
+                modifier = Modifier.graphicsLayer {
+                    val rise = launch.progress(LaunchKind.HOME, 200f, 550f, LaunchEasing.Spring)
+                    translationY = 28.dp.toPx() * (1f - rise)
+                    scaleX = 0.96f + 0.04f * rise
+                    scaleY = scaleX
+                    alpha = launch.progress(LaunchKind.HOME, 200f, 250f)
+                },
+                leading = {
+                    PlusGlyph(
+                        palette.background,
+                        Modifier
+                            .size(20.dp)
+                            .graphicsLayer { rotationZ = -90f * (1f - launch.progress(LaunchKind.HOME, 450f, 500f, LaunchEasing.Settle)) }
+                            .clearAndSetSemantics { },
+                        strokeWidth = 2.2.dp,
+                    )
+                },
+            )
+        }
     }
 }
 
