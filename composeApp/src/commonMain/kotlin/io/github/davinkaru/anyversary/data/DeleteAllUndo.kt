@@ -19,10 +19,17 @@ import kotlinx.coroutines.launch
 
 /**
  * "Delete all moments" and its 10-second Undo. The moments leave at once (so their reminders are
- * cancelled at once); a copy is kept until the Undo expires, and only then purged.
+ * cancelled at once); a copy is kept until the Undo expires, and only then purged. While assistive
+ * technology is on, the Undo is [hold]-ed: someone moving through the screen one item at a time
+ * can't be held to 10 seconds (WCAG 2.2.1), so it waits until they [release] it by leaving home.
+ * [scope] and [wait] are for tests.
  */
-class DeleteAllUndo(private val deletion: PendingDeletion) {
-    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+class DeleteAllUndo(
+    private val deletion: PendingDeletion,
+    private val undoMillis: Long = UNDO_MILLIS,
+    private val scope: CoroutineScope = CoroutineScope(SupervisorJob() + Dispatchers.Default),
+    private val wait: suspend (Long) -> Unit = { delay(it) },
+) {
     private var expiry: Job? = null
     private val _pending = MutableStateFlow<Int?>(null)
 
@@ -33,9 +40,26 @@ class DeleteAllUndo(private val deletion: PendingDeletion) {
     suspend fun deleteAll() {
         val count = deletion.deleteAll()
         _pending.value = count
+        startExpiry()
+    }
+
+    /** Stops the Undo running out, while assistive technology is on. */
+    fun hold() {
+        if (_pending.value == null) return
+        expiry?.cancel()
+        expiry = null
+    }
+
+    /** Lets a held Undo run out again, with its full time from now. Nothing if it isn't held. */
+    fun release() {
+        if (_pending.value == null || expiry != null) return
+        startExpiry()
+    }
+
+    private fun startExpiry() {
         expiry?.cancel()
         expiry = scope.launch {
-            delay(UNDO_MILLIS)
+            wait(undoMillis)
             deletion.purge()
             _pending.value = null
         }
