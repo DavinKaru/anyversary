@@ -6,6 +6,9 @@
 
 package io.github.davinkaru.anyversary.ui.screens.setup
 
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.semantics.error
 import io.github.davinkaru.anyversary.ui.haptics.LocalHaptics
 import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
@@ -116,6 +119,7 @@ import io.github.davinkaru.anyversary.ui.components.SecondaryButton
 import io.github.davinkaru.anyversary.ui.components.fieldColours
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import io.github.davinkaru.anyversary.ui.theme.numberStyle
 import io.github.davinkaru.anyversary.ui.theme.palette
@@ -205,14 +209,17 @@ private fun Helper(text: String) {
     )
 }
 
-/** Something to fix, in warm red, read out as soon as it appears. */
+/**
+ * Something to fix, in warm red. It's said to the screen reader by whoever shows it, on every try:
+ * a live region isn't announced when it first appears, nor when the same message comes again.
+ */
 @Composable
 private fun Problem(text: String) {
     Text(
         text,
         style = MaterialTheme.typography.bodyMedium,
         color = palette.warning,
-        modifier = Modifier.padding(start = 4.dp, top = 6.dp).semantics { liveRegion = LiveRegionMode.Polite },
+        modifier = Modifier.padding(start = 4.dp, top = 6.dp),
     )
 }
 
@@ -303,8 +310,34 @@ internal fun DetailsStep(
     val matcher = remember { IllustrationMatcher() }
     var attempted by rememberSaveable { mutableStateOf(false) }
     val haptics = LocalHaptics.current
+    val announce = rememberAnnouncer()
     val colour = draft.colour.toColor()
     val problems = if (attempted) draft.problems(today) else emptyList()
+    // What each problem says, and the field it's about: Continue with something missing says the
+    // first one and moves focus to its field (which scrolls it into view), so a screen reader, or
+    // someone with haptics off, learns what to fix. The field also carries the message as its error.
+    val said = mapOf(
+        DraftProblem.NEEDS_NAME to stringResource(Res.string.problem_name),
+        DraftProblem.NEEDS_WITH_NAME to stringResource(Res.string.problem_with_name),
+        DraftProblem.NEEDS_OCCASION to stringResource(Res.string.problem_occasion),
+        DraftProblem.NEEDS_PHRASE to stringResource(Res.string.problem_phrase),
+        DraftProblem.NEEDS_DATE to stringResource(Res.string.problem_date),
+        DraftProblem.NO_SUCH_DATE to stringResource(Res.string.problem_no_such_date),
+        DraftProblem.IN_THE_FUTURE to stringResource(Res.string.problem_future),
+    )
+    val nameField = remember { FocusRequester() }
+    val withNameField = remember { FocusRequester() }
+    val occasionField = remember { FocusRequester() }
+    val phraseField = remember { FocusRequester() }
+    val dateField = remember { FocusRequester() }
+    fun fieldFor(problem: DraftProblem): FocusRequester = when (problem) {
+        DraftProblem.NEEDS_NAME -> nameField
+        DraftProblem.NEEDS_WITH_NAME -> withNameField
+        DraftProblem.NEEDS_OCCASION -> occasionField
+        DraftProblem.NEEDS_PHRASE -> phraseField
+        DraftProblem.NEEDS_DATE, DraftProblem.NO_SUCH_DATE, DraftProblem.IN_THE_FUTURE -> dateField
+    }
+    fun errorFor(vararg kinds: DraftProblem): String? = kinds.firstOrNull { it in problems }?.let { said[it] }
 
     // The illustration follows what the person types; a remembrance is always the still sprig.
     val matched = remember(draft.kind, draft.matchText()) {
@@ -327,8 +360,17 @@ internal fun DetailsStep(
         buttons = {
             PrimaryButton(buttonLabel, colour = colour, onClick = {
                 attempted = true
-                // Something missing: the message shows below its field, with an error buzz alongside.
-                if (draft.problems(today).isEmpty()) onContinue() else haptics.play(HapticEvent.ERROR)
+                // Something missing: the message shows below its field, with an error buzz alongside;
+                // the first one is also said, and focus goes to its field.
+                val found = draft.problems(today)
+                if (found.isEmpty()) {
+                    onContinue()
+                } else {
+                    haptics.play(HapticEvent.ERROR)
+                    val first = found.first()
+                    said[first]?.let(announce)
+                    runCatching { fieldFor(first).requestFocus() }
+                }
             })
         },
     ) {
@@ -355,18 +397,23 @@ internal fun DetailsStep(
                 },
             )
             Spacer(Modifier.height(22.dp))
-            TextInput(label, draft.name) { onChange(draft.copy(name = it)) }
+            TextInput(label, draft.name, errorText = errorFor(DraftProblem.NEEDS_NAME), modifier = Modifier.focusRequester(nameField)) { onChange(draft.copy(name = it)) }
             if (DraftProblem.NEEDS_NAME in problems) Problem(stringResource(Res.string.problem_name))
         }
         if (draft.asksWithName) {
             Spacer(Modifier.height(22.dp))
-            TextInput(stringResource(Res.string.setup_you_and), draft.withName) { onChange(draft.copy(withName = it)) }
+            TextInput(
+                stringResource(Res.string.setup_you_and),
+                draft.withName,
+                errorText = errorFor(DraftProblem.NEEDS_WITH_NAME),
+                modifier = Modifier.focusRequester(withNameField),
+            ) { onChange(draft.copy(withName = it)) }
             if (DraftProblem.NEEDS_WITH_NAME in problems) Problem(stringResource(Res.string.problem_with_name))
         }
 
         if (draft.kind == MomentKind.ANNIVERSARY) {
             Question(stringResource(Res.string.setup_occasion_question))
-            FlowRow(Modifier.selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            FlowRow(Modifier.focusRequester(occasionField).selectableGroup(), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 listOf(
                     AnniversaryOccasion.WEDDING to Res.string.setup_occasion_wedding,
                     AnniversaryOccasion.GETTING_TOGETHER to Res.string.setup_occasion_together,
@@ -390,6 +437,8 @@ internal fun DetailsStep(
                 capitalise = false,
                 textSize = 17.sp,
                 edge = colour,
+                errorText = errorFor(DraftProblem.NEEDS_PHRASE),
+                modifier = Modifier.focusRequester(phraseField),
             ) { onChange(draft.copy(phrase = it)) }
             if (DraftProblem.NEEDS_PHRASE in problems) Problem(stringResource(Res.string.problem_phrase))
             Helper(stringResource(Res.string.setup_phrase_helper))
@@ -406,6 +455,7 @@ internal fun DetailsStep(
             dayOptional = draft.dayIsOptional,
             monthPicker = MonthPickerVariant.forKind(draft.kind),
             accent = colour,
+            modifier = Modifier.focusRequester(dateField),
         )
         when {
             DraftProblem.NEEDS_DATE in problems -> Problem(stringResource(Res.string.problem_date))
@@ -461,6 +511,8 @@ internal fun TextInput(
     capitalise: Boolean = true,
     textSize: TextUnit = 16.sp,
     edge: Color = palette.controlEdge,
+    errorText: String? = null,
+    modifier: Modifier = Modifier,
     onValue: (String) -> Unit,
 ) {
     val spoken = accessibleLabel ?: label
@@ -490,9 +542,11 @@ internal fun TextInput(
             textStyle = text.copy(color = palette.text),
             colors = fieldColours(edge),
             shape = FieldShape,
-            modifier = Modifier.fillMaxWidth().then(
-                if (spoken != null) Modifier.semantics { contentDescription = spoken } else Modifier,
-            ),
+            modifier = modifier.fillMaxWidth().semantics {
+                if (spoken != null) contentDescription = spoken
+                // Read with the field: what's wrong with it, once Continue has found it.
+                if (errorText != null) error(errorText)
+            },
         )
     }
 }

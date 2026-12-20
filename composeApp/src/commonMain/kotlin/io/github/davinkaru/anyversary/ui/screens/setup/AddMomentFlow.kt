@@ -49,12 +49,14 @@ import io.github.davinkaru.anyversary.core.setup.OwnerChoice
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.action_back
 import io.github.davinkaru.anyversary.resources.action_close
+import io.github.davinkaru.anyversary.resources.setup_save_failed
 import io.github.davinkaru.anyversary.resources.step_of
 import io.github.davinkaru.anyversary.ui.PlatformBackHandler
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
 import io.github.davinkaru.anyversary.ui.components.CloseGlyph
 import io.github.davinkaru.anyversary.ui.components.IconButton
 import io.github.davinkaru.anyversary.ui.components.StepSegments
+import io.github.davinkaru.anyversary.ui.rememberAnnouncer
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
@@ -86,6 +88,8 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
     var savedId by rememberSaveable { mutableStateOf<String?>(null) }
     var saveFailed by remember { mutableStateOf(false) }
     var saving by remember { mutableStateOf(false) }
+    val announce = rememberAnnouncer()
+    val saveFailedText = stringResource(Res.string.setup_save_failed)
 
     val steps = stepsFor(draft?.kind)
     val index = steps.indexOf(step)
@@ -176,7 +180,9 @@ fun AddMomentFlow(initialKind: MomentKind?, onClose: () -> Unit, onFinished: () 
                                     throw e
                                 } catch (e: Exception) {
                                     // The file couldn't be written: nothing was added, so they can try again.
+                                    // Said each time: the note may already be showing.
                                     saveFailed = true
+                                    announce(saveFailedText)
                                 } finally {
                                     saving = false
                                 }
