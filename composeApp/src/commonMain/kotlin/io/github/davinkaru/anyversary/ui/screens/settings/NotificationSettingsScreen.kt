@@ -140,12 +140,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text(
-            stringResource(Res.string.notify_time_note),
-            style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp),
-            color = palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-        )
+        SettingsNote(stringResource(Res.string.notify_time_note))
 
         GroupLabel(stringResource(Res.string.notify_me_for))
         Column(Modifier.selectableGroup(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
@@ -159,12 +154,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
                 }
             }
         }
-        Text(
-            stringResource(Res.string.notify_quiet_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 10.dp),
-        )
+        SettingsNote(stringResource(Res.string.notify_quiet_note))
 
         GroupLabel(stringResource(Res.string.notify_headsups))
         val defaults = shown.headsUpDefaults
@@ -177,12 +167,7 @@ fun NotificationSettingsScreen(onBack: () -> Unit) {
             RowDivider()
             ValueRow(stringResource(Res.string.notify_headsups_remembrance), stringResource(Res.string.notify_headsups_remembrance_value))
         }
-        Text(
-            stringResource(Res.string.notify_headsups_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
-            modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp, vertical = 10.dp),
-        )
+        SettingsNote(stringResource(Res.string.notify_headsups_note))
     }
 
     val owner = changing

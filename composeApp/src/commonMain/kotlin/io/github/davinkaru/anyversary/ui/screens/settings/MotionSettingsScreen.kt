@@ -125,11 +125,6 @@ fun MotionSettingsScreen(onBack: () -> Unit) {
             }
         }
 
-        Text(
-            stringResource(Res.string.motion_note),
-            style = MaterialTheme.typography.bodyMedium,
-            color = palette.textSecondary,
-            modifier = Modifier.padding(horizontal = 8.dp, vertical = 12.dp),
-        )
+        SettingsNote(stringResource(Res.string.motion_note))
     }
 }
