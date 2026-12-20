@@ -53,6 +53,7 @@ import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -192,7 +193,10 @@ fun MomentSettingsScreen(
     }
     var edited by rememberSaveable(stateSaver = EditedSaver) { mutableStateOf<Moment?>(null) }
     LaunchedEffect(original) { if (edited == null) edited = original }
-    var page by rememberSaveable { mutableStateOf(SettingsPage.MAIN) }
+    // Adding the year opens on the answers; Done there goes back to the list to save.
+    var page by rememberSaveable { mutableStateOf(if (screen.addYear) SettingsPage.DETAILS else SettingsPage.MAIN) }
+    // Focus goes to the year once, on that first opening; not each time the answers are opened again.
+    var focusYear by rememberSaveable { mutableStateOf(screen.addYear) }
     var draft by remember { mutableStateOf<MomentDraft?>(null) }
     var confirmDelete by rememberSaveable { mutableStateOf(false) }
     var confirmDiscard by rememberSaveable { mutableStateOf(false) }
@@ -272,7 +276,9 @@ fun MomentSettingsScreen(
                     },
                     buttonLabel = stringResource(Res.string.action_done),
                     followIllustration = false,
+                    focusYear = focusYear,
                 )
+                DisposableEffect(Unit) { onDispose { focusYear = false } }
             }
             SettingsPage.ILLUSTRATION -> IllustrationPicker(
                 moment = moment,

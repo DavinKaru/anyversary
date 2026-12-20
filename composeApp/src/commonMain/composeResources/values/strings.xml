@@ -327,6 +327,12 @@
     <string name="moment_quote_title">A quote for today</string>
     <string name="moment_another_quote">Another quote</string>
     <string name="moment_remind_me">Remind me</string>
+    <string name="moment_every_year_lead">We celebrate it on</string>
+    <string name="moment_every_year_next">Next on %1$s · %2$s</string>
+    <string name="moment_know_year">Know the year?</string>
+    <string name="moment_know_year_body">Add it and we’ll count the years, days and full moons too, and find the milestones in them.</string>
+    <string name="moment_add_year">Add the year</string>
+    <string name="kicker_every_year">Every year</string>
     <string name="kicker_birthday_mine">Your birthday</string>
     <string name="kicker_birthday_someone">Someone else’s birthday</string>
     <string name="kicker_anniversary_ours">Your anniversary</string>

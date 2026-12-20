@@ -32,6 +32,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.clearAndSetSemantics
@@ -73,7 +75,8 @@ private val FieldHeight = 56.dp
  *
  * The month is picked in a sheet of month cards: [monthPicker] says which (birthstones, or the
  * quiet remembrance ones), and its Done button is in [accent]. Picking a month brings a day past
- * that month's end down to its last day.
+ * that month's end down to its last day. [yearFocus], when given, is attached to the year part,
+ * so a page can move focus straight to it (adding the year to a birthday saved without one).
  */
 @Composable
 fun DateField(
@@ -86,6 +89,7 @@ fun DateField(
     modifier: Modifier = Modifier,
     monthPicker: MonthPickerVariant = MonthPickerVariant.BIRTHSTONE,
     accent: Color = palette.text,
+    yearFocus: FocusRequester? = null,
 ) {
     val dayName = stringResource(Res.string.setup_date_day)
     val dayAccessible = stringResource(Res.string.setup_date_field, question, if (dayOptional) stringResource(Res.string.setup_date_optional, dayName) else dayName)
@@ -101,7 +105,7 @@ fun DateField(
         LabelledPart(monthName, mm) {
             MonthField(question, DateParts(day, month, year), monthPicker, accent) { onChange(it.day, it.month, it.year) }
         }
-        LabelledPart(yearName, ym) { NumberField(year, yearHint, 4, yearAccessible) { onChange(day, month, it) } }
+        LabelledPart(yearName, ym) { NumberField(year, yearHint, 4, yearAccessible, yearFocus?.let { Modifier.focusRequester(it) } ?: Modifier) { onChange(day, month, it) } }
     }
     if (stacked) {
         Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -130,7 +134,7 @@ private fun LabelledPart(label: String, modifier: Modifier, content: @Composable
 }
 
 @Composable
-private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: String, onValue: (Int?) -> Unit) {
+private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: String, modifier: Modifier = Modifier, onValue: (Int?) -> Unit) {
     var text by remember(value == null) { mutableStateOf(value?.toString() ?: "") }
     // Follow a value changed from outside, such as a day brought down when the month changes.
     if (value != null && text.toIntOrNull() != value) text = value.toString()
@@ -147,7 +151,7 @@ private fun NumberField(value: Int?, hint: String, maxDigits: Int, accessible: S
         textStyle = MaterialTheme.typography.bodyLarge.copy(color = palette.text),
         colors = fieldColours(),
         shape = FieldShape,
-        modifier = Modifier.fillMaxWidth().heightIn(min = FieldHeight).semantics { contentDescription = accessible },
+        modifier = modifier.fillMaxWidth().heightIn(min = FieldHeight).semantics { contentDescription = accessible },
     )
 }
 
