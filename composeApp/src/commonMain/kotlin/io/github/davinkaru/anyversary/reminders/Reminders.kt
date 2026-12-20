@@ -23,6 +23,7 @@ import io.github.davinkaru.anyversary.core.reminder.ReminderSettings
 import io.github.davinkaru.anyversary.core.reminder.ReminderStateFile
 import io.github.davinkaru.anyversary.core.storage.MomentStore
 import io.github.davinkaru.anyversary.core.storage.MomentsFileException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.IO
@@ -105,6 +106,19 @@ class Reminders(
     /** Celebrations that arrived while the person was away, oldest first. */
     val waitingCelebrations: StateFlow<List<Milestone>> = _waiting.asStateFlow()
 
+    private val _allowed = MutableStateFlow<Boolean?>(null)
+
+    /**
+     * Whether the system lets the app notify, as last read ([notificationsEnabled]); null until the
+     * first read. Settings home shows it at once rather than a blank while it's read again.
+     */
+    val notificationsAllowed: StateFlow<Boolean?> = _allowed.asStateFlow()
+
+    private val _knownSettings = MutableStateFlow<ReminderSettings?>(null)
+
+    /** The reminder settings as last read or changed; null until the first read. For showing at once. */
+    val knownSettings: StateFlow<ReminderSettings?> = _knownSettings.asStateFlow()
+
     /** Keeps the schedule up to date whenever the moments change, and refreshes it now. */
     fun start(scope: CoroutineScope) {
         scope.launch {
@@ -166,14 +180,36 @@ class Reminders(
     /** The milestone engine for the device's time zone, shared with the screens. */
     val milestones: MilestoneEngine get() = engine.current()
 
-    /** Whether the system lets the app notify. */
-    suspend fun notificationsEnabled(): Boolean = platform.enabled()
+    /** Whether the system lets the app notify. Also kept as [notificationsAllowed]. */
+    suspend fun notificationsEnabled(): Boolean = platform.enabled().also { _allowed.value = it }
+
+    /**
+     * Reads what settings home shows (the reminder time and whether notifications are allowed) into
+     * [knownSettings] and [notificationsAllowed]. A value that can't be read keeps its last one.
+     */
+    suspend fun readSettingsValues() {
+        try {
+            settings()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // Kept as it was; the screen shows what it last knew.
+        }
+        try {
+            notificationsEnabled()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            // As above.
+        }
+    }
 
     /** Opens the system's notification settings for the app. */
     fun openNotificationSettings() = platform.openSystemSettings()
 
     /** The reminder settings (when reminders arrive). */
-    suspend fun settings(): ReminderSettings = withContext(io) { mutex.withLock { loadState().settings } }
+    suspend fun settings(): ReminderSettings =
+        withContext(io) { mutex.withLock { loadState().settings.also { _knownSettings.value = it } } }
 
     /** Changes when reminders arrive, and plans them again. */
     suspend fun setDeliveryTime(time: LocalTime) = updateSettings { it.copy(deliveryTime = time) }
@@ -183,7 +219,9 @@ class Reminders(
         withContext(io) {
             mutex.withLock {
                 val current = loadState()
-                saveState(current.copy(settings = change(current.settings)))
+                val changed = change(current.settings)
+                saveState(current.copy(settings = changed))
+                _knownSettings.value = changed
             }
         }
         refresh()
@@ -236,7 +274,8 @@ class Reminders(
                 (first && !current.permissionRequested).also { if (it) saveState(current.copy(permissionRequested = true)) }
             }
         }
-        if (ask) platform.requestPermission()
+        // The answer is the new status, so settings home shows it at once.
+        if (ask) _allowed.value = platform.requestPermission()
         refresh()
     }
 

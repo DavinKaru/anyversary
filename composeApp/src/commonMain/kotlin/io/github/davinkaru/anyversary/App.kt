@@ -26,6 +26,7 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.produceState
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Modifier
 import kotlinx.coroutines.CancellationException
@@ -154,6 +155,12 @@ fun App(services: AppServices) {
                         launchPlayed = true
                     }
                     CompositionLocalProvider(LocalLaunch provides launch) { AnyversaryApp() }
+                    // What settings home shows, read once the first screen has drawn, off the main
+                    // thread, so its rows open filled in and launch never waits for them.
+                    LaunchedEffect(services) {
+                        withFrameNanos { }
+                        withContext(Dispatchers.Default) { services.reminders.readSettingsValues() }
+                    }
                     // The splash over the first screen until it hands over, then whatever lands from it.
                     LaunchOverlay(launch, Modifier.onGloballyPositioned { launch.splashCentre = it.boundsInRoot().center })
                 } else {

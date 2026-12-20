@@ -26,7 +26,7 @@ import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.produceState
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -82,6 +82,8 @@ import io.github.davinkaru.anyversary.ui.screens.moment.milestonesSummary
 import io.github.davinkaru.anyversary.ui.screens.setup.clockTime
 import io.github.davinkaru.anyversary.ui.theme.palette
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import kotlinx.coroutines.Dispatchers
 import org.jetbrains.compose.resources.stringResource
 
 /**
@@ -102,8 +104,12 @@ fun SettingsScreen(
     val reminders = services.reminders
     val settings by preferences.settings.collectAsState()
     val scope = rememberCoroutineScope()
-    val time by produceState<String?>(null) { value = clockTime(reminders.settings().deliveryTime) }
-    val allowed by produceState<Boolean?>(null) { value = runCatching { reminders.notificationsEnabled() }.getOrNull() }
+    // Shown at once as last known (read after launch, off the main thread), then read again in
+    // case they changed, so the rows never open blank.
+    val known by reminders.knownSettings.collectAsState()
+    val allowed by reminders.notificationsAllowed.collectAsState()
+    LaunchedEffect(reminders) { withContext(Dispatchers.Default) { reminders.readSettingsValues() } }
+    val time = known?.let { clockTime(it.deliveryTime) }
 
     SettingsPage(stringResource(Res.string.settings), onBack) {
         // A quiet note: the wifi-off glyph on a small disc, then the line.
