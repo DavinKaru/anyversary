@@ -24,8 +24,13 @@ sealed interface Screen {
     /** One moment's card, in the deck of every moment. */
     data class Moment(val id: MomentId) : Screen
 
-    /** One moment's settings: its answers, illustration, heads-up, milestones and colour. */
-    data class MomentSettings(val id: MomentId) : Screen
+    /**
+     * One moment's settings: its answers, illustration, heads-up, milestones and colour.
+     *
+     * @property addYear opens straight on the answers, to add the year to a birthday saved without
+     *   one ("Know the year? · Add the year" on its card).
+     */
+    data class MomentSettings(val id: MomentId, val addYear: Boolean = false) : Screen
 
     /** The welcome screens, on first launch only. */
     data object Onboarding : Screen
@@ -79,7 +84,7 @@ internal fun Screen.toRoute(): String = when (this) {
     Screen.Timeline -> "timeline"
     Screen.Tiles -> "tiles"
     is Screen.Moment -> "moment/${id.value}"
-    is Screen.MomentSettings -> "moment-settings/${id.value}"
+    is Screen.MomentSettings -> if (addYear) "moment-settings-year/${id.value}" else "moment-settings/${id.value}"
     Screen.Onboarding -> "onboarding"
     is Screen.AddMoment -> kind?.let { "add/${it.name.lowercase()}" } ?: "add"
     is Screen.Celebration -> momentId?.let { "celebration/${it.value}" } ?: "celebration"
@@ -98,6 +103,7 @@ internal fun screenFromRoute(route: String): Screen = when {
     route == "tiles" -> Screen.Tiles
     route.startsWith("moment/") -> Screen.Moment(MomentId(route.removePrefix("moment/")))
     route.startsWith("moment-settings/") -> Screen.MomentSettings(MomentId(route.removePrefix("moment-settings/")))
+    route.startsWith("moment-settings-year/") -> Screen.MomentSettings(MomentId(route.removePrefix("moment-settings-year/")), addYear = true)
     route == "onboarding" -> Screen.Onboarding
     route == "add" -> Screen.AddMoment()
     route.startsWith("add/") -> Screen.AddMoment(MomentKind.entries.firstOrNull { it.name.lowercase() == route.removePrefix("add/") })

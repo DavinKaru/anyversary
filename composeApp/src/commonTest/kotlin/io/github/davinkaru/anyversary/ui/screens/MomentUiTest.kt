@@ -24,7 +24,7 @@ class MomentUiTest {
 
     @Test
     fun aMomentAndItsSettingsSurviveBeingSaved() {
-        for (screen in listOf(Screen.Moment(sam), Screen.MomentSettings(sam), Screen.Share(sam), Screen.Share(sam, LocalDate(2026, 12, 6)))) {
+        for (screen in listOf(Screen.Moment(sam), Screen.MomentSettings(sam), Screen.MomentSettings(sam, addYear = true), Screen.Share(sam), Screen.Share(sam, LocalDate(2026, 12, 6)))) {
             assertEquals(screen, screenFromRoute(screen.toRoute()))
         }
     }

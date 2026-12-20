@@ -11,6 +11,7 @@ import io.github.davinkaru.anyversary.ui.haptics.HapticEvent
 import io.github.davinkaru.anyversary.ui.haptics.tickingSelectable
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.focus.FocusRequester
 import io.github.davinkaru.anyversary.resources.setup_colour_celebration
 import io.github.davinkaru.anyversary.resources.setup_colour_preview
 import io.github.davinkaru.anyversary.resources.setup_date_achieved_ours
@@ -71,6 +72,7 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
@@ -297,6 +299,7 @@ internal fun DetailsStep(
     onContinue: () -> Unit,
     buttonLabel: String = stringResource(Res.string.action_continue),
     followIllustration: Boolean = true,
+    focusYear: Boolean = false,
 ) {
     val services = LocalAppServices.current
     val today = remember { services.reminders.today() }
@@ -396,6 +399,19 @@ internal fun DetailsStep(
         }
 
         val question = dateQuestion(draft)
+        // Opened to add the year: focus goes to the year part, which scrolls into view with it.
+        val yearFocus = remember { FocusRequester() }
+        if (focusYear) {
+            LaunchedEffect(Unit) {
+                // After the page's own focus on its headline has gone in.
+                withFrameNanos { }
+                try {
+                    yearFocus.requestFocus()
+                } catch (notAttached: IllegalStateException) {
+                    // The page was torn down at once; nothing to move then.
+                }
+            }
+        }
         FieldLabel(question)
         DateField(
             question = question,
@@ -406,6 +422,7 @@ internal fun DetailsStep(
             dayOptional = draft.dayIsOptional,
             monthPicker = MonthPickerVariant.forKind(draft.kind),
             accent = colour,
+            yearFocus = yearFocus,
         )
         when {
             DraftProblem.NEEDS_DATE in problems -> Problem(stringResource(Res.string.problem_date))
