@@ -156,6 +156,7 @@ fun MomentScreen(
     onBack: () -> Unit,
     onTurnPage: (MomentId) -> Unit,
     onEdit: (MomentId) -> Unit,
+    onAddYear: (MomentId) -> Unit,
     onShare: (MomentId) -> Unit,
 ) {
     val services = LocalAppServices.current
@@ -271,6 +272,7 @@ fun MomentScreen(
                         defaults = settings.milestones,
                         onRemindMe = { reminding = moment.id },
                         onShare = { onShare(moment.id) },
+                        onAddYear = { onAddYear(moment.id) },
                         // Only the card on show takes the parts travelling in from home.
                         shared = page == pager.currentPage,
                         headerRoom = headerRoom,

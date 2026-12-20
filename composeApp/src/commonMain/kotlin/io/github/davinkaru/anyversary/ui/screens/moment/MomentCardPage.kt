@@ -33,6 +33,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.text.TextMeasurer
 import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.text.TextAutoSize
@@ -48,6 +49,17 @@ import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.text.buildAnnotatedString
+import androidx.compose.ui.text.withStyle
+import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import io.github.davinkaru.anyversary.ui.components.PlusGlyph
+import io.github.davinkaru.anyversary.ui.components.focusRing
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -130,6 +142,12 @@ import io.github.davinkaru.anyversary.resources.moment_coming_up_for
 import io.github.davinkaru.anyversary.resources.moment_days_we_mark
 import io.github.davinkaru.anyversary.resources.moment_quote_title
 import io.github.davinkaru.anyversary.resources.moment_remind_me
+import io.github.davinkaru.anyversary.resources.moment_every_year_lead
+import io.github.davinkaru.anyversary.resources.moment_every_year_next
+import io.github.davinkaru.anyversary.resources.moment_know_year
+import io.github.davinkaru.anyversary.resources.moment_know_year_body
+import io.github.davinkaru.anyversary.resources.moment_add_year
+import io.github.davinkaru.anyversary.resources.kicker_every_year
 import io.github.davinkaru.anyversary.resources.moment_share
 import io.github.davinkaru.anyversary.resources.moment_years
 import io.github.davinkaru.anyversary.ui.components.ChoiceChip
@@ -190,6 +208,10 @@ private val MIN_NUMBER_SIZE = 48.sp
  * card's last row scrolls fully clear of it. With no bar (null), they sit side by side below the
  * card and scroll with it. A remembrance is quieter: no buttons, no ways of counting and no
  * perspective facts, a quote if the person chose quotes, and the days we'll mark.
+ *
+ * A birthday without a year is a day that comes round, not a count: its card leads with the date
+ * ("31 December") where the number goes and when it next falls, with no ways of counting and no
+ * perspective facts (no span to compare). In their place, "Know the year?" offers [onAddYear].
  */
 @OptIn(ExperimentalFoundationApi::class)
 @Composable
@@ -200,6 +222,7 @@ internal fun MomentCardPage(
     defaults: MilestoneRules,
     onRemindMe: () -> Unit,
     onShare: () -> Unit,
+    onAddYear: () -> Unit = {},
     shared: Boolean = false,
     headerRoom: () -> Int = { 0 },
     barRoom: (() -> Int)? = null,
@@ -237,7 +260,7 @@ internal fun MomentCardPage(
                 ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
+            MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name }, onAddYear = onAddYear)
             if (barRoom != null) {
                 // Room under the card for the bar. Its height is read as the page is laid out, so the
                 // bar settling its size re-lays out this spacer, never the card.
@@ -296,7 +319,7 @@ private class ClearOfBars(private val header: () -> Int, private val bar: () -> 
  * quote) and what's coming up. No progress bar: the next line says it.
  */
 @Composable
-private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit) {
+private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit, onAddYear: () -> Unit) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     // The card's corner is the art box's: the placements are checked against that curve.
@@ -352,13 +375,26 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
             // Kicker, title and the sentence run beside the illustration, clear of its art box;
             // everything after starts below it. When they don't fit beside it (a word would break,
             // or the number wouldn't fit on its line), they start below it, at full width.
-            val kickerText = stringResource(kicker(moment))
+            val kickerText = stringResource(if (card.everyYear) Res.string.kicker_every_year else kicker(moment))
             val kickerStyle = MaterialTheme.typography.labelLarge
             val titleStyle = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp)
             val leadStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
             val restStyle = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp)
             val smallestNumber = numberStyle().copy(fontSize = MIN_NUMBER_SIZE, lineHeight = 1.em)
             val measurer = rememberTextMeasurer(cacheSize = 8)
+            // A birthday without a year: its date is the hero, "31" with "December" beside it.
+            // Each line as tall as its own words: a month that wraps under the day isn't spaced as the day.
+            val heroStyle = numberStyle().copy(fontSize = 76.sp, lineHeight = TextUnit.Unspecified, color = palette.text)
+            val monthStyle = SpanStyle(fontFamily = frauncesText(), fontSize = 26.sp, letterSpacing = 0.sp)
+            val hero = remember(moment, monthStyle) {
+                MomentWording.everyYearDate(moment)?.let { date ->
+                    buildAnnotatedString {
+                        append(date.day)
+                        withStyle(monthStyle) { append(" ${date.month}") }
+                    }
+                }
+            }
+            val everyYearLead = stringResource(Res.string.moment_every_year_lead)
             Column(
                 if (illustration != null) {
                     Modifier.besideOrBelowArt(
@@ -369,9 +405,14 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                         val sentence = card.sentence
                         measurer.fitsInWords(kickerText, kickerStyle, width) &&
                             measurer.fitsInWords(moment.title, titleStyle, width) &&
-                            measurer.fitsInWords(sentence.lead, leadStyle, width) &&
-                            measurer.fitsInWords(sentence.rest, restStyle, width) &&
-                            measurer.fitsOnOneLine(sentence.number, smallestNumber, width)
+                            if (hero != null) {
+                                measurer.fitsInWords(everyYearLead, leadStyle, width) &&
+                                    measurer.fitsInWords(hero, heroStyle, width)
+                            } else {
+                                measurer.fitsInWords(sentence.lead, leadStyle, width) &&
+                                    measurer.fitsInWords(sentence.rest, restStyle, width) &&
+                                    measurer.fitsOnOneLine(sentence.number, smallestNumber, width)
+                            }
                     }
                 } else {
                     Modifier
@@ -387,21 +428,32 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 )
                 Spacer(Modifier.height(16.dp))
                 val sentence = card.sentence
-                // Read as one sentence: "Sam is 9,988 days old."
-                Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
-                    if (sentence.lead.isNotEmpty()) {
-                        Text(sentence.lead, style = leadStyle, color = palette.text)
+                if (hero != null) {
+                    // Read as one: "Mum’s birthday, every year on 31 December, next in 12 days."
+                    val spoken = MomentWording.everyYearSpoken(moment, card.daysUntilNext ?: 0L)
+                    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = spoken }) {
+                        Text(everyYearLead, style = leadStyle, color = palette.text)
+                        Spacer(Modifier.height(8.dp))
+                        // The day and month wrap between them, never inside either.
+                        Text(hero, style = heroStyle, modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared))
                     }
-                    // One line always: a long number ("10,000") shrinks to fit beside the illustration.
-                    BasicText(
-                        sentence.number,
-                        style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.em, color = palette.text),
-                        maxLines = 1,
-                        autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
-                        modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
-                    )
-                    if (sentence.rest.isNotEmpty()) {
-                        Text(sentence.rest, style = restStyle, color = palette.text)
+                } else {
+                    // Read as one sentence: "Sam is 9,988 days old."
+                    Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
+                        if (sentence.lead.isNotEmpty()) {
+                            Text(sentence.lead, style = leadStyle, color = palette.text)
+                        }
+                        // One line always: a long number ("10,000") shrinks to fit beside the illustration.
+                        BasicText(
+                            sentence.number,
+                            style = numberStyle().copy(fontSize = 76.sp, lineHeight = 1.em, color = palette.text),
+                            maxLines = 1,
+                            autoSize = TextAutoSize.StepBased(minFontSize = MIN_NUMBER_SIZE, maxFontSize = 76.sp, stepSize = 2.sp),
+                            modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
+                        )
+                        if (sentence.rest.isNotEmpty()) {
+                            Text(sentence.rest, style = restStyle, color = palette.text)
+                        }
                     }
                 }
             }
@@ -414,13 +466,18 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                         color = palette.textSecondary,
                     )
                 }
+            } else if (card.everyYear) {
+                NextOn(card)
             } else {
                 nextLine(card)?.let { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
                 }
             }
             if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour, onUnit)
-            if (!remembrance) {
+            if (card.everyYear) {
+                // No span to compare yet: the year would give one.
+                KnowTheYear(colour, onAddYear)
+            } else if (!remembrance) {
                 // Perspective facts can be switched off in settings.
                 factUnits()?.let { units ->
                     val deck = remember(moment, today, units) { PerspectiveFacts().deck(moment, today, units) }
@@ -455,9 +512,13 @@ private fun Modifier.besideOrBelowArt(besideEnd: Dp, artBottom: Dp, gapBelow: Dp
     }
 
 /** Whether [text] wraps in [width] px without breaking inside a word. */
-private fun TextMeasurer.fitsInWords(text: String, style: TextStyle, width: Int): Boolean {
+private fun TextMeasurer.fitsInWords(text: String, style: TextStyle, width: Int): Boolean = fitsInWords(AnnotatedString(text), style, width)
+
+/** Whether [text], in its own sizes ("31" large, "December" smaller), wraps in [width] px without breaking inside a word. */
+private fun TextMeasurer.fitsInWords(styled: AnnotatedString, style: TextStyle, width: Int): Boolean {
+    val text = styled.text
     if (text.isEmpty()) return true
-    val laid = measure(text, style, constraints = Constraints(maxWidth = width))
+    val laid = measure(styled, style, constraints = Constraints(maxWidth = width))
     for (line in 0 until laid.lineCount - 1) {
         val end = laid.getLineEnd(line)
         if (end in 1 until text.length && !text[end - 1].isWhitespace() && text[end - 1] != '-' && !text[end].isWhitespace()) return false
@@ -475,6 +536,78 @@ private fun nextLine(card: MomentCard): String? {
     val days = card.daysUntilNext ?: return null
     val what = next.value?.let { MomentWording.count(next.unit, it) } ?: MomentWording.milestoneLine(card.moment, next)
     return "$what ${MomentWording.inTime(days)} · ${MomentWording.date(next.date)}"
+}
+
+/**
+ * When a birthday without a year next falls: "Next on **Thursday, 31 December** · in 12 days", or
+ * "· tomorrow", "· today". Its card's hero already says it to a screen reader, so it's silent here.
+ */
+@Composable
+private fun NextOn(card: MomentCard) {
+    val next = card.next ?: return
+    val days = card.daysUntilNext ?: return
+    val day = MomentWording.nextOn(next.date)
+    val line = stringResource(Res.string.moment_every_year_next, day, MomentWording.inTime(days))
+    val strong = palette.text
+    val text = remember(line, day, strong) {
+        buildAnnotatedString {
+            append(line)
+            val at = line.indexOf(day)
+            if (at >= 0) addStyle(SpanStyle(fontWeight = FontWeight.SemiBold, color = strong), at, at + day.length)
+        }
+    }
+    Text(
+        text,
+        style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+        color = palette.textOnTint,
+        modifier = Modifier.clearAndSetSemantics { },
+    )
+}
+
+/**
+ * "Know the year?": a birthday saved without a year has no span to count, so in place of the
+ * perspective facts its card offers to add the year. "Add the year" opens the moment's settings
+ * at the year.
+ */
+@Composable
+private fun KnowTheYear(colour: Color, onAddYear: () -> Unit) {
+    val panel = RoundedCornerShape(22.dp)
+    Column(
+        Modifier
+            .fillMaxWidth()
+            .clip(panel)
+            .background(palette.background.copy(alpha = 0.7f))
+            .border(1.dp, palette.hairline, panel)
+            .padding(16.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+    ) {
+        Text(
+            stringResource(Res.string.moment_know_year),
+            style = MaterialTheme.typography.labelLarge.copy(fontSize = 13.sp, fontWeight = FontWeight.SemiBold),
+            color = colour,
+            modifier = Modifier.semantics { heading() },
+        )
+        Text(
+            stringResource(Res.string.moment_know_year_body),
+            style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 22.sp),
+            color = palette.text,
+        )
+        Row(
+            Modifier
+                .heightIn(min = MinTouchTarget)
+                .focusRing()
+                .clip(CircleShape)
+                .background(palette.raised)
+                .border(1.dp, palette.controlEdge, CircleShape)
+                .clickable(role = Role.Button, onClick = onAddYear)
+                .padding(horizontal = 18.dp, vertical = 12.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+        ) {
+            PlusGlyph(palette.text)
+            Text(stringResource(Res.string.moment_add_year), style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, fontWeight = FontWeight.Medium), color = palette.text)
+        }
+    }
 }
 
 /**
@@ -544,6 +677,8 @@ private fun ComingUp(card: MomentCard, colour: Color) {
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val title = when {
         remembrance -> stringResource(Res.string.moment_days_we_mark)
+        // A birthday without a year lists its days, not milestones of anyone's.
+        card.everyYear -> stringResource(Res.string.moment_coming_up)
         moment.owner is Owner.Someone -> stringResource(Res.string.moment_coming_up_for, (moment.owner as Owner.Someone).name)
         else -> stringResource(Res.string.moment_coming_up)
     }
@@ -554,14 +689,16 @@ private fun ComingUp(card: MomentCard, colour: Color) {
             color = palette.textOnTint,
             modifier = Modifier.padding(bottom = 6.dp).semantics { heading() },
         )
-        card.comingUp.forEach { entry -> ComingUpRow(entry, colour, remembrance) }
+        card.comingUp.forEach { entry -> ComingUpRow(entry, colour, remembrance, card.everyYear) }
     }
 }
 
 @Composable
-private fun ComingUpRow(entry: TimelineEntry, colour: Color, remembrance: Boolean) {
+private fun ComingUpRow(entry: TimelineEntry, colour: Color, remembrance: Boolean, everyYear: Boolean) {
     val milestone = entry.milestone
-    val name = MomentWording.milestoneName(entry.moment, milestone) ?: entry.sentence.text
+    // A birthday without a year: the day with its weekday and year ("Thursday, 31 Dec 2026"), so
+    // two rows of the same birthday never read the same.
+    val name = if (everyYear) MomentWording.weekdayDate(milestone.date) else MomentWording.milestoneName(entry.moment, milestone) ?: entry.sentence.text
     val whenText = if (remembrance) MomentWording.date(milestone.date) else MomentWording.inTime(entry.daysFromToday)
     val rule = colour.copy(alpha = 0.15f)
     Row(

@@ -167,6 +167,7 @@ fun AnyversaryApp() {
                     onBack = { navigator.back() },
                     onTurnPage = { id -> if (navigator.current is Screen.Moment) navigator.replaceCurrent(Screen.Moment(id)) },
                     onEdit = { id -> navigator.navigate(Screen.MomentSettings(id)) },
+                    onAddYear = { id -> navigator.navigate(Screen.MomentSettings(id, addYear = true)) },
                     onShare = { id -> navigator.navigate(Screen.Share(id)) },
                 )
                 is Screen.MomentSettings -> MomentSettingsScreen(
