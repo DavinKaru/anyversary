@@ -13,6 +13,7 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.WindowInsets
 import io.github.davinkaru.anyversary.ui.components.MinTouchTarget
+import io.github.davinkaru.anyversary.ui.components.CardCorner
 import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import androidx.compose.foundation.background
@@ -147,7 +148,8 @@ private fun NavRowContent(title: String, value: String?, subtitle: String?, maxV
         Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .focusRing(16.dp)
+            // A row in a card that clips: its outline is drawn inside it.
+            .focusRing(16.dp, inside = CardCorner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
             .padding(horizontal = 16.dp, vertical = 8.dp),

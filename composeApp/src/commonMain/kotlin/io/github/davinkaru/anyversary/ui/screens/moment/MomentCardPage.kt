@@ -534,8 +534,8 @@ private fun QuotePanel(moment: Moment, today: LocalDate) {
     Column(
         Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(18.dp))
-            .background(palette.background.copy(alpha = 0.7f))
+            // Its shape drawn rather than clipped, so the buttons' focus outlines aren't cut off.
+            .background(palette.background.copy(alpha = 0.7f), RoundedCornerShape(18.dp))
             .padding(start = 16.dp, end = 8.dp, top = 14.dp, bottom = 4.dp),
     ) {
         Text(

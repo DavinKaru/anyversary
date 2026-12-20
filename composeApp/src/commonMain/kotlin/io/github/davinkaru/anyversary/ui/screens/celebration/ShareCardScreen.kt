@@ -226,7 +226,7 @@ fun ShareCardScreen(screen: Screen.Share, onBack: () -> Unit) {
                 }
             }
             if (words.lines.isNotEmpty()) {
-                SwitchRow(stringResource(Res.string.share_perspective), null, withPerspective, colour) { withPerspective = it }
+                SwitchRow(stringResource(Res.string.share_perspective), null, withPerspective, colour, inCard = false) { withPerspective = it }
                 // Another line from the deck, a different kind of fact each time.
                 if (withPerspective && words.lines.size > 1) {
                     Row(

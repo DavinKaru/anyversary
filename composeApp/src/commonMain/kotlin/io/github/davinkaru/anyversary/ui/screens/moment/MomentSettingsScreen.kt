@@ -22,6 +22,7 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.foundation.layout.FlowRow
 import io.github.davinkaru.anyversary.ui.components.RowDivider
 import io.github.davinkaru.anyversary.ui.components.ChoicesCard
+import io.github.davinkaru.anyversary.ui.components.CardCorner
 import io.github.davinkaru.anyversary.ui.components.AppSwitch
 import io.github.davinkaru.anyversary.ui.components.focusOnOpen
 import io.github.davinkaru.anyversary.ui.components.rememberColourFlood
@@ -480,7 +481,8 @@ private fun SettingsRow(
         Modifier
             .fillMaxWidth()
             .heightIn(min = 54.dp)
-            .focusRing(16.dp)
+            // A row in a card that clips: its outline is drawn inside it.
+            .focusRing(16.dp, inside = CardCorner)
             .clickable(role = Role.Button, onClick = onClick)
             .semantics(mergeDescendants = true) { }
             .padding(horizontal = 16.dp, vertical = 8.dp),
@@ -514,7 +516,7 @@ private fun SwitchRow(title: String, checked: Boolean, onChange: (Boolean) -> Un
         Modifier
             .fillMaxWidth()
             .heightIn(min = MinTouchTarget)
-            .focusRing(12.dp)
+            .focusRing(12.dp, inside = CardCorner)
             .clip(RoundedCornerShape(12.dp))
             .tickingSwitch(value = checked, onValueChange = onChange)
             .padding(vertical = 8.dp, horizontal = 4.dp),

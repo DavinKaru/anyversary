@@ -64,26 +64,56 @@ val MinTouchTarget: Dp = 48.dp
  * with a 3 dp gap around the control. Put it before the modifier that makes the control focusable
  * (`clickable`, `selectable`, `toggleable`). [cornerRadius] follows the control's own shape;
  * [colour] replaces the text colour on a light surface, where it wouldn't show.
+ *
+ * A control that runs to the edge of a container that clips (a row in a card of settings, a choice
+ * in a segmented pill) passes the container's corner radius as [inside]: its outline is then drawn
+ * just within the control's edge, where the container can't cut it away, rounded at least as much
+ * as the container, with a 2 dp line of the page's dark ink inside it so it shows on any fill.
  */
-fun Modifier.focusRing(cornerRadius: Dp = 999.dp, colour: Color = Color.Unspecified): Modifier = composed {
+fun Modifier.focusRing(cornerRadius: Dp = 999.dp, colour: Color = Color.Unspecified, inside: Dp? = null): Modifier = composed {
     var focused by remember { mutableStateOf(false) }
     val ring = colour.takeOrElse { palette.text }
+    val container = inside
+    val ink = palette.background
     this
         .onFocusChanged { focused = it.isFocused || it.hasFocus }
         .drawWithContent {
             drawContent()
             if (focused) {
-                val gap = 3.dp.toPx()
                 val stroke = 2.dp.toPx()
-                val inset = gap + stroke / 2
-                val radius = (cornerRadius.toPx() + inset).coerceAtMost((size.minDimension / 2) + inset)
-                drawRoundRect(
-                    color = ring,
-                    topLeft = Offset(-inset, -inset),
-                    size = Size(size.width + inset * 2, size.height + inset * 2),
-                    cornerRadius = CornerRadius(radius, radius),
-                    style = Stroke(stroke),
-                )
+                if (container != null) {
+                    val corner = maxOf(cornerRadius, container).toPx()
+                    val inset = stroke / 2
+                    val radius = (corner - inset).coerceIn(0f, size.minDimension / 2)
+                    drawRoundRect(
+                        color = ring,
+                        topLeft = Offset(inset, inset),
+                        size = Size(size.width - inset * 2, size.height - inset * 2),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(stroke),
+                    )
+                    val line = 2.dp.toPx()
+                    val inner = stroke + line / 2
+                    val innerRadius = (corner - inner).coerceIn(0f, size.minDimension / 2)
+                    drawRoundRect(
+                        color = ink,
+                        topLeft = Offset(inner, inner),
+                        size = Size(size.width - inner * 2, size.height - inner * 2),
+                        cornerRadius = CornerRadius(innerRadius, innerRadius),
+                        style = Stroke(line),
+                    )
+                } else {
+                    val gap = 3.dp.toPx()
+                    val inset = gap + stroke / 2
+                    val radius = (cornerRadius.toPx() + inset).coerceAtMost((size.minDimension / 2) + inset)
+                    drawRoundRect(
+                        color = ring,
+                        topLeft = Offset(-inset, -inset),
+                        size = Size(size.width + inset * 2, size.height + inset * 2),
+                        cornerRadius = CornerRadius(radius, radius),
+                        style = Stroke(stroke),
+                    )
+                }
             }
         }
 }
