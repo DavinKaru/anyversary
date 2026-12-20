@@ -68,7 +68,6 @@ import io.github.davinkaru.anyversary.core.setup.MomentDraft
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.action_back
 import io.github.davinkaru.anyversary.resources.action_done
-import io.github.davinkaru.anyversary.resources.deck_link_failed
 import io.github.davinkaru.anyversary.resources.moment_row_illustration
 import io.github.davinkaru.anyversary.resources.picker_match_many
 import io.github.davinkaru.anyversary.resources.picker_match_one
@@ -78,6 +77,7 @@ import io.github.davinkaru.anyversary.resources.picker_quiet_note
 import io.github.davinkaru.anyversary.resources.picker_search
 import io.github.davinkaru.anyversary.resources.picker_search_label
 import io.github.davinkaru.anyversary.resources.picker_suggest
+import io.github.davinkaru.anyversary.resources.picker_suggest_label
 import io.github.davinkaru.anyversary.resources.picker_suggested
 import io.github.davinkaru.anyversary.ui.components.BackGlyph
 import io.github.davinkaru.anyversary.ui.components.CheckGlyph
@@ -87,7 +87,10 @@ import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SearchField
 import io.github.davinkaru.anyversary.ui.components.focusRing
 import io.github.davinkaru.anyversary.ui.illustration.Illustration
-import io.github.davinkaru.anyversary.ui.rememberLinkOpener
+import io.github.davinkaru.anyversary.ui.Feedback
+import io.github.davinkaru.anyversary.ui.components.MailGlyph
+import io.github.davinkaru.anyversary.ui.rememberMailOpener
+import io.github.davinkaru.anyversary.ui.screens.settings.NoMailAppSheet
 import io.github.davinkaru.anyversary.ui.theme.palette
 import io.github.davinkaru.anyversary.ui.theme.toColor
 import org.jetbrains.compose.resources.stringResource
@@ -115,8 +118,8 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
     val suggested = remember(moment) { matcher.suggest(moment.kind, MomentDraft.from(moment).matchText()) }
     val results = remember(query, moment.kind) { matcher.search(moment.kind, query) }
     val searching = query.isNotBlank()
-    val opener = rememberLinkOpener()
-    var linkFailed by remember { mutableStateOf(false) }
+    val mail = rememberMailOpener()
+    var noMailApp by remember { mutableStateOf(false) }
     val columns = if (LocalDensity.current.fontScale >= 1.5f) 3 else 4
     val searchLabel = stringResource(Res.string.picker_search_label)
 
@@ -200,9 +203,6 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
                     TileGrid(allowed.filter { it.category == category }, chosen, colour, columns) { chosen = it }
                 }
             }
-            if (linkFailed) {
-                Text(stringResource(Res.string.deck_link_failed), style = MaterialTheme.typography.bodyMedium, color = palette.warning)
-            }
         }
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -217,15 +217,19 @@ internal fun IllustrationPicker(moment: Moment, onBack: () -> Unit, onDone: (Str
                 colour = if (none) colour else palette.text,
                 modifier = Modifier.semantics { selected = none },
             )
+            // An email with the idea, starting from what was searched for.
             QuietButton(
                 stringResource(Res.string.picker_suggest),
-                onClick = { linkFailed = !opener.open(suggestIllustrationLink(query.trim())) },
+                onClick = { mail.compose(Feedback.idea(query)) { noMailApp = true } },
                 colour = palette.textSecondary,
+                accessibleLabel = stringResource(Res.string.picker_suggest_label),
                 size = 13.sp,
                 weight = FontWeight.Normal,
+                leading = { MailGlyph(palette.textSecondary, Modifier.size(16.dp)) },
             )
         }
     }
+    if (noMailApp) NoMailAppSheet(onClose = { noMailApp = false })
 }
 
 /** Above the grid: the category shown, or how many illustrations match the search (announced). */
@@ -362,29 +366,3 @@ private fun Tile(item: IllustrationInfo, selected: Boolean, colour: Color, modif
     }
 }
 
-/** Where "Suggest an illustration" goes: a new issue on the project, filled in with what was searched for, nothing else. */
-internal fun suggestIllustrationLink(searchedFor: String): String {
-    val body = buildString {
-        append("What would you like an illustration of?\n\n")
-        if (searchedFor.isNotEmpty()) append("I searched for: $searchedFor\n")
-    }
-    return "$PROJECT/issues/new?title=${encode("Illustration idea")}&labels=illustration&body=${encode(body)}"
-}
-
-/** The project's home, where suggestions and problems are reported. */
-internal const val PROJECT = "https://github.com/DavinKaru/anyversary"
-
-/** Percent-encodes [text] for a link's query, as UTF-8. */
-internal fun encode(text: String): String = buildString {
-    for (byte in text.encodeToByteArray()) {
-        val b = byte.toInt() and 0xFF
-        val c = b.toChar()
-        if (c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c in "-._~") {
-            append(c)
-        } else {
-            append('%')
-            append("0123456789ABCDEF"[b shr 4])
-            append("0123456789ABCDEF"[b and 0xF])
-        }
-    }
-}

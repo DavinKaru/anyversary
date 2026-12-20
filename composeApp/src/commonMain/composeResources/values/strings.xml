@@ -379,6 +379,7 @@
     <string name="picker_suggested">Suggested for this moment</string>
     <string name="picker_none">No illustration</string>
     <string name="picker_suggest">Suggest an illustration</string>
+    <string name="picker_suggest_label">Suggest an illustration. Opens an email in your mail app.</string>
     <string name="picker_quiet_note">Remembrance moments use quiet illustrations that never move.</string>
 
     <!-- 4.2 Celebration, 4.3 Share card, 4.4 Remembrance day -->
@@ -517,6 +518,19 @@
     <string name="about_tagline">because moments are meaningful.</string>
     <string name="about_ideas">Ideas and feedback</string>
     <string name="about_report">Report a problem</string>
+    <string name="about_report_sub">Opens an email in your mail app</string>
+    <string name="about_report_label">Report a problem. Opens an email in your mail app.</string>
+    <string name="about_idea">Send an idea</string>
+    <string name="about_idea_sub">Something you’d like, or an illustration to add</string>
+    <string name="about_idea_label">Send an idea. Opens an email in your mail app.</string>
+    <string name="about_rate">Rate Anyversary</string>
+    <string name="about_rate_sub">On the App Store</string>
+    <string name="about_rate_label">Rate Anyversary on the App Store (opens the App Store)</string>
+    <string name="about_feedback_note">You’ll see the whole email before it’s sent. It never includes your moments.</string>
+    <string name="no_mail_title">No mail app on this phone</string>
+    <string name="no_mail_body">Write to us from any email account at %1$s.</string>
+    <string name="no_mail_copy">Copy the address</string>
+    <string name="no_mail_copied">Copied</string>
     <string name="about_credits">Credits</string>
     <string name="about_facts">Perspective facts</string>
     <string name="about_facts_value">Wikipedia</string>
