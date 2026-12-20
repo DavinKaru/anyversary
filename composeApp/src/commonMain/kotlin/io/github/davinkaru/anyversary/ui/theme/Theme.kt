@@ -6,6 +6,8 @@
 
 package io.github.davinkaru.anyversary.ui.theme
 
+import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.gestures.LocalBringIntoViewSpec
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -15,8 +17,10 @@ import io.github.davinkaru.anyversary.core.settings.MotionPreference
  * Anyversary's theme: dark only for now, Material 3 as a base with the app's own palette and
  * type, plus the motion locals: [LocalIllustrationPlayback] and [LocalReducedMotion], worked out
  * from the person's [motion] choice and the system reduced-motion setting. When nothing may move,
- * Material's own motion snaps too ([StillMotionScheme]).
+ * Material's own motion snaps too ([StillMotionScheme]), and so does scrolling a focused control
+ * into view ([StillBringIntoView]).
  */
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
 fun AnyversaryTheme(
     motion: MotionPreference = MotionPreference.GENTLE,
@@ -30,6 +34,7 @@ fun AnyversaryTheme(
         LocalIllustrationPlayback provides playback,
         LocalReducedMotion provides still,
         LocalAppPalette provides palette,
+        LocalBringIntoViewSpec provides if (still) StillBringIntoView else LocalBringIntoViewSpec.current,
     ) {
         MaterialTheme(
             colorScheme = colorSchemeFor(palette),

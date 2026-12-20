@@ -39,11 +39,14 @@ import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
 import io.github.davinkaru.anyversary.ui.components.sharedMomentCard
 import io.github.davinkaru.anyversary.ui.components.MomentPart
 import io.github.davinkaru.anyversary.ui.factUnits
+import androidx.compose.animation.core.AnimationSpec
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.snap
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -143,6 +146,7 @@ import io.github.davinkaru.anyversary.ui.illustration.Illustration
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
 import io.github.davinkaru.anyversary.ui.theme.IllustrationPlayback
 import io.github.davinkaru.anyversary.ui.theme.LocalIllustrationPlayback
+import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.frauncesText
 import io.github.davinkaru.anyversary.ui.theme.numberStyle
 import io.github.davinkaru.anyversary.ui.theme.palette
@@ -211,7 +215,8 @@ internal fun MomentCardPage(
     val colour = moment.colour.toColor()
     // Focus moving through the card (keyboard, switch access, D-pad) scrolls each control clear of
     // the header and the bar, not just inside the screen, where they would hide it and its outline.
-    val clearOfBars = remember(headerRoom, barRoom) { ClearOfBars(headerRoom, barRoom ?: { 0 }) }
+    val still = LocalReducedMotion.current
+    val clearOfBars = remember(headerRoom, barRoom, still) { ClearOfBars(headerRoom, barRoom ?: { 0 }, still) }
     val scroll = rememberScrollState()
     val underHeader by rememberUpdatedState(onUnderHeader)
     LaunchedEffect(scroll, onUnderHeader != null) {
@@ -274,7 +279,10 @@ private fun Modifier.topRoom(room: () -> Int): Modifier = layout { measurable, c
  * does it: no scroll when the control is already in view or taller than the room for it, else the
  * least scroll that shows it.
  */
-private class ClearOfBars(private val header: () -> Int, private val bar: () -> Int) : BringIntoViewSpec {
+private class ClearOfBars(private val header: () -> Int, private val bar: () -> Int, still: Boolean) : BringIntoViewSpec {
+    // The platform's own spring; when nothing may move, straight there.
+    @Suppress("OVERRIDE_DEPRECATION", "DEPRECATION")
+    override val scrollAnimationSpec: AnimationSpec<Float> = if (still) snap() else spring()
     override fun calculateScrollDistance(offset: Float, size: Float, containerSize: Float): Float {
         val top = header().toFloat().coerceIn(0f, containerSize)
         val bottom = (containerSize - bar()).coerceAtLeast(top)
