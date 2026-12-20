@@ -271,8 +271,9 @@ fun MomentScreen(
                         defaults = settings.milestones,
                         onRemindMe = { reminding = moment.id },
                         onShare = { onShare(moment.id) },
-                        // Only the card on show takes the parts travelling in from home.
-                        shared = page == pager.currentPage,
+                        // Only the card on show takes the parts travelling in from home; a remembrance
+                        // never moves, so it opens and closes with a plain cross-fade.
+                        shared = page == pager.currentPage && moment.kind != MomentKind.REMEMBRANCE,
                         headerRoom = headerRoom,
                         // A remembrance has no buttons, so no bar to make room for.
                         barRoom = barRoom.takeIf { !inline && moment.kind != MomentKind.REMEMBRANCE },
