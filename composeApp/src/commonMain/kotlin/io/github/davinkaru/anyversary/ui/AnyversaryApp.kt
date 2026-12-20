@@ -36,6 +36,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveableStateHolder
+import io.github.davinkaru.anyversary.ui.navigation.opensOrClosesMoment
 import io.github.davinkaru.anyversary.ui.navigation.toRoute
 import kotlinx.coroutines.launch
 import io.github.davinkaru.anyversary.LocalAppServices
@@ -125,7 +126,7 @@ fun AnyversaryApp() {
                 when {
                     // Opening a moment from home (and going back): the pages cross-fade while the
                     // moment's parts travel between the tapped row or tile and the card.
-                    initialState.opensMoment(targetState) || targetState.opensMoment(initialState) ->
+                    initialState.opensOrClosesMoment(targetState) ->
                         if (reducedMotion) {
                             EnterTransition.None togetherWith ExitTransition.None
                         } else {
@@ -150,6 +151,8 @@ fun AnyversaryApp() {
                 }
             },
             label = "screen",
+            // A moment's card closing into its tile keeps its own pace however fast the swipe.
+            ownPace = { from, to -> from.opensOrClosesMoment(to) },
         ) { screen ->
             // Each screen keeps what it remembers while others open on top of it, and gets it back on return.
             CompositionLocalProvider(LocalScreenTransitionScope provides this) {
@@ -230,9 +233,6 @@ fun AnyversaryApp() {
 
 /** How long opening a moment from home takes. */
 private const val MOMENT_OPEN_MILLIS = 380
-
-/** Whether going from this screen to [other] opens a moment from home. */
-private fun Screen.opensMoment(other: Screen): Boolean = isHomeTab && other is Screen.Moment
 
 /** What a screen's remembered state is kept under: one for home's tabs, one for the moment deck. */
 private val Screen.stateKey: String
