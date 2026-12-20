@@ -57,7 +57,6 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -79,7 +78,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -139,7 +137,9 @@ import io.github.davinkaru.anyversary.ui.components.PerspectiveDeck
 import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
-import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.illustration.CardArtBox
+import io.github.davinkaru.anyversary.ui.illustration.CardIllustration
+import io.github.davinkaru.anyversary.ui.illustration.cardArtBox
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
 import io.github.davinkaru.anyversary.ui.theme.IllustrationPlayback
 import io.github.davinkaru.anyversary.ui.theme.LocalIllustrationPlayback
@@ -152,16 +152,22 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The card's illustration: its size, how far it bleeds past the card's right edge, how far below
- * the top it starts (just inside, so a cake's candles show whole), its tilt and how strongly it
- * shows. The words keep clear of the strip it shows in, down the card's right side.
+ * The card's art box, in its top-right corner: each illustration is placed in it as chosen for it
+ * (art/motifs.json), bleeding off the card's top and right edges at most, and the words keep clear
+ * of it. Read from the illustration data, which the app preloads at launch; these are its values,
+ * for the moment before it has loaded.
  */
-private class CardIllustrationPlace(val size: Dp, val bleedRight: Dp, val top: Dp, val tilt: Float, val alpha: Float)
+private val FallbackArtBox = CardArtBox(width = 142f, height = 230f, corner = 32f)
 
-private val CardArt = CardIllustrationPlace(230.dp, bleedRight = 112.dp, top = 4.dp, tilt = 8f, alpha = 1f)
+/** A remembrance's sprig shows faintly. */
+private const val REMEMBRANCE_ART_ALPHA = 0.4f
 
-/** A remembrance's sprig: faint, tilted the other way, a little lower. */
-private val RemembranceArt = CardIllustrationPlace(220.dp, bleedRight = 130.dp, top = 28.dp, tilt = -6f, alpha = 0.4f)
+/** Where the cake's card placement puts its candle flames, from the card's top-right corner. */
+private val CandlesFromRight = 52.dp
+private val CandlesFromTop = 18.dp
+
+/** The gap between the words and the art box. */
+private val ArtGap = 8.dp
 private val CardPaddingX = 20.dp
 private val CardPaddingY = 22.dp
 
@@ -292,19 +298,23 @@ private class ClearOfBars(private val header: () -> Int, private val bar: () -> 
 private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
-    val shape = RoundedCornerShape(32.dp)
+    // The card's corner is the art box's: the placements are checked against that curve.
+    val box = cardArtBox() ?: FallbackArtBox
+    val artWidth = box.width.dp
+    val artHeight = box.height.dp
+    val corner = box.corner.dp
+    val shape = RoundedCornerShape(corner)
     val illustration = moment.illustrationId
     val candles = illustration == "cake" && !remembrance
     // The card crops its illustration while it travels in from home, as it does at rest.
-    val cardClip = remember { CardClip(32.dp) }
+    val cardClip = remember(corner) { CardClip(corner) }
 
     // A remembrance's card is quiet: neutral grey with a hairline edge, and a faint, still sprig.
-    val art = if (remembrance) RemembranceArt else CardArt
     Box(
         Modifier
             .fillMaxWidth()
             // Grows out of the moment's tile when opened from Tiles, and shrinks back into it.
-            .sharedMomentCard(moment.id, cornerRadius = 32.dp, enabled = shared)
+            .sharedMomentCard(moment.id, cornerRadius = corner, enabled = shared)
             .onGloballyPositioned { cardClip.bounds = it.boundsInRoot() }
             .clip(shape)
             .then(
@@ -315,20 +325,20 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     Modifier.background(colour.copy(alpha = 0.10f).compositeOver(palette.background)).border(1.dp, colour.copy(alpha = 0.25f), shape)
                 },
             )
-            .then(if (candles) Modifier.candleGlow(palette.candleLight) else Modifier),
+            .then(if (candles) Modifier.candleGlow(palette.candleLight, fromRight = CandlesFromRight, fromTop = CandlesFromTop) else Modifier),
     ) {
         if (illustration != null) {
-            Illustration(
+            // Placed in the art box as chosen for this illustration: its size, offset and tilt are
+            // part of the drawing data, so nothing is worked out here as the card draws.
+            CardIllustration(
                 id = illustration,
                 colour = colour,
                 still = remembrance,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = art.bleedRight, y = art.top)
-                    .size(art.size)
+                    .size(artWidth, artHeight)
                     .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
-                    .rotate(art.tilt)
-                    .alpha(art.alpha)
+                    .then(if (remembrance) Modifier.alpha(REMEMBRANCE_ART_ALPHA) else Modifier)
                     .clearAndSetSemantics { },
             )
         }
@@ -336,11 +346,11 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
             Modifier.fillMaxWidth().padding(horizontal = CardPaddingX, vertical = CardPaddingY),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Kicker, title and the sentence run beside the illustration, clear of its strip;
+            // Kicker, title and the sentence run beside the illustration, clear of its art box;
             // everything after starts below it.
             Column(
                 if (illustration != null) {
-                    Modifier.padding(end = art.size - art.bleedRight - CardPaddingX + 8.dp).heightIn(min = art.top + art.size - CardPaddingY)
+                    Modifier.padding(end = artWidth - CardPaddingX + ArtGap).heightIn(min = artHeight - CardPaddingY)
                 } else {
                     Modifier
                 },
@@ -411,15 +421,16 @@ private fun nextLine(card: MomentCard): String? {
 }
 
 /**
- * The candles' warm light, spreading from the top-right corner where the cake sits. It breathes
+ * The candles' warm light, spreading from the flames: [fromRight] and [fromTop] of the top-right
+ * corner, where the cake sits. It breathes
  * only when illustrations loop (Follow my phone, with motion on); otherwise it holds still.
  */
 @Composable
-internal fun Modifier.candleGlow(light: Color): Modifier {
+internal fun Modifier.candleGlow(light: Color, fromRight: Dp = 70.dp, fromTop: Dp = 70.dp): Modifier {
     val breathing = LocalIllustrationPlayback.current == IllustrationPlayback.LOOP
     val strength = if (breathing) breathe() else remember { mutableStateOf(1f) }
     return drawBehind {
-        val centre = Offset(size.width - 70.dp.toPx(), 70.dp.toPx())
+        val centre = Offset(size.width - fromRight.toPx(), fromTop.toPx())
         drawRect(
             Brush.radialGradient(
                 listOf(light.copy(alpha = 0.4f * strength.value), light.copy(alpha = 0f)),
