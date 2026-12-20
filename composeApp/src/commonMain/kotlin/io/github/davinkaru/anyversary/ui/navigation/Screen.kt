@@ -74,6 +74,10 @@ sealed interface Screen {
     val isHomeTab: Boolean get() = this == Timeline || this == Tiles
 }
 
+/** Whether going between this screen and [other] opens a moment from home, or closes it again. */
+internal fun Screen.opensOrClosesMoment(other: Screen): Boolean =
+    (isHomeTab && other is Screen.Moment) || (this is Screen.Moment && other.isHomeTab)
+
 /** A string form of a [Screen], so the back stack survives process death. */
 internal fun Screen.toRoute(): String = when (this) {
     Screen.Timeline -> "timeline"

@@ -11,6 +11,7 @@ import androidx.compose.animation.AnimatedContentScope
 import androidx.compose.animation.AnimatedContentTransitionScope
 import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.core.ExperimentalTransitionApi
+import androidx.compose.animation.core.FiniteAnimationSpec
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.SeekableTransitionState
 import androidx.compose.animation.core.Transition
@@ -44,6 +45,11 @@ import kotlinx.coroutines.launch
  *
  * [transitionSpec] is told whether a back swipe is driving the change. With reduced motion or the
  * Still setting nothing follows the finger: the gesture still goes back, at once.
+ *
+ * Once the finger lets go, a page slide glides the rest of the way, or back if the swipe is
+ * cancelled. A change for which [ownPace] is true (a moment's card shrinking back into its tile,
+ * its parts landing first and its edge just after) plays the rest at its own pace instead, as the
+ * back button's would: hurried into the glide, a quick flick would snap it shut.
  */
 @OptIn(ExperimentalTransitionApi::class)
 @Composable
@@ -55,6 +61,7 @@ fun <S : Any> SwipeBackContent(
     modifier: Modifier = Modifier,
     contentKey: (S) -> Any? = { it },
     label: String = "pages",
+    ownPace: (from: S, to: S) -> Boolean = { _, _ -> false },
     content: @Composable AnimatedContentScope.(S) -> Unit,
 ) {
     val still = LocalReducedMotion.current
@@ -71,7 +78,7 @@ fun <S : Any> SwipeBackContent(
         onBackCancelled = {
             if (swiping) {
                 scope.launch {
-                    pages.animateTo(current, settle(pages.fraction))
+                    pages.animateTo(current, letGo(ownPace(pages.targetState, current), pages.fraction))
                     swiping = false
                 }
             }
@@ -95,7 +102,8 @@ fun <S : Any> SwipeBackContent(
     LaunchedEffect(current) {
         val finishingSwipe = swiping && pages.targetState == current
         if (!finishingSwipe) swiping = false
-        pages.animateTo(current, if (finishingSwipe) settle(1f - pages.fraction) else null)
+        val finish = if (finishingSwipe) letGo(ownPace(pages.currentState, current), 1f - pages.fraction) else null
+        pages.animateTo(current, finish)
         swiping = false
     }
 
@@ -116,6 +124,14 @@ fun <S : Any> SwipeBackContent(
  * page can move one way for one kind of change and another way for others.
  */
 val LocalPageChange = staticCompositionLocalOf<Transition<*>?> { null }
+
+/**
+ * How the pages move once the finger lets go, with [remaining] (0 to 1) of the way still to go:
+ * at the change's [ownPace] (null: the rest of the change plays as the back button's would), or
+ * in a quick glide ([settle]).
+ */
+private fun letGo(ownPace: Boolean, remaining: Float): FiniteAnimationSpec<Float>? =
+    if (ownPace) null else settle(remaining)
 
 /**
  * After the finger lets go: the rest of the way ([remaining], 0 to 1) in a quick glide that slows
