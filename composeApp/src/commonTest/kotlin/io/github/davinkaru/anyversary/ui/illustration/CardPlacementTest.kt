@@ -9,6 +9,9 @@ package io.github.davinkaru.anyversary.ui.illustration
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import kotlin.test.Test
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 import kotlin.test.assertEquals
 import kotlin.test.assertFailsWith
 import kotlin.test.assertNotNull
@@ -48,6 +51,47 @@ class CardPlacementTest {
         assertEquals(Offset(10f, 21f), dog.matrix.map(Offset(1f, 0f)))
         assertEquals(Offset(9f, 20f), dog.matrix.map(Offset(0f, 1f)))
         assertNull(set.drawings["cat"]?.card)
+    }
+
+    /**
+     * The card draws an illustration fitted in its placement's square, turned and mirrored about
+     * the square's centre (so it can travel from a tile as a square); that must land every point
+     * where the placement's matrix puts it.
+     */
+    @Test
+    fun theSquareLandsEachPointWhereTheMatrixDoes() {
+        for (mirrored in listOf(false, true)) {
+            for (degrees in listOf(-8f, 0f, 20f)) {
+                val width = 160f
+                val height = 120f
+                val scale = 0.8f
+                val turn = degrees * PI.toFloat() / 180f
+                val sign = if (mirrored) -1f else 1f
+                // T(70, 100) · R(turn) · S(±scale, scale) · T(−width/2, −height/2), as the build writes it.
+                val a = sign * scale * cos(turn)
+                val b = sign * scale * sin(turn)
+                val c = -scale * sin(turn)
+                val d = scale * cos(turn)
+                val e = 70f - a * width / 2 - c * height / 2
+                val f = 100f - b * width / 2 - d * height / 2
+                val set = IllustrationDataReader.read("v 2\nb 142 230 32\ni dog $width $height\nq 0,0,10,10 $a,$b,$c,$d,$e,$f\ng - - -\ne\n")
+                val placement = assertNotNull(set.drawings["dog"]?.card)
+                val square = placement.square
+                assertEquals(degrees, square.rotation, 0.01f)
+                assertEquals(mirrored, square.mirrored)
+                for (point in listOf(Offset(0f, 0f), Offset(width, 0f), Offset(37f, 91f), Offset(width, height))) {
+                    val fit = square.side / maxOf(width, height)
+                    val centre = Offset(square.left + square.side / 2, square.top + square.side / 2)
+                    var v = Offset((point.x - width / 2) * fit, (point.y - height / 2) * fit)
+                    if (square.mirrored) v = Offset(-v.x, v.y)
+                    val r = square.rotation * PI.toFloat() / 180f
+                    val drawn = centre + Offset(v.x * cos(r) - v.y * sin(r), v.x * sin(r) + v.y * cos(r))
+                    val expected = placement.matrix.map(point)
+                    assertEquals(expected.x, drawn.x, 0.01f, "x of $point at $degrees°, mirrored $mirrored")
+                    assertEquals(expected.y, drawn.y, 0.01f, "y of $point at $degrees°, mirrored $mirrored")
+                }
+            }
+        }
     }
 
     @Test

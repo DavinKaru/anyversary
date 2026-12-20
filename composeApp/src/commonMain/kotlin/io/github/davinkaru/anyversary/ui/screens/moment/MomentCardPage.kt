@@ -330,7 +330,8 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
     ) {
         if (illustration != null) {
             // Placed in the art box as chosen for this illustration: its size, offset and tilt are
-            // part of the drawing data, so nothing is worked out here as the card draws.
+            // part of the drawing data, so nothing is worked out here as the card draws. It travels
+            // from its tile as the square it is drawn in, the shape the tile draws it in too.
             CardIllustration(
                 id = illustration,
                 colour = colour,
@@ -338,9 +339,10 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 modifier = Modifier
                     .align(Alignment.TopEnd)
                     .size(artWidth, artHeight)
-                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
-                    .then(if (remembrance) Modifier.alpha(REMEMBRANCE_ART_ALPHA) else Modifier)
                     .clearAndSetSemantics { },
+                square = Modifier
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
+                    .then(if (remembrance) Modifier.alpha(REMEMBRANCE_ART_ALPHA) else Modifier),
             )
         }
         Column(

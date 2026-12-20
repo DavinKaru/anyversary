@@ -20,7 +20,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -66,7 +74,7 @@ fun Illustration(
     still: Boolean = false,
     contentDescription: String? = null,
 ) {
-    PlayedIllustration(id, colour, modifier, mode, still, contentDescription, onCard = false)
+    PlayedIllustration(id, colour, modifier, mode, still, contentDescription)
 }
 
 /**
@@ -77,6 +85,10 @@ fun Illustration(
  * Put it in the card's top-right corner, sized to the art box, and let the card clip it: the
  * drawing may run past the box's top and right edges (the card's own), never past its left or
  * bottom (the text's side). An illustration without a placement is fitted in the box.
+ *
+ * It is drawn as an [Illustration] fitted in a square ([CardSquare]) laid out in the box, turned
+ * and mirrored as placed; [square] goes on that square before it turns, as on a tile, so the
+ * illustration can travel between a tile and the card as one square.
  */
 @Composable
 fun CardIllustration(
@@ -86,8 +98,29 @@ fun CardIllustration(
     mode: IllustrationMode = IllustrationMode.NORMAL,
     still: Boolean = false,
     contentDescription: String? = null,
+    square: Modifier = Modifier,
 ) {
-    PlayedIllustration(id, colour, modifier, mode, still, contentDescription, onCard = true)
+    val drawings by produceState<Map<String, Drawing>?>(initialValue = IllustrationLibrary.loadedOrNull()) {
+        value = IllustrationLibrary.load()
+    }
+    val place = drawings?.get(id)?.card?.square
+    Box(modifier) {
+        val placed = if (place == null) {
+            Modifier.fillMaxSize().then(square)
+        } else {
+            // The square may be larger than the box (most are): unbounded, so it keeps its size.
+            Modifier
+                .offset(place.left.dp, place.top.dp)
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .size(place.side.dp)
+                .then(square)
+                .graphicsLayer {
+                    rotationZ = place.rotation
+                    scaleX = if (place.mirrored) -1f else 1f
+                }
+        }
+        PlayedIllustration(id, colour, placed, mode, still, contentDescription)
+    }
 }
 
 /**
@@ -115,7 +148,6 @@ private fun PlayedIllustration(
     mode: IllustrationMode,
     still: Boolean,
     contentDescription: String?,
-    onCard: Boolean,
 ) {
     val drawings by produceState<Map<String, Drawing>?>(initialValue = IllustrationLibrary.loadedOrNull()) {
         value = IllustrationLibrary.load()
@@ -179,12 +211,7 @@ private fun PlayedIllustration(
         if (drawing != null) {
             val seconds = if (playing) clock.floatValue else null
             val shown = if (playing) weight.floatValue else 0f
-            val box = if (onCard) IllustrationLibrary.loadedSetOrNull()?.cardBox else null
-            if (box != null && drawing.card != null) {
-                drawOnCard(drawing, drawing.card, box, palette, seconds, shown)
-            } else {
-                drawIllustration(drawing, palette, seconds, shown)
-            }
+            drawIllustration(drawing, palette, seconds, shown)
         }
     }
 }
@@ -201,19 +228,6 @@ internal fun DrawScope.drawIllustration(drawing: Drawing, palette: IllustrationP
     withTransform({
         translate(dx, dy)
         scale(fit, fit, pivot = Offset.Zero)
-    }) {
-        drawing.parts.forEach { drawPart(it, palette, seconds, weight, 1f) }
-    }
-}
-
-/**
- * Draws [drawing] where [placement] puts it in the card's art [box], with the current size taken
- * as the box (so it scales with the density). Nothing is clipped here: the card clips.
- */
-internal fun DrawScope.drawOnCard(drawing: Drawing, placement: CardPlacement, box: CardArtBox, palette: IllustrationPalette, seconds: Float?, weight: Float = 1f) {
-    withTransform({
-        scale(size.width / box.width, size.height / box.height, pivot = Offset.Zero)
-        transform(placement.matrix)
     }) {
         drawing.parts.forEach { drawPart(it, palette, seconds, weight, 1f) }
     }
