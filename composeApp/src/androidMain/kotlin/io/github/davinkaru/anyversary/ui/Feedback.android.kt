@@ -17,6 +17,7 @@ import android.os.Build
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 
 /** "Google Pixel 9" and "Android 16". */
 internal actual fun deviceDetails(): DeviceDetails {
@@ -24,6 +25,16 @@ internal actual fun deviceDetails(): DeviceDetails {
     val model = Build.MODEL.orEmpty()
     val name = if (maker.isEmpty() || model.startsWith(maker, ignoreCase = true)) model else "$maker $model"
     return DeviceDetails(name, "Android ${Build.VERSION.RELEASE}")
+}
+
+/** The view's announcement, for TalkBack; nothing happens without it. */
+@Composable
+internal actual fun rememberAnnouncer(): (String) -> Unit {
+    val view = LocalView.current
+    return remember(view) {
+        @Suppress("DEPRECATION") // Still the one way to announce something that isn't on screen as a change.
+        { text -> view.announceForAccessibility(text) }
+    }
 }
 
 /** The system clipboard (Android 13 and later say so themselves). */

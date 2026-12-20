@@ -85,6 +85,13 @@ internal fun interface MailOpener {
 @Composable
 internal expect fun rememberMailOpener(): MailOpener
 
+/**
+ * Platform seam: says [text] to the screen reader, if one is on ("Copied"). iOS: an accessibility
+ * announcement. Android: the view's announcement.
+ */
+@Composable
+internal expect fun rememberAnnouncer(): (String) -> Unit
+
 /** Platform seam: puts plain text on the clipboard ("Copy the address"). */
 @Composable
 internal expect fun rememberTextCopier(): (String) -> Unit

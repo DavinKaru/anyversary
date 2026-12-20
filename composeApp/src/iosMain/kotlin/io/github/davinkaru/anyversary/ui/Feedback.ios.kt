@@ -13,8 +13,13 @@ import kotlinx.cinterop.alloc
 import kotlinx.cinterop.memScoped
 import kotlinx.cinterop.ptr
 import kotlinx.cinterop.toKString
+import platform.Foundation.NSAttributedString
 import platform.Foundation.NSProcessInfo
+import platform.Foundation.create
 import platform.Foundation.NSURL
+import platform.UIKit.UIAccessibilityAnnouncementNotification
+import platform.UIKit.UIAccessibilityPostNotification
+import platform.UIKit.UIAccessibilitySpeechAttributeQueueAnnouncement
 import platform.UIKit.UIApplication
 import platform.UIKit.UIDevice
 import platform.UIKit.UIPasteboard
@@ -35,6 +40,21 @@ internal actual fun deviceDetails(): DeviceDetails {
         system.machine.toKString()
     }
     return DeviceDetails(model.ifEmpty { device.model }, "${device.systemName} ${device.systemVersion}")
+}
+
+/**
+ * A VoiceOver announcement, queued so whatever VoiceOver is saying (such as the button that changed
+ * as it was tapped) doesn't cut it short. Nothing happens without VoiceOver.
+ */
+@Composable
+internal actual fun rememberAnnouncer(): (String) -> Unit = remember {
+    { text ->
+        val queued = NSAttributedString.create(
+            string = text,
+            attributes = mapOf<Any?, Any?>(UIAccessibilitySpeechAttributeQueueAnnouncement to true),
+        )
+        UIAccessibilityPostNotification(UIAccessibilityAnnouncementNotification, queued)
+    }
 }
 
 /** The general pasteboard. */

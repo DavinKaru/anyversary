@@ -529,6 +529,7 @@
     <string name="no_mail_title">No mail app on this phone</string>
     <string name="no_mail_body">Write to us from any email account at %1$s.</string>
     <string name="no_mail_copy">Copy the address</string>
+    <string name="no_mail_copied">Copied</string>
     <string name="about_credits">Credits</string>
     <string name="about_facts">Perspective facts</string>
     <string name="about_facts_value">Wikipedia</string>
