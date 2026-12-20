@@ -19,6 +19,7 @@ import io.github.davinkaru.anyversary.reminders.Reminders
 import io.github.davinkaru.anyversary.settings.AppPreferences
 import io.github.davinkaru.anyversary.ui.DebugLaunch
 import kotlinx.cinterop.ExperimentalForeignApi
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.MainScope
 import kotlinx.coroutines.launch
 import platform.Foundation.NSApplicationSupportDirectory
@@ -115,6 +116,12 @@ internal object IosServices {
             scope.launch {
                 services.reminders.refresh()
                 services.reminders.checkWaitingCelebrations()
+            }
+            // Back from the phone's notification settings, say: settings home shows the status as
+            // it is now. Off the main thread, and only once the app's own read after its first
+            // frame is done: a scene-based app can be told this as it first launches, too.
+            if (services.reminders.notificationsAllowed.value != null) {
+                scope.launch(Dispatchers.Default) { services.reminders.readSettingsValues() }
             }
         }
         notifications.addObserverForName(NSSystemTimeZoneDidChangeNotification, `object` = null, queue = NSOperationQueue.mainQueue) { _ ->

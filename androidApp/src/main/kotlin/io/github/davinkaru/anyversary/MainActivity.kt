@@ -21,6 +21,7 @@ import io.github.davinkaru.anyversary.core.reminder.NotificationKind
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTap
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 
 /** The single activity. Draws edge-to-edge, shows the shared [App] and receives notification taps. */
 class MainActivity : ComponentActivity() {
@@ -63,6 +64,16 @@ class MainActivity : ComponentActivity() {
         setContent {
             App(app.services)
         }
+    }
+
+    /**
+     * Back after being out of sight (from the phone's notification settings, say): settings home
+     * shows the status as it is now. Only on a return, never on the first start, which reads after
+     * its first frame. Off the main thread.
+     */
+    override fun onRestart() {
+        super.onRestart()
+        app.scope.launch { app.services.reminders.readSettingsValues() }
     }
 
     override fun onNewIntent(intent: Intent) {
