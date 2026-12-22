@@ -80,6 +80,7 @@ class AndroidNotifications(private val context: Context) : NotificationPlatform 
     private fun build(planned: PlannedNotification, group: NotificationGroup): Notification =
         Notification.Builder(context, group.channel)
             .setSmallIcon(R.drawable.ic_notification)
+            .setColor(planned.iconColour)
             .setContentTitle(planned.title)
             .setContentText(planned.body)
             .setStyle(Notification.BigTextStyle().bigText(planned.body))
