@@ -20,7 +20,12 @@ import kotlin.math.PI
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.drawscope.clipRect
+import androidx.compose.ui.layout.LayoutCoordinates
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.onPlaced
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.layout.layout
 import io.github.davinkaru.anyversary.ui.factUnits
 import androidx.compose.animation.core.Animatable
@@ -50,6 +55,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -185,7 +191,17 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
     val sentence = listOfNotNull(words.sentence, since).joinToString(" ")
     val next = remember(moment, milestone) { engine.nextMilestone(moment, milestone.date) }
 
-    Column(Modifier.fillMaxSize().background(palette.tinted(colour)).safeDrawingPadding()) {
+    // The candles' light lies behind the whole page, so it fades out all round; it follows the stage.
+    val candles = moment.illustrationId == "cake"
+    val stage = remember { StagePosition() }
+
+    Column(
+        Modifier
+            .fillMaxSize()
+            .background(palette.tinted(colour))
+            .then(if (candles) Modifier.onPlaced { stage.page = it }.candleGlow(palette.candleLight, top = { stage.top }) else Modifier)
+            .safeDrawingPadding(),
+    ) {
         Column(
             Modifier.weight(1f).verticalScroll(rememberScrollState()).padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(20.dp),
@@ -203,7 +219,8 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
                     modifier = Modifier.semantics { heading() },
                 )
             }
-            Stage(moment, colour)
+            // Behind the words: what rises off an illustration (a guitar's notes) never covers a long title.
+            Stage(moment, colour, Modifier.zIndex(-1f).then(if (candles) Modifier.onGloballyPositioned(stage::moved) else Modifier))
             Column(
                 Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence },
                 verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -251,12 +268,14 @@ private fun Celebration(moment: Moment, milestone: Milestone, today: LocalDate, 
  * The stage, the full width of the screen: the illustration performing boldly on its right, tilted
  * and bleeding off the edge, over a soft ground shadow in the moment's colour, with a few pieces of
  * confetti bobbing in place above it. A running shoe sprints with speed streaks rushing past it
- * from right to left, each fading in and out. Everything stays inside the stage, clear of the
- * number. Confetti and streaks follow the motion setting: move for a few seconds then rest
- * (Gentle), keep moving (loop), or hold still.
+ * from right to left, each fading in and out. Confetti and streaks follow the motion setting: move
+ * for a few seconds then rest (Gentle), keep moving (loop), or hold still.
+ *
+ * Only the sides are cropped, at the screen's edges. A tall illustration (the cake's flames) reaches
+ * a little above the stage, into the gap under the title; the page draws the stage behind its words.
  */
 @Composable
-private fun Stage(moment: Moment, colour: Color) {
+private fun Stage(moment: Moment, colour: Color, modifier: Modifier = Modifier) {
     val playback = LocalIllustrationPlayback.current
     val clock = remember { Animatable(0f) }
     LaunchedEffect(playback) {
@@ -275,7 +294,7 @@ private fun Stage(moment: Moment, colour: Color) {
     val pieces = listOf(colour, palette.text, MomentColour.ROSE.toColor(), MomentColour.SKY.toColor())
     val streaks = moment.illustrationId == "shoe"
     Box(
-        Modifier
+        modifier
             // Edge to edge: out past the page's side margins.
             .layout { measurable, constraints ->
                 val margins = (StageMargin * 2).roundToPx()
@@ -284,8 +303,8 @@ private fun Stage(moment: Moment, colour: Color) {
                 layout(constraints.maxWidth, placeable.height) { placeable.place(-margins / 2, 0) }
             }
             .height(228.dp)
-            .clipToBounds()
-            .then(if (moment.illustrationId == "cake") Modifier.candleGlow(palette.candleLight) else Modifier)
+            // Nothing hangs over the next page as they slide past each other.
+            .drawWithContent { clipRect(top = -size.height, bottom = size.height * 2) { this@drawWithContent.drawContent() } }
             .clearAndSetSemantics { },
         contentAlignment = Alignment.CenterEnd,
     ) {
@@ -332,6 +351,20 @@ private fun Stage(moment: Moment, colour: Color) {
         moment.illustrationId?.let { id ->
             Illustration(id, colour, Modifier.size(StageIllustration).offset(x = StageBleed, y = (-8).dp).rotate(-9f))
         }
+    }
+}
+
+/**
+ * Where the stage is on the page, for the light behind it: [top] in pixels, not a number until it's
+ * placed. It changes as the page scrolls, so read it only while drawing.
+ */
+private class StagePosition {
+    var page: LayoutCoordinates? = null
+    var top by mutableFloatStateOf(Float.NaN)
+        private set
+
+    fun moved(stage: LayoutCoordinates) {
+        page?.takeIf { it.isAttached }?.let { top = it.localPositionOf(stage, Offset.Zero).y }
     }
 }
 

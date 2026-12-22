@@ -81,6 +81,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.LiveRegionMode
@@ -421,19 +422,29 @@ private fun nextLine(card: MomentCard): String? {
 /**
  * The candles' warm light, spreading from the top-right corner where the cake sits. It breathes
  * only when illustrations loop (Follow my phone, with motion on); otherwise it holds still.
+ *
+ * [top] is how far down what it's drawn on the cake's corner sits, in pixels (not a number: draw no
+ * light yet). It is read only while drawing, so light that follows a scroll never recomposes.
  */
 @Composable
-internal fun Modifier.candleGlow(light: Color): Modifier {
+internal fun Modifier.candleGlow(light: Color, top: () -> Float = { 0f }): Modifier {
     val breathing = LocalIllustrationPlayback.current == IllustrationPlayback.LOOP
     val strength = if (breathing) breathe() else remember { mutableStateOf(1f) }
     return drawBehind {
-        val centre = Offset(size.width - 70.dp.toPx(), 70.dp.toPx())
+        val centre = Offset(size.width - 70.dp.toPx(), top() + 70.dp.toPx())
+        if (centre.y.isNaN()) return@drawBehind
+        val radius = 220.dp.toPx()
+        // Only the rows the light reaches: on a whole page, most of it is dark.
+        val from = (centre.y - radius).coerceIn(0f, size.height)
+        val to = (centre.y + radius).coerceIn(0f, size.height)
         drawRect(
             Brush.radialGradient(
                 listOf(light.copy(alpha = 0.4f * strength.value), light.copy(alpha = 0f)),
                 center = centre,
-                radius = 220.dp.toPx(),
+                radius = radius,
             ),
+            topLeft = Offset(0f, from),
+            size = Size(size.width, to - from),
         )
     }
 }
