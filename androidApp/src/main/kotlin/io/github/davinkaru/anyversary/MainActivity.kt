@@ -59,7 +59,10 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         app.notifications.permissionRequester = askForPermission
-        handleNotificationTap(intent)
+        // Only a tap that opened this window. Android hands the same intent back when it rebuilds the
+        // window (a new text size, say) or reopens the app from Recents, and the tap is done by then.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleNotificationTap(intent)
         setContent {
             App(app.services)
         }
