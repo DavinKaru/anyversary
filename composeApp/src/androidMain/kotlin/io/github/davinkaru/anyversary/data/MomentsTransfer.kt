@@ -9,6 +9,7 @@ package io.github.davinkaru.anyversary.data
 import android.content.ContentResolver
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.ActivityResultLauncher
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.remember
@@ -17,6 +18,7 @@ import androidx.compose.ui.platform.LocalContext
 import io.github.davinkaru.anyversary.core.moment.MomentRepository
 import io.github.davinkaru.anyversary.core.storage.MomentsFile
 import io.github.davinkaru.anyversary.core.storage.MomentsFileException
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -44,10 +46,31 @@ internal actual fun rememberMomentsFilePicker(
     }
     return remember(exportLauncher, importLauncher) {
         MomentsFilePicker(
-            export = { exportLauncher.launch(exportFileName()) },
-            import = { importLauncher.launch(IMPORT_FILE_TYPES) },
+            export = { exportLauncher.launchOrFail(exportFileName(), onResult) },
+            import = { importLauncher.launchOrFail(IMPORT_FILE_TYPES, onResult) },
         )
     }
+}
+
+/** Opens the system's file picker. If the phone has none, or it won't open, the person is told it didn't work. */
+private fun <I> ActivityResultLauncher<I>.launchOrFail(input: I, onResult: (TransferResult) -> Unit) = try {
+    launch(input)
+} catch (_: Exception) {
+    onResult(TransferResult.Failed)
+}
+
+/**
+ * Runs an export or import and turns what goes wrong into its result. The file belongs to another
+ * app (a cloud drive, say), which can throw anything at all, and none of it may close this one.
+ */
+internal suspend fun transferResult(transfer: suspend () -> TransferResult): TransferResult = try {
+    transfer()
+} catch (e: CancellationException) {
+    throw e
+} catch (e: MomentsFileException) {
+    TransferResult.Unreadable(e.problem)
+} catch (_: Exception) {
+    TransferResult.Failed
 }
 
 private const val MOMENTS_FILE_TYPE = "application/json"
@@ -61,19 +84,13 @@ private fun exportFileName(today: LocalDate = LocalDate.now()): String = "anyver
 
 /** Writes every moment to [uri], a file the person picked, as a version-stamped moments file. */
 private suspend fun exportMoments(resolver: ContentResolver, uri: Uri, repository: MomentRepository): TransferResult =
-    try {
+    transferResult {
         val moments = repository.list()
         withContext(Dispatchers.IO) {
             val out = resolver.openOutputStream(uri, "wt") ?: throw IOException("Couldn't open $uri")
             out.use { it.write(MomentsFile.encode(moments).encodeToByteArray()) }
         }
         TransferResult.Exported(moments.size)
-    } catch (e: MomentsFileException) {
-        TransferResult.Unreadable(e.problem) // The moments on the phone couldn't be read.
-    } catch (e: IOException) {
-        TransferResult.Failed
-    } catch (e: SecurityException) {
-        TransferResult.Failed
     }
 
 /**
@@ -82,7 +99,7 @@ private suspend fun exportMoments(resolver: ContentResolver, uri: Uri, repositor
  * the whole file reads cleanly.
  */
 private suspend fun importMoments(resolver: ContentResolver, uri: Uri, repository: MomentRepository): TransferResult =
-    try {
+    transferResult {
         val text = withContext(Dispatchers.IO) {
             val input = resolver.openInputStream(uri) ?: throw IOException("Couldn't open $uri")
             input.use { it.readAtMost(MAX_IMPORT_BYTES) }
@@ -90,12 +107,6 @@ private suspend fun importMoments(resolver: ContentResolver, uri: Uri, repositor
         val moments = MomentsFile.decode(text)
         repository.saveAll(moments)
         TransferResult.Imported(moments.size)
-    } catch (e: MomentsFileException) {
-        TransferResult.Unreadable(e.problem)
-    } catch (e: IOException) {
-        TransferResult.Failed
-    } catch (e: SecurityException) {
-        TransferResult.Failed
     }
 
 /** Moments files are small; refuse anything big enough to be something else entirely. */

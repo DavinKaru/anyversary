@@ -21,6 +21,7 @@ import io.github.davinkaru.anyversary.core.reminder.NotificationKind
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTap
 import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.launch
 
 /** The single activity. Draws edge-to-edge, shows the shared [App] and receives notification taps. */
 class MainActivity : ComponentActivity() {
@@ -59,10 +60,23 @@ class MainActivity : ComponentActivity() {
             navigationBarStyle = SystemBarStyle.dark(Color.TRANSPARENT),
         )
         app.notifications.permissionRequester = askForPermission
-        handleNotificationTap(intent)
+        // Only a tap that opened this window. Android hands the same intent back when it rebuilds the
+        // window (a new text size, say) or reopens the app from Recents, and the tap is done by then.
+        val fromRecents = intent.flags and Intent.FLAG_ACTIVITY_LAUNCHED_FROM_HISTORY != 0
+        if (savedInstanceState == null && !fromRecents) handleNotificationTap(intent)
         setContent {
             App(app.services)
         }
+    }
+
+    /**
+     * Back in the app while it was still open: look for celebrations that arrived meanwhile, as on
+     * iOS. The daily alarm is left alone. Setting it again after the delivery time would move it to
+     * tomorrow, and today's check would be lost if the system was still holding it back.
+     */
+    override fun onRestart() {
+        super.onRestart()
+        app.scope.launch { app.services.reminders.checkWaitingCelebrations() }
     }
 
     override fun onNewIntent(intent: Intent) {
