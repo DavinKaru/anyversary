@@ -86,6 +86,7 @@ import androidx.compose.ui.unit.TextUnit
 import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.core.home.HomeTiles
 import io.github.davinkaru.anyversary.core.home.HomeTimeline
+import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
@@ -190,9 +191,17 @@ fun HomeScreen(
     var backToToday by remember { mutableIntStateOf(0) }
     // Which side Today is on while it's out of view, as the timeline reports it.
     var todayAway by remember { mutableStateOf<TodayAway?>(null) }
+    // With no moments there are no tiles: the Tiles tab is unavailable, and if the last moment goes
+    // while it's chosen, home goes back to the timeline.
+    val tilesOpen = tilesAvailable(loaded)
+    LaunchedEffect(loaded?.isEmpty(), selectedTab) {
+        homeTabFor(selectedTab, loaded)?.let { onSelectTab(it) }
+    }
     val selectTab: (Screen) -> Unit = { tab ->
-        if (tab.page != pager.targetPage) tappedPage = tab.page else if (!tab.isTiles) backToToday++
-        onSelectTab(tab)
+        if (!(tab.isTiles && !tilesOpen)) {
+            if (tab.page != pager.targetPage) tappedPage = tab.page else if (!tab.isTiles) backToToday++
+            onSelectTab(tab)
+        }
     }
 
     Box(Modifier.fillMaxSize().background(palette.background)) {
@@ -263,6 +272,7 @@ fun HomeScreen(
             today = MomentWording.headerDate(today),
             yesterday = MomentWording.headerDate(today.minus(1, DateTimeUnit.DAY)),
             onSelectTab = selectTab,
+            tilesEnabled = tilesOpen,
             onSettings = { onNavigate(Screen.Settings) },
             modifier = Modifier.align(Alignment.TopCenter).onSizeChanged { bars.headerBottom = it.height.toFloat() },
         )
@@ -285,6 +295,16 @@ fun HomeScreen(
 /** The fog's clear top, above what it holds: the page shows through here, and nothing sits in it. */
 internal val FogClearTop = 64.dp
 
+/** Whether the Tiles tab can be chosen: only once moments have loaded and there's at least one. */
+internal fun tilesAvailable(moments: List<Moment>?): Boolean = !moments.isNullOrEmpty()
+
+/**
+ * The tab home must move to, if any: the timeline when Tiles is chosen but there are no moments
+ * (the last was just deleted, say). Null while the moments are still loading, or nothing to change.
+ */
+internal fun homeTabFor(selected: Screen, moments: List<Moment>?): Screen? =
+    if (selected == Screen.Tiles && moments != null && moments.isEmpty()) Screen.Timeline else null
+
 /** Which page of home's pager a tab is: the timeline first, then the tiles. */
 private const val TILES_PAGE = 1
 private val Screen.isTiles: Boolean get() = this == Screen.Tiles
@@ -301,6 +321,7 @@ private fun HomeHeader(
     today: String,
     yesterday: String,
     onSelectTab: (Screen) -> Unit,
+    tilesEnabled: Boolean,
     onSettings: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -349,7 +370,7 @@ private fun HomeHeader(
             Layout(
                 content = {
                     HomeTab(stringResource(Res.string.tab_timeline), selected = !selectedTab.isTiles) { onSelectTab(Screen.Timeline) }
-                    HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles) { onSelectTab(Screen.Tiles) }
+                    HomeTab(stringResource(Res.string.tab_tiles), selected = selectedTab.isTiles && tilesEnabled, enabled = tilesEnabled) { onSelectTab(Screen.Tiles) }
                 },
                 modifier = Modifier.dropsIn(launch, 240f).selectableGroup(),
                 measurePolicy = HomeTabsPolicy,
@@ -539,14 +560,21 @@ private fun RollingDate(today: String, yesterday: String, launch: LaunchSequence
     }
 }
 
-/** A tab: a large Fraunces title, cream when selected and grey when not, with no underline. */
+/**
+ * A tab: a large Fraunces title, cream when selected and grey when not, with no underline. An
+ * unavailable tab is dimmed and can't be chosen; it keeps its size, and screen readers say so.
+ */
 @Composable
-private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
+private fun HomeTab(title: String, selected: Boolean, enabled: Boolean = true, onClick: () -> Unit) {
     val density = LocalDensity.current
     Text(
         text = title,
         style = TextStyle(fontFamily = frauncesDisplay(), fontSize = density.headerSize(28.sp), lineHeight = density.headerSize(32.sp)),
-        color = if (selected) palette.text else palette.textSecondary,
+        color = when {
+            !enabled -> palette.textMuted
+            selected -> palette.text
+            else -> palette.textSecondary
+        },
         // One word that never breaks: the tabs stack before a title would wrap.
         maxLines = 1,
         softWrap = false,
@@ -555,7 +583,7 @@ private fun HomeTab(title: String, selected: Boolean, onClick: () -> Unit) {
             .heightIn(min = 48.dp)
             .focusRing(10.dp)
             .clip(RoundedCornerShape(10.dp))
-            .tickingSelectable(selected = selected, role = Role.Tab, onClick = onClick)
+            .tickingSelectable(selected = selected, role = Role.Tab, enabled = enabled, onClick = onClick)
             .padding(horizontal = 6.dp, vertical = 2.dp),
     )
 }
