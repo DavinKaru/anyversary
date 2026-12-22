@@ -19,7 +19,7 @@ class DailyCheckReceiver : BroadcastReceiver() {
         val pending = goAsync()
         app.scope.launch {
             try {
-                app.services.reminders.runDailyCheck()
+                app.notifications.dailyAlarm.arrived { app.services.reminders.runDailyCheck() }
             } finally {
                 pending.finish()
             }

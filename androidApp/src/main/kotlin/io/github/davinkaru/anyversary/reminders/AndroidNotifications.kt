@@ -23,6 +23,8 @@ import io.github.davinkaru.anyversary.MainActivity
 import io.github.davinkaru.anyversary.R
 import io.github.davinkaru.anyversary.core.reminder.NotificationGroup
 import io.github.davinkaru.anyversary.core.reminder.PlannedNotification
+import io.github.davinkaru.anyversary.core.storage.AtomicFileMomentStore
+import java.io.File
 
 /**
  * Android's side of [NotificationPlatform]: one inexact daily alarm at the delivery time (no exact-alarm
@@ -33,6 +35,13 @@ class AndroidNotifications(private val context: Context) : NotificationPlatform 
     /** Asks for the notification permission; set by [MainActivity] while it is on screen. */
     @Volatile
     var permissionRequester: (suspend () -> Boolean)? = null
+
+    /** The daily check's alarm. */
+    val dailyAlarm = DailyAlarm(AtomicFileMomentStore(File(context.noBackupFilesDir, DAILY_ALARM_FILE_NAME))) { at ->
+        val alarms = context.getSystemService(AlarmManager::class.java)
+        // Inexact and allowed while idle: no exact-alarm permission, a few minutes' drift at most.
+        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, at, dailyCheckIntent())
+    }
 
     private val notifications get() = context.getSystemService(NotificationManager::class.java)
 
@@ -56,9 +65,7 @@ class AndroidNotifications(private val context: Context) : NotificationPlatform 
     }
 
     override suspend fun schedule(upcoming: List<PlannedNotification>, nextDailyCheckEpochMillis: Long) {
-        val alarms = context.getSystemService(AlarmManager::class.java)
-        // Inexact and allowed while idle: no exact-alarm permission, a few minutes' drift at most.
-        alarms.setAndAllowWhileIdle(AlarmManager.RTC_WAKEUP, nextDailyCheckEpochMillis, dailyCheckIntent())
+        dailyAlarm.arm(nextDailyCheckEpochMillis, upcoming)
     }
 
     override suspend fun post(due: List<PlannedNotification>) {
@@ -171,6 +178,7 @@ class AndroidNotifications(private val context: Context) : NotificationPlatform 
         const val ACTION_OPEN_NOTIFICATION = "io.github.davinkaru.anyversary.OPEN_NOTIFICATION"
         const val EXTRA_MOMENT_ID = "momentId"
         const val EXTRA_KIND = "kind"
+        private const val DAILY_ALARM_FILE_NAME = "daily-alarm.txt"
         private const val CHANNEL_MILESTONES = "milestones"
         private const val CHANNEL_HEADS_UP = "heads_up"
         private const val CHANNEL_REMEMBRANCE = "remembrance"
