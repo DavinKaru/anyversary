@@ -34,6 +34,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -48,23 +49,28 @@ import androidx.compose.ui.semantics.liveRegion
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import io.github.davinkaru.anyversary.data.DeleteAllUndo
+import io.github.davinkaru.anyversary.LocalAppServices
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.deleted_message
 import io.github.davinkaru.anyversary.resources.deleted_undo
 import io.github.davinkaru.anyversary.ui.theme.LocalReducedMotion
 import io.github.davinkaru.anyversary.ui.theme.palette
+import org.jetbrains.compose.resources.pluralStringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * "All moments deleted" with Undo, for the 10 seconds the moments can still come back: a cream
- * message with a thin ink line along its bottom that drains in three stages, each slower (half in
- * 3.5 s, a quarter in 3 s, the last quarter in 3.5 s). With reduced motion the line stays still.
+ * "All moments deleted" ("Moment deleted" when there was one) with Undo, for the 10 seconds the
+ * moments can still come back: a cream message with a thin ink line along its bottom that drains
+ * in three stages, each slower (half in 3.5 s, a quarter in 3 s, the last quarter in 3.5 s). With
+ * reduced motion the line stays still.
  * Announced to screen readers.
  */
 @Composable
 internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
     val reduced = LocalReducedMotion.current
     val haptics = LocalHaptics.current
+    // How many were deleted. Home shows this only while there's a count, so it's always there.
+    val deletedCount = LocalAppServices.current.deletion.pending.collectAsState().value ?: 0
     val left = remember { Animatable(1f) }
     LaunchedEffect(reduced) {
         if (reduced) return@LaunchedEffect
@@ -90,7 +96,8 @@ internal fun DeletedMessage(onUndo: () -> Unit, modifier: Modifier = Modifier) {
             BinGlyph(ink, Modifier.size(20.dp).clearAndSetSemantics { })
             Spacer(Modifier.width(12.dp))
             Text(
-                stringResource(Res.string.deleted_message),
+                // "Moment deleted" when it was the only one, as the confirmation counted it.
+                pluralStringResource(Res.plurals.deleted_message, deletedCount),
                 style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.Medium),
                 color = ink,
                 modifier = Modifier.weight(1f),
