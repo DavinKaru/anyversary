@@ -7,9 +7,13 @@
 package io.github.davinkaru.anyversary.debug
 
 import android.content.Context
+import android.content.Intent
 
-/** Release builds: no developer tools, so Settings shows no way in. */
+/** Release builds: no developer tools, so Settings shows no way in, and launch extras do nothing. */
 internal object DebugEntry {
     @Suppress("UNUSED_PARAMETER")
     fun opener(context: Context): (() -> Unit)? = null
+
+    @Suppress("UNUSED_PARAMETER")
+    fun readLaunchExtras(intent: Intent) = Unit
 }

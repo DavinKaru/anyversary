@@ -18,6 +18,7 @@ import androidx.activity.enableEdgeToEdge
 import androidx.activity.result.contract.ActivityResultContracts
 import io.github.davinkaru.anyversary.core.moment.MomentId
 import io.github.davinkaru.anyversary.core.reminder.NotificationKind
+import io.github.davinkaru.anyversary.debug.DebugEntry
 import io.github.davinkaru.anyversary.reminders.AndroidNotifications
 import io.github.davinkaru.anyversary.reminders.NotificationTap
 import kotlinx.coroutines.CompletableDeferred
@@ -48,6 +49,8 @@ class MainActivity : ComponentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
+        // Debug builds only: extras that pick where the app opens. A rebuilt window keeps its place.
+        if (savedInstanceState == null) DebugEntry.readLaunchExtras(intent)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
             // The app's first frame is the splash itself (the same mark on the same background, held
             // until the first screen is ready), so the system's splash goes at once, with no fade.
