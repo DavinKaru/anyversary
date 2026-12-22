@@ -6,12 +6,16 @@
 
 package io.github.davinkaru.anyversary.ui.illustration
 
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Matrix
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
+import kotlin.math.PI
+import kotlin.math.atan2
 
 /** A colour in the drawing: one of the five palette slots, or a fixed colour that never changes. */
 internal sealed interface Ink {
@@ -50,8 +54,55 @@ internal class Shape(
     val dash: FloatArray?,
 ) : Part
 
+/**
+ * The moment card's art box, in dp: the area in the card's top-right corner, beside the text, that
+ * every illustration's [CardPlacement] is made for (`cardArt` in art/motifs.json). The card clips
+ * it at its own top and right edges and rounds the corner with [corner]; the text keeps to its left
+ * and what follows starts below it.
+ */
+class CardArtBox(val width: Float, val height: Float, val corner: Float)
+
+/**
+ * Where an illustration sits in the [CardArtBox], chosen for it so it shows at its best
+ * (`card` in art/motifs.json): [matrix] takes drawing units to box dp (scale, mirror, rotation and
+ * offset in one), worked out at build time. [keep] is the must-show area in drawing units; the
+ * build has checked that it, and every moving part through its motion, shows whole in the box.
+ *
+ * [square] is the same placement as a square laid out in the box: the drawing fitted and centred
+ * in it, then turned and mirrored about its centre, as a tile draws it. Worked out once, as the
+ * data is read, for a drawing [width] × [height] units.
+ */
+internal class CardPlacement(val keep: Rect, val matrix: Matrix, width: Float, height: Float) {
+    val square: CardSquare = CardSquare.of(matrix, width, height)
+}
+
+/**
+ * An illustration's place in the [CardArtBox] as a square: its top-left corner ([left], [top]) and
+ * [side] in box dp, then turned [rotation] degrees clockwise and mirrored left to right when
+ * [mirrored], both about its centre. The illustration drawn fitted in it lands exactly where the
+ * placement's matrix puts it.
+ */
+class CardSquare(val left: Float, val top: Float, val side: Float, val rotation: Float, val mirrored: Boolean) {
+    internal companion object {
+        /** From a matrix of the form T(centre) · R(angle) · S(±k, k) · T(−width/2, −height/2). */
+        fun of(matrix: Matrix, width: Float, height: Float): CardSquare {
+            val centre = matrix.map(Offset(width / 2, height / 2))
+            val alongX = matrix.map(Offset(width / 2 + 1, height / 2)) - centre
+            val alongY = matrix.map(Offset(width / 2, height / 2 + 1)) - centre
+            val scale = alongY.getDistance()
+            val side = scale * maxOf(width, height)
+            val degrees = atan2(-alongY.x, alongY.y) * 180f / PI.toFloat()
+            val mirrored = alongX.x * alongY.y - alongX.y * alongY.x < 0
+            return CardSquare(centre.x - side / 2, centre.y - side / 2, side, degrees, mirrored)
+        }
+    }
+}
+
+/** The illustrations as read: each [Drawing] by id, and the card's art box. */
+internal class IllustrationSet(val drawings: Map<String, Drawing>, val cardBox: CardArtBox?)
+
 /** One illustration, ready to draw: [width] × [height] drawing units (160 × 160 for Wave 1). */
-internal class Drawing(val id: String, val width: Float, val height: Float, val parts: List<Part>) {
+internal class Drawing(val id: String, val width: Float, val height: Float, val parts: List<Part>, val card: CardPlacement? = null) {
     val animated: Boolean = parts.any { it.moves() }
 
     /** The longest cycle of any moving part, in seconds; 0 for a drawing that doesn't move. */
@@ -71,8 +122,9 @@ internal class Drawing(val id: String, val width: Float, val height: Float, val 
  * can't read is a bug and fails loudly.
  */
 internal object IllustrationDataReader {
-    fun read(text: String): Map<String, Drawing> {
+    fun read(text: String): IllustrationSet {
         val drawings = LinkedHashMap<String, Drawing>()
+        var cardBox: CardArtBox? = null
         var current: DrawingBuilder? = null
         fun finish() {
             current?.let { drawings[it.id] = it.build() }
@@ -84,7 +136,16 @@ internal object IllustrationDataReader {
             val t = line.split(' ')
             try {
                 when (t[0]) {
-                    "v" -> require(t[1] == "1") { "Unsupported illustration data version ${t[1]}" }
+                    "v" -> require(t[1] == "2") { "Unsupported illustration data version ${t[1]}" }
+                    "b" -> cardBox = CardArtBox(t[1].toFloat(), t[2].toFloat(), t[3].toFloat())
+                    "q" -> current!!.let { drawing ->
+                        drawing.card = CardPlacement(
+                            t[1].split(',').map { it.toFloat() }.let { (l, top, r, b) -> Rect(l, top, r, b) },
+                            matrix(t[2])!!,
+                            drawing.width,
+                            drawing.height,
+                        )
+                    }
                     "i" -> {
                         finish()
                         current = DrawingBuilder(t[1], t[2].toFloat(), t[3].toFloat())
@@ -110,7 +171,7 @@ internal object IllustrationDataReader {
             }
         }
         finish()
-        return drawings
+        return IllustrationSet(drawings, cardBox)
     }
 
     private class DrawingBuilder(val id: String, val width: Float, val height: Float) {
@@ -118,6 +179,7 @@ internal object IllustrationDataReader {
         private val clips = HashMap<Int, Path>()
         private val stack = ArrayList<Triple<Matrix?, Motion?, Path?>>()
         private val children = arrayListOf(ArrayList<Part>())
+        var card: CardPlacement? = null
 
         fun clip(index: Int, include: Boolean, path: Path) {
             clipParts.getOrPut(index) { ArrayList() } += include to path
@@ -157,7 +219,7 @@ internal object IllustrationDataReader {
 
         fun build(): Drawing {
             check(stack.isEmpty()) { "$id: a group isn't closed" }
-            return Drawing(id, width, height, children.single())
+            return Drawing(id, width, height, children.single(), card)
         }
     }
 

@@ -20,7 +20,15 @@ import androidx.compose.runtime.produceState
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.wrapContentSize
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -65,6 +73,81 @@ fun Illustration(
     mode: IllustrationMode = IllustrationMode.NORMAL,
     still: Boolean = false,
     contentDescription: String? = null,
+) {
+    PlayedIllustration(id, colour, modifier, mode, still, contentDescription)
+}
+
+/**
+ * Illustration [id] as it sits on the moment card: in the card's art box ([cardArtBox]), placed as
+ * chosen for it (art/motifs.json `card`: its size, offset, tilt and mirroring), so it shows at its
+ * best and nothing that matters is cut. Plays like [Illustration].
+ *
+ * Put it in the card's top-right corner, sized to the art box, and let the card clip it: the
+ * drawing may run past the box's top and right edges (the card's own), never past its left or
+ * bottom (the text's side). An illustration without a placement is fitted in the box.
+ *
+ * It is drawn as an [Illustration] fitted in a square ([CardSquare]) laid out in the box, turned
+ * and mirrored as placed; [square] goes on that square before it turns, as on a tile, so the
+ * illustration can travel between a tile and the card as one square.
+ */
+@Composable
+fun CardIllustration(
+    id: String,
+    colour: Color,
+    modifier: Modifier = Modifier,
+    mode: IllustrationMode = IllustrationMode.NORMAL,
+    still: Boolean = false,
+    contentDescription: String? = null,
+    square: Modifier = Modifier,
+) {
+    val drawings by produceState<Map<String, Drawing>?>(initialValue = IllustrationLibrary.loadedOrNull()) {
+        value = IllustrationLibrary.load()
+    }
+    val place = drawings?.get(id)?.card?.square
+    Box(modifier) {
+        val placed = if (place == null) {
+            Modifier.fillMaxSize().then(square)
+        } else {
+            // The square may be larger than the box (most are): unbounded, so it keeps its size.
+            Modifier
+                .offset(place.left.dp, place.top.dp)
+                .wrapContentSize(Alignment.TopStart, unbounded = true)
+                .size(place.side.dp)
+                .then(square)
+                .graphicsLayer {
+                    rotationZ = place.rotation
+                    scaleX = if (place.mirrored) -1f else 1f
+                }
+        }
+        PlayedIllustration(id, colour, placed, mode, still, contentDescription)
+    }
+}
+
+/**
+ * The moment card's art box, once the illustration data has loaded (the app preloads it at
+ * launch): the size to give [CardIllustration], and the space the card's text keeps clear of.
+ */
+fun cardArtBox(): CardArtBox? = IllustrationLibrary.loadedSetOrNull()?.cardBox
+
+/**
+ * Illustration [id]'s must-show area as it lands in the card's art box: its four corners in box dp,
+ * for drawing an outline when reviewing placements. Null until the data has loaded, or for an
+ * illustration without a placement.
+ */
+internal fun cardPlacementOutline(id: String): List<Offset>? {
+    val placement = IllustrationLibrary.loadedOrNull()?.get(id)?.card ?: return null
+    val keep = placement.keep
+    return listOf(keep.topLeft, keep.topRight, keep.bottomRight, keep.bottomLeft).map { placement.matrix.map(it) }
+}
+
+@Composable
+private fun PlayedIllustration(
+    id: String,
+    colour: Color,
+    modifier: Modifier,
+    mode: IllustrationMode,
+    still: Boolean,
+    contentDescription: String?,
 ) {
     val drawings by produceState<Map<String, Drawing>?>(initialValue = IllustrationLibrary.loadedOrNull()) {
         value = IllustrationLibrary.load()
@@ -126,7 +209,9 @@ fun Illustration(
     val semantics = if (contentDescription != null) Modifier.semantics { this.contentDescription = contentDescription } else Modifier
     Canvas(modifier.then(semantics).then(replay)) {
         if (drawing != null) {
-            drawIllustration(drawing, palette, if (playing) clock.floatValue else null, if (playing) weight.floatValue else 0f)
+            val seconds = if (playing) clock.floatValue else null
+            val shown = if (playing) weight.floatValue else 0f
+            drawIllustration(drawing, palette, seconds, shown)
         }
     }
 }
@@ -248,14 +333,16 @@ fun illustrationsLoaded(): Boolean = IllustrationLibrary.loadedOrNull() != null
 /** The converted illustrations, read from resources once per app run. */
 internal object IllustrationLibrary {
     private val mutex = Mutex()
-    private var drawings: Map<String, Drawing>? = null
+    private var loaded: IllustrationSet? = null
 
-    fun loadedOrNull(): Map<String, Drawing>? = drawings
+    fun loadedOrNull(): Map<String, Drawing>? = loaded?.drawings
+
+    fun loadedSetOrNull(): IllustrationSet? = loaded
 
     @OptIn(ExperimentalResourceApi::class)
-    suspend fun load(): Map<String, Drawing> = drawings ?: mutex.withLock {
-        drawings ?: withContext(Dispatchers.Default) {
+    suspend fun load(): Map<String, Drawing> = (loaded ?: mutex.withLock {
+        loaded ?: withContext(Dispatchers.Default) {
             IllustrationDataReader.read(Res.readBytes("files/illustrations.txt").decodeToString())
-        }.also { drawings = it }
-    }
+        }.also { loaded = it }
+    }).drawings
 }

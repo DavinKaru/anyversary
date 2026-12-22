@@ -9,6 +9,12 @@
     "remembrance": "sprig",
     "other": "sparkle"
   },
+  "cardArt": {
+    "note": "The moment card's art box in dp: the top-right corner of the card, beside the text. Each illustration's \"card\" placement is relative to it.",
+    "width": 142,
+    "height": 230,
+    "corner": 32
+  },
   "categories": [
     {
       "id": "celebrations",
@@ -92,7 +98,8 @@
       "leans": [
         "birthday"
       ],
-      "file": "art/motifs/cake.svg"
+      "file": "art/motifs/cake.svg",
+      "card": {"keep": [15, 20, 120, 150], "size": 0.913, "x": 0.624, "y": 0.45, "rotate": 0, "mirror": false}
     },
     {
       "id": "popper",
@@ -112,7 +119,8 @@
         "birthday",
         "other"
       ],
-      "file": "art/motifs/popper.svg"
+      "file": "art/motifs/popper.svg",
+      "card": {"keep": [30, 4, 144, 148], "size": 0.746, "x": 0.435, "y": 0.394, "rotate": 6, "mirror": false}
     },
     {
       "id": "balloons",
@@ -131,7 +139,8 @@
       "leans": [
         "birthday"
       ],
-      "file": "art/motifs/balloons.svg"
+      "file": "art/motifs/balloons.svg",
+      "card": {"keep": [32, 14, 128, 149], "size": 0.911, "x": 0.489, "y": 0.426, "rotate": 4, "mirror": false}
     },
     {
       "id": "gift",
@@ -151,7 +160,8 @@
         "birthday",
         "other"
       ],
-      "file": "art/motifs/gift.svg"
+      "file": "art/motifs/gift.svg",
+      "card": {"keep": [25, 29, 122, 148], "size": 0.765, "x": 0.509, "y": 0.27, "rotate": 6, "mirror": false}
     },
     {
       "id": "glasses",
@@ -171,7 +181,8 @@
       "leans": [
         "anniversary"
       ],
-      "file": "art/motifs/glasses.svg"
+      "file": "art/motifs/glasses.svg",
+      "card": {"keep": [11.9, 19.5, 151.3, 138.4], "size": 0.687, "x": 0.481, "y": 0.333, "rotate": 0, "mirror": false}
     },
     {
       "id": "sparkle",
@@ -192,7 +203,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/sparkle.svg"
+      "file": "art/motifs/sparkle.svg",
+      "card": {"keep": [19.4, 19.4, 141.9, 142.6], "size": 0.711, "x": 0.492, "y": 0.317, "rotate": 6, "mirror": false}
     },
     {
       "id": "rings",
@@ -214,7 +226,8 @@
       "leans": [
         "anniversary"
       ],
-      "file": "art/motifs/rings.svg"
+      "file": "art/motifs/rings.svg",
+      "card": {"keep": [23.5, 25.6, 141.5, 139.5], "size": 0.741, "x": 0.479, "y": 0.3, "rotate": 6, "mirror": false}
     },
     {
       "id": "hearts",
@@ -237,7 +250,8 @@
       "leans": [
         "anniversary"
       ],
-      "file": "art/motifs/hearts.svg"
+      "file": "art/motifs/hearts.svg",
+      "card": {"keep": [18.6, 25.5, 143.6, 122.2], "size": 0.713, "x": 0.487, "y": 0.298, "rotate": 6, "mirror": false}
     },
     {
       "id": "letter",
@@ -265,7 +279,8 @@
         "anniversary",
         "other"
       ],
-      "file": "art/motifs/letter.svg"
+      "file": "art/motifs/letter.svg",
+      "card": {"keep": [22, 0, 118, 135], "size": 0.814, "x": 0.534, "y": 0.449, "rotate": 6, "mirror": false}
     },
     {
       "id": "bouquet",
@@ -284,7 +299,8 @@
       "leans": [
         "anniversary"
       ],
-      "file": "art/motifs/bouquet.svg"
+      "file": "art/motifs/bouquet.svg",
+      "card": {"keep": [39.4, 16, 122, 147.8], "size": 1.046, "x": 0.479, "y": 0.465, "rotate": 4, "mirror": false}
     },
     {
       "id": "highfive",
@@ -308,7 +324,8 @@
         "other",
         "anniversary"
       ],
-      "file": "art/motifs/highfive.svg"
+      "file": "art/motifs/highfive.svg",
+      "card": {"keep": [22.7, 5.6, 137.3, 144.8], "size": 0.836, "x": 0.486, "y": 0.457, "rotate": 0, "mirror": false}
     },
     {
       "id": "mugs",
@@ -333,7 +350,8 @@
         "anniversary",
         "other"
       ],
-      "file": "art/motifs/mugs.svg"
+      "file": "art/motifs/mugs.svg",
+      "card": {"keep": [12, 20, 135, 132], "size": 0.779, "x": 0.542, "y": 0.364, "rotate": 0, "mirror": false}
     },
     {
       "id": "house",
@@ -356,7 +374,8 @@
         "other",
         "anniversary"
       ],
-      "file": "art/motifs/house.svg"
+      "file": "art/motifs/house.svg",
+      "card": {"keep": [15, 0, 128, 150], "size": 0.848, "x": 0.564, "y": 0.497, "rotate": 0, "mirror": false}
     },
     {
       "id": "housekeys",
@@ -381,7 +400,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/housekeys.svg"
+      "file": "art/motifs/housekeys.svg",
+      "card": {"keep": [32.9, 14.5, 136.1, 134], "size": 0.827, "x": 0.452, "y": 0.38, "rotate": 6, "mirror": false}
     },
     {
       "id": "box",
@@ -403,7 +423,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/box.svg"
+      "file": "art/motifs/box.svg",
+      "card": {"keep": [16, 38, 125, 145], "size": 0.746, "x": 0.53, "y": 0.24, "rotate": 4, "mirror": false}
     },
     {
       "id": "pram",
@@ -425,7 +446,8 @@
       "leans": [
         "birthday"
       ],
-      "file": "art/motifs/pram.svg"
+      "file": "art/motifs/pram.svg",
+      "card": {"keep": [30, 19, 146.5, 143], "size": 0.822, "x": 0.422, "y": 0.386, "rotate": 0, "mirror": false}
     },
     {
       "id": "teddy",
@@ -444,7 +466,8 @@
         "birthday",
         "achieved"
       ],
-      "file": "art/motifs/teddy.svg"
+      "file": "art/motifs/teddy.svg",
+      "card": {"keep": [39, 18, 121, 146], "size": 1.056, "x": 0.491, "y": 0.461, "rotate": 4, "mirror": false}
     },
     {
       "id": "footprints",
@@ -465,7 +488,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/footprints.svg"
+      "file": "art/motifs/footprints.svg",
+      "card": {"keep": [36.7, 25.9, 115.4, 150.3], "size": 1.174, "x": 0.515, "y": 0.436, "rotate": 0, "mirror": false}
     },
     {
       "id": "gradcap",
@@ -486,7 +510,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/gradcap.svg"
+      "file": "art/motifs/gradcap.svg",
+      "card": {"keep": [22.4, 21.6, 141, 118], "size": 0.748, "x": 0.479, "y": 0.325, "rotate": 6, "mirror": false}
     },
     {
       "id": "diploma",
@@ -506,7 +531,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/diploma.svg"
+      "file": "art/motifs/diploma.svg",
+      "card": {"keep": [18.4, 25.4, 144, 134], "size": 0.703, "x": 0.49, "y": 0.291, "rotate": 6, "mirror": false}
     },
     {
       "id": "briefcase",
@@ -531,7 +557,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/briefcase.svg"
+      "file": "art/motifs/briefcase.svg",
+      "card": {"keep": [18, 23.5, 139, 137], "size": 0.745, "x": 0.51, "y": 0.326, "rotate": 4, "mirror": false}
     },
     {
       "id": "laptop",
@@ -552,7 +579,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/laptop.svg"
+      "file": "art/motifs/laptop.svg",
+      "card": {"keep": [14, 30, 130, 128], "size": 0.777, "x": 0.548, "y": 0.289, "rotate": 4, "mirror": false}
     },
     {
       "id": "rocket",
@@ -573,7 +601,8 @@
         "started",
         "achieved"
       ],
-      "file": "art/motifs/rocket.svg"
+      "file": "art/motifs/rocket.svg",
+      "card": {"keep": [40, 17, 120, 159.9], "size": 0.962, "x": 0.504, "y": 0.414, "rotate": 8, "mirror": false}
     },
     {
       "id": "deckchair",
@@ -594,7 +623,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/deckchair.svg"
+      "file": "art/motifs/deckchair.svg",
+      "card": {"keep": [11, 16, 144, 149], "size": 0.72, "x": 0.515, "y": 0.368, "rotate": 0, "mirror": false}
     },
     {
       "id": "shoe",
@@ -621,7 +651,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/shoe.svg"
+      "file": "art/motifs/shoe.svg",
+      "card": {"keep": [0, 48, 159.2, 136.4], "size": 0.504, "x": 0.548, "y": 0.168, "rotate": -8, "mirror": false}
     },
     {
       "id": "dumbbell",
@@ -642,7 +673,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/dumbbell.svg"
+      "file": "art/motifs/dumbbell.svg",
+      "card": {"keep": [11.3, 21.6, 148.5, 123.3], "size": 0.651, "x": 0.497, "y": 0.293, "rotate": 6, "mirror": false}
     },
     {
       "id": "bicycle",
@@ -662,7 +694,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/bicycle.svg"
+      "file": "art/motifs/bicycle.svg",
+      "card": {"keep": [0, 45, 145, 133], "size": 0.557, "x": 0.582, "y": 0.178, "rotate": -6, "mirror": false}
     },
     {
       "id": "swim",
@@ -682,7 +715,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/swim.svg"
+      "file": "art/motifs/swim.svg",
+      "card": {"keep": [6, 20.6, 154, 148], "size": 0.647, "x": 0.491, "y": 0.313, "rotate": 0, "mirror": false}
     },
     {
       "id": "lotus",
@@ -701,7 +735,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/lotus.svg"
+      "file": "art/motifs/lotus.svg",
+      "card": {"keep": [21, 20, 136, 142], "size": 0.826, "x": 0.509, "y": 0.384, "rotate": 0, "mirror": false}
     },
     {
       "id": "sunrise",
@@ -725,7 +760,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/sunrise.svg"
+      "file": "art/motifs/sunrise.svg",
+      "card": {"keep": [11, 43, 136, 145], "size": 0.747, "x": 0.541, "y": 0.234, "rotate": 0, "mirror": false}
     },
     {
       "id": "freshair",
@@ -751,7 +787,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/freshair.svg"
+      "file": "art/motifs/freshair.svg",
+      "card": {"keep": [0, 34, 135.8, 127], "size": 0.681, "x": 0.604, "y": 0.286, "rotate": 0, "mirror": false}
     },
     {
       "id": "keys",
@@ -774,7 +811,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/keys.svg"
+      "file": "art/motifs/keys.svg",
+      "card": {"keep": [8.5, 0, 156.6, 157], "size": 0.585, "x": 0.479, "y": 0.339, "rotate": 6, "mirror": false}
     },
     {
       "id": "guitar",
@@ -794,7 +832,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/guitar.svg"
+      "file": "art/motifs/guitar.svg",
+      "card": {"keep": [6, 0, 148.7, 147.1], "size": 0.609, "x": 0.512, "y": 0.373, "rotate": 6, "mirror": false}
     },
     {
       "id": "palette",
@@ -813,7 +852,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/palette.svg"
+      "file": "art/motifs/palette.svg",
+      "card": {"keep": [22, 30, 149, 135], "size": 0.698, "x": 0.462, "y": 0.268, "rotate": 6, "mirror": false}
     },
     {
       "id": "book",
@@ -836,7 +876,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/book.svg"
+      "file": "art/motifs/book.svg",
+      "card": {"keep": [18, 47, 140, 143], "size": 0.746, "x": 0.5, "y": 0.2, "rotate": 4, "mirror": false}
     },
     {
       "id": "notebook",
@@ -856,7 +897,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/notebook.svg"
+      "file": "art/motifs/notebook.svg",
+      "card": {"keep": [30, 28, 133, 145], "size": 0.836, "x": 0.484, "y": 0.315, "rotate": 6, "mirror": false}
     },
     {
       "id": "camera",
@@ -875,7 +917,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/camera.svg"
+      "file": "art/motifs/camera.svg",
+      "card": {"keep": [5, 29, 126, 135], "size": 0.729, "x": 0.605, "y": 0.29, "rotate": 6, "mirror": false}
     },
     {
       "id": "pot",
@@ -896,7 +939,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/pot.svg"
+      "file": "art/motifs/pot.svg",
+      "card": {"keep": [16, 0, 135, 145], "size": 0.8, "x": 0.52, "y": 0.463, "rotate": 0, "mirror": false}
     },
     {
       "id": "controller",
@@ -915,7 +959,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/controller.svg"
+      "file": "art/motifs/controller.svg",
+      "card": {"keep": [14, 58, 135, 126], "size": 0.747, "x": 0.558, "y": 0.166, "rotate": 6, "mirror": false}
     },
     {
       "id": "sprout",
@@ -935,7 +980,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/sprout.svg"
+      "file": "art/motifs/sprout.svg",
+      "card": {"keep": [32, 25, 126, 150], "size": 1.011, "x": 0.496, "y": 0.411, "rotate": 0, "mirror": false}
     },
     {
       "id": "leaf",
@@ -954,7 +1000,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/leaf.svg"
+      "file": "art/motifs/leaf.svg",
+      "card": {"keep": [22, 11, 142, 152], "size": 0.74, "x": 0.475, "y": 0.37, "rotate": 4, "mirror": false}
     },
     {
       "id": "bloom",
@@ -973,7 +1020,8 @@
       "leans": [
         "started"
       ],
-      "file": "art/motifs/bloom.svg"
+      "file": "art/motifs/bloom.svg",
+      "card": {"keep": [44, 16, 115, 152], "size": 1.106, "x": 0.514, "y": 0.477, "rotate": 4, "mirror": false}
     },
     {
       "id": "tree",
@@ -995,7 +1043,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/tree.svg"
+      "file": "art/motifs/tree.svg",
+      "card": {"keep": [32, 14, 128, 152], "size": 0.998, "x": 0.488, "y": 0.481, "rotate": 0, "mirror": false}
     },
     {
       "id": "paw",
@@ -1016,7 +1065,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/paw.svg"
+      "file": "art/motifs/paw.svg",
+      "card": {"keep": [14.7, 11.5, 152.4, 149.3], "size": 0.696, "x": 0.472, "y": 0.378, "rotate": 0, "mirror": false}
     },
     {
       "id": "cat",
@@ -1034,7 +1084,8 @@
         "other",
         "birthday"
       ],
-      "file": "art/motifs/cat.svg"
+      "file": "art/motifs/cat.svg",
+      "card": {"keep": [43, 24, 134, 144], "size": 0.993, "x": 0.391, "y": 0.386, "rotate": 0, "mirror": false}
     },
     {
       "id": "dog",
@@ -1055,7 +1106,8 @@
         "other",
         "birthday"
       ],
-      "file": "art/motifs/dog.svg"
+      "file": "art/motifs/dog.svg",
+      "card": {"keep": [40, 38, 134, 146], "size": 0.966, "x": 0.4, "y": 0.288, "rotate": 0, "mirror": false}
     },
     {
       "id": "fishbowl",
@@ -1072,7 +1124,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/fishbowl.svg"
+      "file": "art/motifs/fishbowl.svg",
+      "card": {"keep": [19, 44, 128, 148], "size": 0.879, "x": 0.559, "y": 0.284, "rotate": 0, "mirror": false}
     },
     {
       "id": "plane",
@@ -1092,7 +1145,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/plane.svg"
+      "file": "art/motifs/plane.svg",
+      "card": {"keep": [8.2, 12.2, 159, 141.8], "size": 0.635, "x": 0.468, "y": 0.342, "rotate": 0, "mirror": false}
     },
     {
       "id": "suitcase",
@@ -1111,7 +1165,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/suitcase.svg"
+      "file": "art/motifs/suitcase.svg",
+      "card": {"keep": [34, 17.5, 125, 148], "size": 0.959, "x": 0.493, "y": 0.422, "rotate": 4, "mirror": false}
     },
     {
       "id": "globe",
@@ -1137,7 +1192,8 @@
         "other",
         "started"
       ],
-      "file": "art/motifs/globe.svg"
+      "file": "art/motifs/globe.svg",
+      "card": {"keep": [21, 32, 131, 145], "size": 0.869, "x": 0.531, "y": 0.338, "rotate": 0, "mirror": false}
     },
     {
       "id": "mappin",
@@ -1160,7 +1216,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/mappin.svg"
+      "file": "art/motifs/mappin.svg",
+      "card": {"keep": [42, 15, 122, 148], "size": 1.121, "x": 0.454, "y": 0.493, "rotate": 0, "mirror": false}
     },
     {
       "id": "van",
@@ -1183,7 +1240,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/van.svg"
+      "file": "art/motifs/van.svg",
+      "card": {"keep": [0, 35, 145, 139], "size": 0.565, "x": 0.577, "y": 0.212, "rotate": -6, "mirror": false}
     },
     {
       "id": "campfire",
@@ -1202,7 +1260,8 @@
       "leans": [
         "other"
       ],
-      "file": "art/motifs/campfire.svg"
+      "file": "art/motifs/campfire.svg",
+      "card": {"keep": [31, 16, 118, 148], "size": 1.081, "x": 0.539, "y": 0.485, "rotate": 0, "mirror": false}
     },
     {
       "id": "medal",
@@ -1221,7 +1280,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/medal.svg"
+      "file": "art/motifs/medal.svg",
+      "card": {"keep": [35, 2.7, 130.4, 133.1], "size": 0.883, "x": 0.451, "y": 0.463, "rotate": 6, "mirror": false}
     },
     {
       "id": "trophy",
@@ -1242,7 +1302,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/trophy.svg"
+      "file": "art/motifs/trophy.svg",
+      "card": {"keep": [21, 28, 136, 140], "size": 0.829, "x": 0.498, "y": 0.334, "rotate": 0, "mirror": false}
     },
     {
       "id": "summit",
@@ -1263,7 +1324,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/summit.svg"
+      "file": "art/motifs/summit.svg",
+      "card": {"keep": [8, 7, 130, 146], "size": 0.785, "x": 0.584, "y": 0.438, "rotate": 0, "mirror": false}
     },
     {
       "id": "rosette",
@@ -1285,7 +1347,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/rosette.svg"
+      "file": "art/motifs/rosette.svg",
+      "card": {"keep": [35.1, 21.8, 139.6, 150.1], "size": 0.817, "x": 0.434, "y": 0.336, "rotate": 6, "mirror": false}
     },
     {
       "id": "car",
@@ -1311,7 +1374,8 @@
       "leans": [
         "achieved"
       ],
-      "file": "art/motifs/car.svg"
+      "file": "art/motifs/car.svg",
+      "card": {"keep": [0, 53, 146, 131], "size": 0.563, "x": 0.575, "y": 0.16, "rotate": -8, "mirror": false}
     },
     {
       "id": "sprig",
@@ -1329,7 +1393,8 @@
       "leans": [
         "remembrance"
       ],
-      "file": "art/motifs/sprig.svg"
+      "file": "art/motifs/sprig.svg",
+      "card": {"keep": [34, 30, 118, 154], "size": 1.133, "x": 0.438, "y": 0.416, "rotate": 0, "mirror": true}
     },
     {
       "id": "feather",
@@ -1348,7 +1413,8 @@
       "leans": [
         "remembrance"
       ],
-      "file": "art/motifs/feather.svg"
+      "file": "art/motifs/feather.svg",
+      "card": {"keep": [57, 30, 121, 147], "size": 1.217, "x": 0.655, "y": 0.423, "rotate": 0, "mirror": true}
     },
     {
       "id": "candle",
@@ -1367,7 +1433,8 @@
       "leans": [
         "remembrance"
       ],
-      "file": "art/motifs/candle.svg"
+      "file": "art/motifs/candle.svg",
+      "card": {"keep": [44, 22, 116, 148], "size": 1.204, "x": 0.5, "y": 0.478, "rotate": 0, "mirror": false}
     },
     {
       "id": "moonstar",
@@ -1388,7 +1455,8 @@
       "leans": [
         "remembrance"
       ],
-      "file": "art/motifs/moonstar.svg"
+      "file": "art/motifs/moonstar.svg",
+      "card": {"keep": [34, 36, 120, 143], "size": 1.028, "x": 0.523, "y": 0.331, "rotate": 4, "mirror": false}
     },
     {
       "id": "forgetmenot",
@@ -1406,7 +1474,8 @@
       "leans": [
         "remembrance"
       ],
-      "file": "art/motifs/forgetmenot.svg"
+      "file": "art/motifs/forgetmenot.svg",
+      "card": {"keep": [39.9, 24.2, 126.2, 151.5], "size": 1.102, "x": 0.449, "y": 0.446, "rotate": 0, "mirror": false}
     },
     {
       "id": "horizon",
@@ -1426,7 +1495,8 @@
         "remembrance",
         "other"
       ],
-      "file": "art/motifs/horizon.svg"
+      "file": "art/motifs/horizon.svg",
+      "card": {"keep": [12, 30, 135, 138], "size": 0.779, "x": 0.541, "y": 0.315, "rotate": 0, "mirror": false}
     }
   ]
 }

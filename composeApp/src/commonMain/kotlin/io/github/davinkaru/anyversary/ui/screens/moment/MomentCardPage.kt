@@ -33,6 +33,8 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.compositeOver
 import androidx.compose.ui.unit.em
+import androidx.compose.ui.text.TextMeasurer
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.foundation.text.TextAutoSize
 import androidx.compose.foundation.text.BasicText
 import io.github.davinkaru.anyversary.ui.components.sharedMomentPart
@@ -56,8 +58,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
@@ -79,7 +79,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
@@ -139,7 +138,9 @@ import io.github.davinkaru.anyversary.ui.components.PerspectiveDeck
 import io.github.davinkaru.anyversary.ui.components.PrimaryButton
 import io.github.davinkaru.anyversary.ui.components.QuietButton
 import io.github.davinkaru.anyversary.ui.components.SecondaryButton
-import io.github.davinkaru.anyversary.ui.illustration.Illustration
+import io.github.davinkaru.anyversary.ui.illustration.CardArtBox
+import io.github.davinkaru.anyversary.ui.illustration.CardIllustration
+import io.github.davinkaru.anyversary.ui.illustration.cardArtBox
 import io.github.davinkaru.anyversary.ui.rememberLinkOpener
 import io.github.davinkaru.anyversary.ui.theme.IllustrationPlayback
 import io.github.davinkaru.anyversary.ui.theme.LocalIllustrationPlayback
@@ -152,16 +153,22 @@ import org.jetbrains.compose.resources.StringResource
 import org.jetbrains.compose.resources.stringResource
 
 /**
- * The card's illustration: its size, how far it bleeds past the card's right edge, how far below
- * the top it starts (just inside, so a cake's candles show whole), its tilt and how strongly it
- * shows. The words keep clear of the strip it shows in, down the card's right side.
+ * The card's art box, in its top-right corner: each illustration is placed in it as chosen for it
+ * (art/motifs.json), bleeding off the card's top and right edges at most, and the words keep clear
+ * of it. Read from the illustration data, which the app preloads at launch; these are its values,
+ * for the moment before it has loaded.
  */
-private class CardIllustrationPlace(val size: Dp, val bleedRight: Dp, val top: Dp, val tilt: Float, val alpha: Float)
+private val FallbackArtBox = CardArtBox(width = 142f, height = 230f, corner = 32f)
 
-private val CardArt = CardIllustrationPlace(230.dp, bleedRight = 112.dp, top = 4.dp, tilt = 8f, alpha = 1f)
+/** A remembrance's sprig shows faintly. */
+private const val REMEMBRANCE_ART_ALPHA = 0.4f
 
-/** A remembrance's sprig: faint, tilted the other way, a little lower. */
-private val RemembranceArt = CardIllustrationPlace(220.dp, bleedRight = 130.dp, top = 28.dp, tilt = -6f, alpha = 0.4f)
+/** Where the cake's card placement puts its candle flames, from the card's top-right corner. */
+private val CandlesFromRight = 52.dp
+private val CandlesFromTop = 18.dp
+
+/** The gap between the words and the art box. */
+private val ArtGap = 8.dp
 private val CardPaddingX = 20.dp
 private val CardPaddingY = 22.dp
 
@@ -298,19 +305,23 @@ private class ClearOfBars(private val header: () -> Int, private val bar: () -> 
 private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
-    val shape = RoundedCornerShape(32.dp)
+    // The card's corner is the art box's: the placements are checked against that curve.
+    val box = cardArtBox() ?: FallbackArtBox
+    val artWidth = box.width.dp
+    val artHeight = box.height.dp
+    val corner = box.corner.dp
+    val shape = RoundedCornerShape(corner)
     val illustration = moment.illustrationId
     val candles = illustration == "cake" && !remembrance
     // The card crops its illustration while it travels in from home, as it does at rest.
-    val cardClip = remember { CardClip(32.dp) }
+    val cardClip = remember(corner) { CardClip(corner) }
 
     // A remembrance's card is quiet: neutral grey with a hairline edge, and a faint, still sprig.
-    val art = if (remembrance) RemembranceArt else CardArt
     Box(
         Modifier
             .fillMaxWidth()
             // Grows out of the moment's tile when opened from Tiles, and shrinks back into it.
-            .sharedMomentCard(moment.id, cornerRadius = 32.dp, enabled = shared)
+            .sharedMomentCard(moment.id, cornerRadius = corner, enabled = shared)
             .onGloballyPositioned { cardClip.bounds = it.boundsInRoot() }
             .clip(shape)
             .then(
@@ -321,41 +332,62 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     Modifier.background(colour.copy(alpha = 0.10f).compositeOver(palette.background)).border(1.dp, colour.copy(alpha = 0.25f), shape)
                 },
             )
-            .then(if (candles) Modifier.candleGlow(palette.candleLight) else Modifier),
+            .then(if (candles) Modifier.candleGlow(palette.candleLight, fromRight = CandlesFromRight, fromTop = CandlesFromTop) else Modifier),
     ) {
         if (illustration != null) {
-            Illustration(
+            // Placed in the art box as chosen for this illustration: its size, offset and tilt are
+            // part of the drawing data, so nothing is worked out here as the card draws. It travels
+            // from its tile as the square it is drawn in, the shape the tile draws it in too.
+            CardIllustration(
                 id = illustration,
                 colour = colour,
                 still = remembrance,
                 modifier = Modifier
                     .align(Alignment.TopEnd)
-                    .offset(x = art.bleedRight, y = art.top)
-                    .size(art.size)
-                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
-                    .rotate(art.tilt)
-                    .alpha(art.alpha)
+                    .size(artWidth, artHeight)
                     .clearAndSetSemantics { },
+                square = Modifier
+                    .sharedMomentPart(moment.id, MomentPart.ILLUSTRATION, shared, clipTo = cardClip)
+                    .then(if (remembrance) Modifier.alpha(REMEMBRANCE_ART_ALPHA) else Modifier),
             )
         }
         Column(
             Modifier.fillMaxWidth().padding(horizontal = CardPaddingX, vertical = CardPaddingY),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Kicker, title and the sentence run beside the illustration, clear of its strip;
-            // everything after starts below it.
+            // Kicker, title and the sentence run beside the illustration, clear of its art box;
+            // everything after starts below it. When they don't fit beside it (a word would break,
+            // or the number wouldn't fit on its line), they start below it, at full width.
+            val kickerText = stringResource(kicker(moment))
+            val kickerStyle = MaterialTheme.typography.labelLarge
+            val titleStyle = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp)
+            val leadStyle = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp)
+            val restStyle = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp)
+            val smallestNumber = numberStyle().copy(fontSize = MIN_NUMBER_SIZE, lineHeight = 1.em)
+            val measurer = rememberTextMeasurer(cacheSize = 8)
             Column(
                 if (illustration != null) {
-                    Modifier.padding(end = art.size - art.bleedRight - CardPaddingX + 8.dp).heightIn(min = art.top + art.size - CardPaddingY)
+                    Modifier.besideOrBelowArt(
+                        besideEnd = artWidth - CardPaddingX + ArtGap,
+                        artBottom = artHeight - CardPaddingY,
+                        gapBelow = ArtGap,
+                    ) { width ->
+                        val sentence = card.sentence
+                        measurer.fitsInWords(kickerText, kickerStyle, width) &&
+                            measurer.fitsInWords(moment.title, titleStyle, width) &&
+                            measurer.fitsInWords(sentence.lead, leadStyle, width) &&
+                            measurer.fitsInWords(sentence.rest, restStyle, width) &&
+                            measurer.fitsOnOneLine(sentence.number, smallestNumber, width)
+                    }
                 } else {
                     Modifier
                 },
             ) {
-                Text(stringResource(kicker(moment)), style = MaterialTheme.typography.labelLarge, color = palette.textOnTint)
+                Text(kickerText, style = kickerStyle, color = palette.textOnTint)
                 Spacer(Modifier.height(6.dp))
                 Text(
                     moment.title,
-                    style = TextStyle(fontFamily = frauncesText(), fontWeight = FontWeight.Medium, fontSize = 26.sp, lineHeight = 32.sp),
+                    style = titleStyle,
                     color = palette.text,
                     modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
@@ -364,7 +396,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                 // Read as one sentence: "Sam is 9,988 days old."
                 Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
                     if (sentence.lead.isNotEmpty()) {
-                        Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
+                        Text(sentence.lead, style = leadStyle, color = palette.text)
                     }
                     // A long number ("10,000") shrinks to fit on one line beside the illustration. A
                     // birthday without a year's date takes two, the day over the month, as on its tile,
@@ -377,7 +409,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                         modifier = Modifier.sharedMomentPart(moment.id, MomentPart.NUMBER, shared),
                     )
                     if (sentence.rest.isNotEmpty()) {
-                        Text(sentence.rest, style = TextStyle(fontFamily = frauncesText(), fontSize = 22.sp, lineHeight = 28.sp), color = palette.text)
+                        Text(sentence.rest, style = restStyle, color = palette.text)
                     }
                 }
             }
@@ -410,6 +442,41 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
     }
 }
 
+/**
+ * Lays the card's top words out beside the art box, [besideEnd] clear of the card's right side and
+ * at least down to [artBottom], when [fitsBeside] says they fit in the width left; otherwise below
+ * the art box ([gapBelow] under it) at full width, so they never sit under an illustration.
+ * Decided as the words are laid out, from their measured widths, and measured once either way.
+ */
+private fun Modifier.besideOrBelowArt(besideEnd: Dp, artBottom: Dp, gapBelow: Dp, fitsBeside: (width: Int) -> Boolean): Modifier =
+    layout { measurable, constraints ->
+        val beside = (constraints.maxWidth - besideEnd.roundToPx()).coerceAtLeast(0)
+        if (fitsBeside(beside)) {
+            val placeable = measurable.measure(constraints.copy(minWidth = 0, maxWidth = beside))
+            val height = maxOf(placeable.height, artBottom.roundToPx()).coerceIn(constraints.minHeight, constraints.maxHeight)
+            layout(constraints.maxWidth, height) { placeable.place(0, 0) }
+        } else {
+            val top = (artBottom + gapBelow).roundToPx()
+            val placeable = measurable.measure(constraints.offset(vertical = -top))
+            layout(constraints.maxWidth, placeable.height + top) { placeable.place(0, top) }
+        }
+    }
+
+/** Whether [text] wraps in [width] px without breaking inside a word. */
+private fun TextMeasurer.fitsInWords(text: String, style: TextStyle, width: Int): Boolean {
+    if (text.isEmpty()) return true
+    val laid = measure(text, style, constraints = Constraints(maxWidth = width))
+    for (line in 0 until laid.lineCount - 1) {
+        val end = laid.getLineEnd(line)
+        if (end in 1 until text.length && !text[end - 1].isWhitespace() && text[end - 1] != '-' && !text[end].isWhitespace()) return false
+    }
+    return true
+}
+
+/** Whether [text] fits on one line in [width] px at [style] (the number at its smallest size). */
+private fun TextMeasurer.fitsOnOneLine(text: String, style: TextStyle, width: Int): Boolean =
+    measure(text, style, softWrap = false, maxLines = 1).size.width <= width
+
 /** "10,000 days in 12 days · 18 December 2026"; "Sam’s birthday in 8 months · 2 August 2027" without a count. */
 private fun nextLine(card: MomentCard): String? {
     val next = card.next ?: return null
@@ -419,15 +486,16 @@ private fun nextLine(card: MomentCard): String? {
 }
 
 /**
- * The candles' warm light, spreading from the top-right corner where the cake sits. It breathes
+ * The candles' warm light, spreading from the flames: [fromRight] and [fromTop] of the top-right
+ * corner, where the cake sits. It breathes
  * only when illustrations loop (Follow my phone, with motion on); otherwise it holds still.
  */
 @Composable
-internal fun Modifier.candleGlow(light: Color): Modifier {
+internal fun Modifier.candleGlow(light: Color, fromRight: Dp = 70.dp, fromTop: Dp = 70.dp): Modifier {
     val breathing = LocalIllustrationPlayback.current == IllustrationPlayback.LOOP
     val strength = if (breathing) breathe() else remember { mutableStateOf(1f) }
     return drawBehind {
-        val centre = Offset(size.width - 70.dp.toPx(), 70.dp.toPx())
+        val centre = Offset(size.width - fromRight.toPx(), fromTop.toPx())
         drawRect(
             Brush.radialGradient(
                 listOf(light.copy(alpha = 0.4f * strength.value), light.copy(alpha = 0f)),
