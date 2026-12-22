@@ -1,5 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
-<!-- Android 9-11: the moments file goes only in phone-to-phone transfers, never to cloud backup. -->
+<!-- Android 9-11: moments, reminders and settings go only in phone-to-phone transfers, never to cloud backup. -->
 <full-backup-content>
     <include
         domain="file"
@@ -8,5 +8,9 @@
     <include
         domain="file"
         path="reminders.json"
+        requireFlags="deviceToDeviceTransfer" />
+    <include
+        domain="file"
+        path="settings.json"
         requireFlags="deviceToDeviceTransfer" />
 </full-backup-content>
