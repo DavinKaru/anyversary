@@ -49,8 +49,6 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -61,7 +59,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.MaterialTheme
@@ -95,10 +92,10 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import io.github.davinkaru.anyversary.core.card.MomentCard
 import io.github.davinkaru.anyversary.core.card.MomentCards
+import io.github.davinkaru.anyversary.core.card.MomentCount
 import io.github.davinkaru.anyversary.core.home.TimelineEntry
 import io.github.davinkaru.anyversary.core.milestone.MilestoneEngine
 import io.github.davinkaru.anyversary.core.milestone.MilestoneRules
-import io.github.davinkaru.anyversary.core.moment.CountingUnit
 import io.github.davinkaru.anyversary.core.moment.Moment
 import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.moment.Owner
@@ -121,10 +118,6 @@ import io.github.davinkaru.anyversary.resources.kicker_remembrance
 import io.github.davinkaru.anyversary.resources.kicker_started_mine
 import io.github.davinkaru.anyversary.resources.kicker_started_ours
 import io.github.davinkaru.anyversary.resources.kicker_started_someone
-import io.github.davinkaru.anyversary.resources.milestones_days
-import io.github.davinkaru.anyversary.resources.milestones_full_moons
-import io.github.davinkaru.anyversary.resources.milestones_months
-import io.github.davinkaru.anyversary.resources.milestones_weeks
 import io.github.davinkaru.anyversary.resources.moment_another_quote
 import io.github.davinkaru.anyversary.resources.moment_coming_up
 import io.github.davinkaru.anyversary.resources.moment_coming_up_for
@@ -132,8 +125,6 @@ import io.github.davinkaru.anyversary.resources.moment_days_we_mark
 import io.github.davinkaru.anyversary.resources.moment_quote_title
 import io.github.davinkaru.anyversary.resources.moment_remind_me
 import io.github.davinkaru.anyversary.resources.moment_share
-import io.github.davinkaru.anyversary.resources.moment_years
-import io.github.davinkaru.anyversary.ui.components.ChoiceChip
 import io.github.davinkaru.anyversary.ui.components.ExternalLinkGlyph
 import io.github.davinkaru.anyversary.ui.components.PerspectiveDeck
 import io.github.davinkaru.anyversary.ui.components.PrimaryButton
@@ -176,9 +167,9 @@ internal fun heroNumber(number: String, everyYear: Boolean): String = if (everyY
 
 /**
  * One page of the moment deck: the card, holding everything about the moment (illustration bleeding
- * off its top-right corner, kicker, title, the sentence with its big number, the next milestone,
- * the ways of counting, the perspective deck and what's coming up). The page scrolls when the card
- * is taller than the screen.
+ * off its top-right corner, kicker, title, its count in years, months and days, the next milestone,
+ * the perspective deck and what's coming up). The page scrolls when the card is taller than the
+ * screen.
  *
  * The deck's header is glass over the page: [headerRoom] gives its height in pixels, and the page
  * starts below it, so the card scrolls up under it. [onUnderHeader] (on the page showing) hears
@@ -187,7 +178,7 @@ internal fun heroNumber(number: String, everyYear: Boolean): String = if (everyY
  * "Share moment" and "Remind me" usually sit in the deck's bar, fixed at the bottom of the screen:
  * then [barRoom] gives the bar's height in pixels, and the page ends with that much room so the
  * card's last row scrolls fully clear of it. With no bar (null), they sit side by side below the
- * card and scroll with it. A remembrance is quieter: no buttons, no ways of counting and no
+ * card and scroll with it. A remembrance is quieter: no buttons, a count that stays in years and no
  * perspective facts, a quote if the person chose quotes, and the days we'll mark.
  */
 @OptIn(ExperimentalFoundationApi::class)
@@ -204,9 +195,8 @@ internal fun MomentCardPage(
     barRoom: (() -> Int)? = null,
     onUnderHeader: ((Boolean) -> Unit)? = null,
 ) {
-    var unitName by rememberSaveable(moment.id.value) { mutableStateOf<String?>(null) }
-    val unit = unitName?.let { name -> CountingUnit.entries.firstOrNull { it.name == name } }
-    val card = remember(moment, today, unit, defaults) { MomentCards.build(moment, engine, today, unit) }
+    val card = remember(moment, today, defaults) { MomentCards.build(moment, engine, today) }
+    val count = remember(moment, today) { MomentCount.of(moment, today) }
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val colour = moment.colour.toColor()
     // Focus moving through the card (keyboard, switch access, D-pad) scrolls each control clear of
@@ -236,7 +226,7 @@ internal fun MomentCardPage(
                 ),
             verticalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            MomentCardView(card, colour, today, shared, onUnit = { unitName = it.name })
+            MomentCardView(card, count, colour, today, shared)
             if (barRoom != null) {
                 // Room under the card for the bar. Its height is read as the page is laid out, so the
                 // bar settling its size re-lays out this spacer, never the card.
@@ -290,12 +280,14 @@ private class ClearOfBars(private val header: () -> Int, private val bar: () -> 
 
 /**
  * The card: illustration bleeding boldly off the top-right corner (a birthday cake's candlelight
- * warming the card), the kicker, title and sentence beside it, read as one, its number large and
- * cream; below, the next milestone, the ways of counting, the perspective deck (or a remembrance's
- * quote) and what's coming up. No progress bar: the next line says it.
+ * warming the card), the kicker and title beside it; below, its count in years, months and days
+ * ([MomentCountView]), the next milestone, the perspective deck (or a remembrance's quote) and
+ * what's coming up. A card with no such [count] (a remembrance, a birthday without a year, a moment
+ * that began today) has its sentence beside the illustration, read as one, its number large and
+ * cream. No progress bar: the next line says it.
  */
 @Composable
-private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, shared: Boolean, onUnit: (CountingUnit) -> Unit) {
+private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color, today: LocalDate, shared: Boolean) {
     val moment = card.moment
     val remembrance = moment.kind == MomentKind.REMEMBRANCE
     val shape = RoundedCornerShape(32.dp)
@@ -342,8 +334,8 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
             Modifier.fillMaxWidth().padding(horizontal = CardPaddingX, vertical = CardPaddingY),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Kicker, title and the sentence run beside the illustration, clear of its strip;
-            // everything after starts below it.
+            // Kicker and title run beside the illustration, clear of its strip, with the sentence of a
+            // card that has no count of years, months and days; everything after starts below it.
             Column(
                 if (illustration != null) {
                     Modifier.padding(end = art.size - art.bleedRight - CardPaddingX + 8.dp).heightIn(min = art.top + art.size - CardPaddingY)
@@ -359,6 +351,8 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     color = palette.text,
                     modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
+                // Its count comes below, across the whole card.
+                if (count != null) return@Column
                 Spacer(Modifier.height(16.dp))
                 val sentence = card.sentence
                 // Read as one sentence: "Sam is 9,988 days old."
@@ -381,6 +375,7 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     }
                 }
             }
+            if (count != null) MomentCountView(moment.id, count)
             if (remembrance) {
                 // "Next remembrance day: 6 December 2027".
                 card.next?.let { next ->
@@ -395,7 +390,6 @@ private fun MomentCardView(card: MomentCard, colour: Color, today: LocalDate, sh
                     Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
                 }
             }
-            if (card.units.isNotEmpty()) UnitChips(card.units, card.unit, colour, onUnit)
             if (!remembrance) {
                 // Perspective facts can be switched off in settings.
                 factUnits()?.let { units ->
@@ -447,29 +441,6 @@ private fun breathe(): State<Float> {
         animationSpec = infiniteRepeatable(tween(1300, easing = LinearEasing), RepeatMode.Reverse),
         label = "glow",
     )
-}
-
-/** The ways of counting: tapping one changes the number and the next milestone. */
-@OptIn(ExperimentalLayoutApi::class)
-@Composable
-private fun UnitChips(units: List<CountingUnit>, selected: CountingUnit?, colour: Color, onSelect: (CountingUnit) -> Unit) {
-    FlowRow(
-        Modifier.fillMaxWidth().selectableGroup(),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
-        verticalArrangement = Arrangement.spacedBy(8.dp),
-    ) {
-        units.forEach { unit ->
-            ChoiceChip(stringResource(unitLabel(unit)), selected = unit == selected, onClick = { onSelect(unit) }, colour = colour)
-        }
-    }
-}
-
-private fun unitLabel(unit: CountingUnit): StringResource = when (unit) {
-    CountingUnit.DAYS -> Res.string.milestones_days
-    CountingUnit.WEEKS -> Res.string.milestones_weeks
-    CountingUnit.MONTHS -> Res.string.milestones_months
-    CountingUnit.YEARS -> Res.string.moment_years
-    CountingUnit.FULL_MOONS -> Res.string.milestones_full_moons
 }
 
 /**
