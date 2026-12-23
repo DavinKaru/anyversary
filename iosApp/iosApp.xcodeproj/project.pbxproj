@@ -19,6 +19,7 @@
 		7A5E00000000000000AA0045 /* SwipeBackTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0015 /* SwipeBackTests.swift */; };
 		7A5E00000000000000AA0046 /* TimelineTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0016 /* TimelineTests.swift */; };
 		7A5E00000000000000AA0047 /* DeckTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0017 /* DeckTests.swift */; };
+		7A5E00000000000000AA0071 /* CountTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0070 /* CountTests.swift */; };
 		7A5E00000000000000AA0048 /* TextSizeTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = 7A5E00000000000000AA0018 /* TextSizeTests.swift */; };
 /* End PBXBuildFile section */
 
@@ -48,6 +49,7 @@
 		7A5E00000000000000AA0015 /* SwipeBackTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SwipeBackTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0016 /* TimelineTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TimelineTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0017 /* DeckTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DeckTests.swift; sourceTree = "<group>"; };
+		7A5E00000000000000AA0070 /* CountTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CountTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA0018 /* TextSizeTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TextSizeTests.swift; sourceTree = "<group>"; };
 		7A5E00000000000000AA000B /* README.md */ = {isa = PBXFileReference; lastKnownFileType = net.daringfireball.markdown; path = README.md; sourceTree = "<group>"; };
 		7A5E00000000000000AA0001 /* iosAppUITests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = iosAppUITests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
@@ -122,6 +124,7 @@
 				7A5E00000000000000AA0015 /* SwipeBackTests.swift */,
 				7A5E00000000000000AA0016 /* TimelineTests.swift */,
 				7A5E00000000000000AA0017 /* DeckTests.swift */,
+				7A5E00000000000000AA0070 /* CountTests.swift */,
 				7A5E00000000000000AA0018 /* TextSizeTests.swift */,
 			);
 			path = iosAppUITests;
@@ -259,6 +262,7 @@
 				7A5E00000000000000AA0045 /* SwipeBackTests.swift in Sources */,
 				7A5E00000000000000AA0046 /* TimelineTests.swift in Sources */,
 				7A5E00000000000000AA0047 /* DeckTests.swift in Sources */,
+				7A5E00000000000000AA0071 /* CountTests.swift in Sources */,
 				7A5E00000000000000AA0048 /* TextSizeTests.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
