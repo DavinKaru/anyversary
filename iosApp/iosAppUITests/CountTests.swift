@@ -76,7 +76,7 @@ final class CountTests: AnyversaryUITestCase {
         waitUntil("the previous moment") { deckPosition()?.page == start.page - 1 }
     }
 
-    /// A swipe beside the title turns the moment and leaves the count as it was.
+    /// A swipe across the illustration turns the moment and leaves the count as it was.
     func testSwipeElsewhereTurnsTheMoment() throws {
         let start = try openACount()
         pageDeck(.next)

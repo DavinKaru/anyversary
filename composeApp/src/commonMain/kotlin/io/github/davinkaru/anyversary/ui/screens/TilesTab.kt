@@ -49,6 +49,7 @@ import io.github.davinkaru.anyversary.core.home.HomeTile
 import io.github.davinkaru.anyversary.core.home.HomeTiles
 import io.github.davinkaru.anyversary.core.home.TileSize
 import io.github.davinkaru.anyversary.core.moment.MomentId
+import io.github.davinkaru.anyversary.core.moment.MomentKind
 import io.github.davinkaru.anyversary.core.reminder.MomentWording
 import io.github.davinkaru.anyversary.resources.Res
 import io.github.davinkaru.anyversary.resources.home_celebrate
@@ -126,6 +127,8 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
     val colour = moment.colour.toColor()
     val today = tile.size == TileSize.LARGE
     val remembrance = tile.size == TileSize.WIDE
+    // The title and number travel only to a card that shows them; on the others they fade with the tile.
+    val wordsShared = shared && (moment.kind == MomentKind.REMEMBRANCE || tile.everyYear)
     val art = TileGeometry.art(tile.size)
     val shape = RoundedCornerShape(20.dp)
     val ink = if (today) palette.background else palette.text
@@ -227,7 +230,7 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                     color = if (today) ink else quiet,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f).sharedMomentPart(moment.id, MomentPart.TITLE, shared),
+                    modifier = Modifier.weight(1f).sharedMomentPart(moment.id, MomentPart.TITLE, wordsShared),
                 )
                 when {
                     today -> Text(todayWord, style = badge, color = ink, maxLines = 1)
@@ -249,7 +252,7 @@ private fun Tile(tile: HomeTile, single: Boolean, shared: Boolean, onClick: () -
                 modifier = Modifier
                     // The card shows a birthday without a year as "31 December" in one piece, so its
                     // day alone doesn't travel there (it would stretch to fill it).
-                    .sharedMomentPart(moment.id, MomentPart.NUMBER, shared && everyYear == null)
+                    .sharedMomentPart(moment.id, MomentPart.NUMBER, wordsShared && everyYear == null)
                     .fitWidth(),
             )
         },

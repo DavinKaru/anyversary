@@ -63,7 +63,7 @@ extension AnyversaryUITestCase {
     }
 
     /// Pages the moment deck with a horizontal swipe across the card, and waits for the new page.
-    /// It swipes beside the card's title: lower down are the numbers, which take a swipe of their own.
+    /// It swipes across the card's illustration: lower down are the numbers, which take a swipe of their own.
     func pageDeck(_ direction: DeckDirection) {
         let before = deckPosition()
         log("page deck \(direction) from \(before.map { "\($0.page) of \($0.count)" } ?? "?")")

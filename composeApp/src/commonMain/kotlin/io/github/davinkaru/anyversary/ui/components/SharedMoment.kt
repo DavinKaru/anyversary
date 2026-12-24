@@ -46,9 +46,10 @@ enum class MomentPart { TITLE, NUMBER, ILLUSTRATION }
 
 /**
  * Marks this as [part] of the moment [id], so that opening the moment carries it from where it was
- * tapped to its place on the moment's card: the number grows into the card's number, the title
- * moves up to the card's title. Only one of each may be [enabled] on a screen at once (the tapped
- * timeline row, the tab showing, the card on show). Nothing travels when nothing may move.
+ * tapped to its place on the moment's card: the illustration grows into the card's, and so do the
+ * title and number on a card that shows them. A part the card doesn't have fades with its tile. Only
+ * one of each may be [enabled] on a screen at once (the tapped timeline row, the tab showing, the
+ * card on show). Nothing travels when nothing may move.
  *
  * A part inside a card that grows from its tile ([sharedMomentCard]) is cropped by that growing
  * card. With [clipTo], a part travelling without one (from a timeline row) is cropped by the

@@ -151,6 +151,14 @@ private class CardIllustrationPlace(val size: Dp, val bleedRight: Dp, val top: D
 
 private val CardArt = CardIllustrationPlace(230.dp, bleedRight = 112.dp, top = 4.dp, tilt = 8f, alpha = 1f)
 
+/**
+ * Over a count of years, months and days: upright, with the count starting below it. As large as it
+ * goes with every illustration whole at rest, up to the tip of the cake's flames; only what drifts
+ * upwards (steam, notes) leaves the card.
+ */
+private val CountArt = CardIllustrationPlace(240.dp, bleedRight = 0.dp, top = (-2).dp, tilt = 0f, alpha = 1f)
+private val CountTop = 224.dp
+
 /** A remembrance's sprig: faint, tilted the other way, a little lower. */
 private val RemembranceArt = CardIllustrationPlace(220.dp, bleedRight = 130.dp, top = 28.dp, tilt = -6f, alpha = 0.4f)
 private val CardPaddingX = 20.dp
@@ -166,10 +174,9 @@ private val MIN_MONTH_SIZE = 12.sp
 internal fun heroNumber(number: String, everyYear: Boolean): String = if (everyYear) number.replaceFirst(' ', '\n') else number
 
 /**
- * One page of the moment deck: the card, holding everything about the moment (illustration bleeding
- * off its top-right corner, kicker, title, its count in years, months and days, the next milestone,
- * the perspective deck and what's coming up). The page scrolls when the card is taller than the
- * screen.
+ * One page of the moment deck: the card, holding everything about the moment (its illustration, its
+ * count in years, months and days, the perspective deck and what's coming up). The page scrolls when
+ * the card is taller than the screen.
  *
  * The deck's header is glass over the page: [headerRoom] gives its height in pixels, and the page
  * starts below it, so the card scrolls up under it. [onUnderHeader] (on the page showing) hears
@@ -279,12 +286,14 @@ private class ClearOfBars(private val header: () -> Int, private val bar: () -> 
 }
 
 /**
- * The card: illustration bleeding boldly off the top-right corner (a birthday cake's candlelight
- * warming the card), the kicker and title beside it; below, its count in years, months and days
- * ([MomentCountView]), the next milestone, the perspective deck (or a remembrance's quote) and
- * what's coming up. A card with no such [count] (a remembrance, a birthday without a year, a moment
- * that began today) has its sentence beside the illustration, read as one, its number large and
- * cream. No progress bar: the next line says it.
+ * The card: its illustration whole at the top (a birthday cake's candlelight warming the card), its
+ * count in years, months and days below ([MomentCountView]), then the perspective deck and what's
+ * coming up. The count's sentence says what the moment is, so there's no title.
+ *
+ * A card with no such [count] (a remembrance, a birthday without a year, a moment that began today)
+ * keeps its illustration bleeding off the top-right corner, with the kicker, the title and its
+ * sentence beside it, read as one, and the next milestone below. A remembrance has a quote in place
+ * of the deck.
  */
 @Composable
 private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color, today: LocalDate, shared: Boolean) {
@@ -297,7 +306,11 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
     val cardClip = remember { CardClip(32.dp) }
 
     // A remembrance's card is quiet: neutral grey with a hairline edge, and a faint, still sprig.
-    val art = if (remembrance) RemembranceArt else CardArt
+    val art = when {
+        remembrance -> RemembranceArt
+        count != null -> CountArt
+        else -> CardArt
+    }
     Box(
         Modifier
             .fillMaxWidth()
@@ -313,7 +326,13 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
                     Modifier.background(colour.copy(alpha = 0.10f).compositeOver(palette.background)).border(1.dp, colour.copy(alpha = 0.25f), shape)
                 },
             )
-            .then(if (candles) Modifier.candleGlow(palette.candleLight) else Modifier),
+            .then(
+                when {
+                    !candles -> Modifier
+                    count != null -> Modifier.candleGlow(palette.candleLight, fromRight = 118.dp, fromTop = 46.dp)
+                    else -> Modifier.candleGlow(palette.candleLight)
+                },
+            ),
     ) {
         if (illustration != null) {
             Illustration(
@@ -334,9 +353,12 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
             Modifier.fillMaxWidth().padding(horizontal = CardPaddingX, vertical = CardPaddingY),
             verticalArrangement = Arrangement.spacedBy(16.dp),
         ) {
-            // Kicker and title run beside the illustration, clear of its strip, with the sentence of a
-            // card that has no count of years, months and days; everything after starts below it.
-            Column(
+            if (count != null) {
+                MomentCountView(moment.id, count, Modifier.padding(top = if (illustration != null) CountTop - CardPaddingY else 0.dp))
+            }
+            // Without a count, the kicker, title and sentence run beside the illustration, clear of its
+            // strip; everything after starts below it.
+            if (count == null) Column(
                 if (illustration != null) {
                     Modifier.padding(end = art.size - art.bleedRight - CardPaddingX + 8.dp).heightIn(min = art.top + art.size - CardPaddingY)
                 } else {
@@ -351,16 +373,14 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
                     color = palette.text,
                     modifier = Modifier.sharedMomentPart(moment.id, MomentPart.TITLE, shared).semantics { heading() },
                 )
-                // Its count comes below, across the whole card.
-                if (count != null) return@Column
                 Spacer(Modifier.height(16.dp))
                 val sentence = card.sentence
-                // Read as one sentence: "Sam is 9,988 days old."
+                // Read as one sentence: "It’s been 11 years since 6 December 2015."
                 Column(Modifier.fillMaxWidth().clearAndSetSemantics { contentDescription = sentence.sentence }) {
                     if (sentence.lead.isNotEmpty()) {
                         Text(sentence.lead, style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.sp, lineHeight = 20.sp), color = palette.text)
                     }
-                    // A long number ("10,000") shrinks to fit on one line beside the illustration. A
+                    // A long number ("11 years") shrinks to fit on one line beside the illustration. A
                     // birthday without a year's date takes two, the day over the month, as on its tile,
                     // so neither is ever cut.
                     BasicText(
@@ -375,7 +395,6 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
                     }
                 }
             }
-            if (count != null) MomentCountView(moment.id, count)
             if (remembrance) {
                 // "Next remembrance day: 6 December 2027".
                 card.next?.let { next ->
@@ -385,7 +404,7 @@ private fun MomentCardView(card: MomentCard, count: MomentCount?, colour: Color,
                         color = palette.textSecondary,
                     )
                 }
-            } else {
+            } else if (count == null) {
                 nextLine(card)?.let { line ->
                     Text(line, style = MaterialTheme.typography.bodySmall.copy(fontSize = 13.sp, lineHeight = 18.sp), color = palette.textOnTint)
                 }
@@ -413,15 +432,16 @@ private fun nextLine(card: MomentCard): String? {
 }
 
 /**
- * The candles' warm light, spreading from the top-right corner where the cake sits. It breathes
- * only when illustrations loop (Follow my phone, with motion on); otherwise it holds still.
+ * The candles' warm light, spreading from the cake at the top right: [fromRight] and [fromTop] say
+ * where its candles are. It breathes only when illustrations loop (Follow my phone, with motion on);
+ * otherwise it holds still.
  */
 @Composable
-internal fun Modifier.candleGlow(light: Color): Modifier {
+internal fun Modifier.candleGlow(light: Color, fromRight: Dp = 70.dp, fromTop: Dp = 70.dp): Modifier {
     val breathing = LocalIllustrationPlayback.current == IllustrationPlayback.LOOP
     val strength = if (breathing) breathe() else remember { mutableStateOf(1f) }
     return drawBehind {
-        val centre = Offset(size.width - 70.dp.toPx(), 70.dp.toPx())
+        val centre = Offset(size.width - fromRight.toPx(), fromTop.toPx())
         drawRect(
             Brush.radialGradient(
                 listOf(light.copy(alpha = 0.4f * strength.value), light.copy(alpha = 0f)),
