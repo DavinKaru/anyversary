@@ -19,13 +19,12 @@ import kotlinx.datetime.LocalDate
 import kotlinx.datetime.daysUntil
 
 /**
- * What a moment's card shows, counted in [unit]: its sentence with the big number in the middle
- * ("Sam is" / "9,988" / "days old"), the next milestone in that unit, and what's coming up across
- * every way the moment is counted.
+ * A moment counted in [unit]: its sentence with the big number in the middle ("Sam is" / "9,988" /
+ * "days old"), the next milestone in that unit, and what's coming up across every way the moment is
+ * counted. The moment's own card shows its count in years, months and days instead ([MomentCount])
+ * when it has one, with only [comingUp] from here.
  *
  * @property unit the unit the number is in; null for a birthday without a year, which has no count.
- * @property units the ways of counting the person can switch between, in chip order; empty when
- *   there's nothing to switch (a remembrance, which stays in years, or a birthday without a year).
  * @property next the next milestone in [unit] (or, without a count, the next birthday).
  * @property comingUp the next milestones across the moment's own ways of counting, soonest first:
  *   two for most moments ("Coming up for Sam"), three for a remembrance ("Days we'll mark").
@@ -33,7 +32,6 @@ import kotlinx.datetime.daysUntil
 data class MomentCard(
     val moment: Moment,
     val unit: CountingUnit?,
-    val units: List<CountingUnit>,
     val sentence: RevealSentence,
     val next: Milestone?,
     val daysUntilNext: Long?,
@@ -41,24 +39,14 @@ data class MomentCard(
 ) {
     /**
      * A birthday without a year: a day that comes round, not a count. Its card shows the date as
-     * the hero and the next day it falls on, with no units to switch, no perspective facts (no
-     * span to compare) and no "That day" (no year), and offers to add the year. [comingUp] lists
-     * the next days, each with its weekday and year
+     * the hero and the next day it falls on, with no perspective facts (no span to compare), and
+     * offers to add the year. [comingUp] lists the next days, each with its weekday and year
      * ([io.github.davinkaru.anyversary.core.reminder.MomentWording.weekdayDate]).
      */
     val everyYear: Boolean get() = moment.datePrecision == DatePrecision.NO_YEAR
 }
 
 object MomentCards {
-    /** Every way of counting a card can switch to, in chip order. */
-    val ALL_UNITS: List<CountingUnit> = listOf(
-        CountingUnit.DAYS,
-        CountingUnit.WEEKS,
-        CountingUnit.MONTHS,
-        CountingUnit.YEARS,
-        CountingUnit.FULL_MOONS,
-    )
-
     /** How many coming-up milestones most cards list. */
     const val COMING_UP = 2
 
@@ -66,21 +54,16 @@ object MomentCards {
     const val DAYS_WE_MARK = 3
 
     /**
-     * The card for [moment] on [today], counted in [unit] (or [defaultUnit] when null). A
-     * remembrance is always counted in years.
+     * The card for [moment] on [today], counted in its [defaultUnit]. A remembrance is always
+     * counted in years.
      */
-    fun build(moment: Moment, engine: MilestoneEngine, today: LocalDate, unit: CountingUnit? = null): MomentCard {
-        val shown = when {
-            moment.datePrecision == DatePrecision.NO_YEAR -> null
-            moment.kind == MomentKind.REMEMBRANCE -> CountingUnit.YEARS
-            else -> unit ?: defaultUnit(moment, engine, today)
-        }
+    fun build(moment: Moment, engine: MilestoneEngine, today: LocalDate): MomentCard {
+        val shown = defaultUnit(moment, engine, today)
         val value = shown?.let { engine.countAt(moment, it, today) }
         val next = engine.nextMilestone(moment, today, shown ?: CountingUnit.YEARS)
         return MomentCard(
             moment = moment,
             unit = shown,
-            units = if (shown == null || moment.kind == MomentKind.REMEMBRANCE) emptyList() else ALL_UNITS,
             sentence = MomentWording.card(moment, shown ?: CountingUnit.YEARS, value),
             next = next,
             daysUntilNext = next?.let { today.daysUntil(it.date).toLong() },
@@ -90,7 +73,7 @@ object MomentCards {
 
     /**
      * The unit a card opens in: today's milestone if there is one, otherwise the next milestone's,
-     * so the number on the card is the one about to change. But never a count of nothing: a moment
+     * so the number shown is the one about to change. But never a count of nothing: a moment
      * whose next milestone is its first year opens in days ("312 days", not "0 years"). Years for a
      * remembrance; null without a year.
      */

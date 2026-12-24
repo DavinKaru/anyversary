@@ -18,6 +18,6 @@ class HeroNumberTest {
 
     @Test
     fun aCountStaysOnOneLine() {
-        assertEquals("9,988", heroNumber("9,988", everyYear = false))
+        assertEquals("11 years", heroNumber("11 years", everyYear = false))
     }
 }
