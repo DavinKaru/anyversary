@@ -68,20 +68,6 @@ class MomentCardTest {
         assertEquals("9,988", card.sentence.number)
         assertEquals(10_000L, card.next?.value)
         assertEquals(12L, card.daysUntilNext)
-        assertEquals(MomentCards.ALL_UNITS, card.units)
-    }
-
-    @Test
-    fun `switching the unit changes the number and the next milestone`() {
-        val years = MomentCards.build(sam, engine, today, CountingUnit.YEARS)
-        assertEquals("Sam is 27 years old", years.sentence.sentence)
-        assertEquals(LocalDate(2027, 8, 2), years.next?.date)
-        assertEquals(28L, years.next?.value)
-
-        val weeks = MomentCards.build(sam, engine, today, CountingUnit.WEEKS)
-        assertEquals("1,426", weeks.sentence.number)
-        assertEquals("weeks old", weeks.sentence.rest)
-        assertEquals(CountingUnit.WEEKS, weeks.next?.unit)
     }
 
     @Test
@@ -108,9 +94,8 @@ class MomentCardTest {
 
     @Test
     fun `a remembrance stays in years and lists the days we'll mark`() {
-        val card = MomentCards.build(nana, engine, today, CountingUnit.DAYS)
+        val card = MomentCards.build(nana, engine, today)
         assertEquals(CountingUnit.YEARS, card.unit)
-        assertEquals(emptyList(), card.units)
         assertEquals("It’s been 11 years since 6 December 2015", card.sentence.sentence)
         assertEquals("11 years", card.sentence.number)
         assertEquals(MomentCards.DAYS_WE_MARK, card.comingUp.size)
@@ -121,11 +106,10 @@ class MomentCardTest {
     }
 
     @Test
-    fun `a birthday without a year has no count and nothing to switch`() {
+    fun `a birthday without a year has no count`() {
         val noYear = moment("sam", LocalDate(2000, 8, 2), MomentKind.BIRTHDAY, owner = Owner.Someone("Sam"), precision = DatePrecision.NO_YEAR)
         val card = MomentCards.build(noYear, engine, today)
         assertNull(card.unit)
-        assertEquals(emptyList(), card.units)
         assertEquals("2 August", card.sentence.number)
         assertEquals(LocalDate(2027, 8, 2), card.next?.date)
         assertNull(card.next?.value)
